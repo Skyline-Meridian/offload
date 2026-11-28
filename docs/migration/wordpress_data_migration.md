@@ -349,3 +349,41 @@ Permanent redirects in `next.config.ts` (`redirects`) or, for id-based ones, a R
 ## 16. Open questions
 
 None at the moment. Decisions that wait for the migration run (subscriber accounts, relation 20 rows, test records, brand industries) are made by the owner from the reports.
+
+---
+
+## 17. As built (local rehearsal of 28 Nov 2026)
+
+How the tool differs from sections 2 to 11. Counts only, no personal data.
+
+| Topic | Plan | As built |
+|---|---|---|
+| Source | MariaDB container read with `mysql2` | The SQLite copy `wp-db-export/wp.sqlite` read with `node:sqlite` (no container) |
+| Run | `node --experimental-strip-types` | `npx tsx --conditions=react-server --env-file=.env.local scripts/migration/run.ts <all\|places> [--dry-run]` |
+| Reset | `prisma migrate reset` | `node --env-file=.env.local scripts/migration/reset.mjs` empties the data tables and `.local-storage/`, keeps reference data, plans and settings |
+| Files | Bucket, then delete local copies | Local storage driver (`.local-storage/`); the originals stay in `wp-db-export/uploads/`. Images over the size limit are shrunk before the app's file pipeline runs |
+| Stripe step | Stage 3 and go-live | Not run. Subscriptions are imported without Stripe ids; active ones give access until their next payment date but cannot be managed until the Stripe step has linked them |
+| Incomplete offer | Imported as `CLOSED` | Imported as `DRAFT`, because the database requires a complete offer from `PUBLISHED` on (`offer_complete`) |
+| Managers with several organisations | Several memberships | One membership each (the database allows one current membership per manager); the others are listed in `memberships.csv` |
+| Relation 20 | Owner decides | Nothing applied; the rows and their effect are in `relation-20.csv` |
+| Subscriptions deleted in WordPress | Not mentioned | Their orders are billing records, so each is rebuilt as an `ENDED` history row (`endedReason = CANCELLED`) when the buyer has an organisation; the rest are listed in `subscription-problems.csv` |
+| Newer duplicate subscriptions | Not mentioned | The database allows one running paid subscription per organisation: the newest keeps running, older ones are imported as `ENDED` |
+| Active subscription with a past next payment date | Not mentioned | Imported as `ENDED` (`NON_PAYMENT`) with a warning |
+| Players without a terms flag | Not mentioned | `termsVersion = 'none'`; accepted ones get `'wordpress'`. Both see the new-terms prompt |
+| Height, weight, S&C values | Integers or numbers | Common free-text forms are read: `1.75`, `5'8`, `70 kg`, `4:30` |
+
+Result of the local run (export of 21 Nov 2026):
+
+| Entity | Read | Imported | Left out |
+|---|---|---|---|
+| Users | 898 | 857 (706 players, 144 managers, 7 staff) | 41 subscribers |
+| Organisations | 78 | 78 | 0 |
+| Memberships | 82 links | 78 | 4 point to organisations that do not exist |
+| Offers | 5 | 4 (1 published, 2 expired, 1 draft) | 1 trashed |
+| Applications | 169 | 19 | 150 (offer deleted or trashed) |
+| Conversations / messages | 995 messages | 707 / 987 | 8 (a party missing, or sender equals recipient) |
+| Files referenced | 940 | 937 | 3 (listed in `files.csv`) |
+| Subscriptions | 58 | 62 (56 + 6 rebuilt) | 2 without an organisation |
+| Payments / refunds | 216 orders | 160 / 14 | 17 test product, 29 pending or cancelled, 10 of deleted subscriptions without an organisation |
+
+Checks: every check in section 13 passes except the payment total. Imported paid payments are 862,300 pence against 883,300 pence in WooCommerce; the 21,000 pence difference is the 10 orders above, listed in `subscription-problems.csv` for the owner. All 857 password hashes were verified as correctly wrapped.
