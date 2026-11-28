@@ -1,0 +1,35 @@
+# The reverse proxy (docs/implementation/01, section 20.3). Certificates are fetched and renewed automatically.
+# SITE_DOMAIN, ERRORS_DOMAIN and ACME_EMAIL come from .env.prod through compose.prod.yaml.
+{
+	email {$ACME_EMAIL}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		-Server
+	}
+
+	# Chat connections
+	handle /ws* {
+		reverse_proxy realtime:3001
+	}
+
+	# Scheduled jobs are called by the worker inside the network, never from outside.
+	handle /api/jobs/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+{$ERRORS_DOMAIN} {
+	reverse_proxy glitchtip:8000
+}

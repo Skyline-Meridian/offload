@@ -30,13 +30,22 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Organisation' }
 
-export default async function StaffOrganisationPage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
+export default async function StaffOrganisationPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<React.JSX.Element> {
   const viewer = await requirePermission('organisations.view')
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const organisation = await getOwnOrganisation(id)
   if (!organisation) notFound()
-  const [facts, reference, timeline, planOptions] = await Promise.all([getStaffOrganisationFacts(id), getOrganisationReferenceData(), timelineFor('organisation', id), listPlanOptions()])
+  const [facts, reference, timeline, planOptions] = await Promise.all([
+    getStaffOrganisationFacts(id),
+    getOrganisationReferenceData(),
+    timelineFor('organisation', id),
+    listPlanOptions(),
+  ])
   const can = viewer.permissions
   const status = organisation.status
 
@@ -66,7 +75,10 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
             {facts.subscription ? (
               <p className="text-body">
                 Subscription: {facts.subscription.plan.name}, {facts.subscription.status.toLowerCase()}
-                {facts.subscription.currentPeriodEnd ? `, until ${formatDate(facts.subscription.currentPeriodEnd)}` : ''}.{' '}
+                {facts.subscription.currentPeriodEnd
+                  ? `, until ${formatDate(facts.subscription.currentPeriodEnd)}`
+                  : ''}
+                .{' '}
                 {can.has('billing.view') ? (
                   <Link href={routes.staff.subscription(facts.subscription.id)} className="text-link">
                     Open
@@ -81,8 +93,19 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
           {can.has('billing.manage') && !facts.subscription && status === 'PUBLISHED' ? (
             <Card as="section">
               <h2 className="text-h4">Give a free trial</h2>
-              <ActionForm action={giveTrialAction} submitLabel="Give the trial" size="sm" hidden={{ organisationId: id }}>
-                <FormSelect name="planId" label="Plan" options={planOptions.filter((p) => p.organisationType === organisation.type).map((p) => ({ value: p.id, label: p.name }))} />
+              <ActionForm
+                action={giveTrialAction}
+                submitLabel="Give the trial"
+                size="sm"
+                hidden={{ organisationId: id }}
+              >
+                <FormSelect
+                  name="planId"
+                  label="Plan"
+                  options={planOptions
+                    .filter((p) => p.organisationType === organisation.type)
+                    .map((p) => ({ value: p.id, label: p.name }))}
+                />
                 <FormTextField name="endsAt" label="Trial ends on" type="date" isRequired />
               </ActionForm>
             </Card>
@@ -101,7 +124,14 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
                     ({m.user.email}) {m.status === 'PENDING' ? <Badge variant="warning">waiting</Badge> : null}
                   </span>
                   {can.has('organisations.removeManager') ? (
-                    <ActionForm action={removeManagerAction} submitLabel="Remove manager" variant="ghost" size="sm" hidden={{ organisationId: id, userId: m.userId }} confirm="Remove this manager?">
+                    <ActionForm
+                      action={removeManagerAction}
+                      submitLabel="Remove manager"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ organisationId: id, userId: m.userId }}
+                      confirm="Remove this manager?"
+                    >
                       <FormTextField name="reason" label="Reason" isRequired />
                     </ActionForm>
                   ) : null}
@@ -113,8 +143,16 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
           {can.has('organisations.unpublish') && status === 'PUBLISHED' ? (
             <Card as="section">
               <h2 className="text-h4">Unpublish</h2>
-              <p className="text-body">The page and its offers disappear and the subscription is paused. The managers are told.</p>
-              <ActionForm action={unpublishOrganisationAction} submitLabel="Unpublish" variant="ghost" hidden={{ organisationId: id }} confirm="Unpublish this organisation?">
+              <p className="text-body">
+                The page and its offers disappear and the subscription is paused. The managers are told.
+              </p>
+              <ActionForm
+                action={unpublishOrganisationAction}
+                submitLabel="Unpublish"
+                variant="ghost"
+                hidden={{ organisationId: id }}
+                confirm="Unpublish this organisation?"
+              >
                 <FormTextField name="reason" label="Reason" multiline isRequired />
               </ActionForm>
             </Card>
@@ -122,14 +160,27 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
           {can.has('organisations.unpublish') && status === 'UNPUBLISHED' ? (
             <Card as="section">
               <h2 className="text-h4">Publish again</h2>
-              <ActionForm action={republishOrganisationAction} submitLabel="Publish again" hidden={{ organisationId: id }} />
+              <ActionForm
+                action={republishOrganisationAction}
+                submitLabel="Publish again"
+                hidden={{ organisationId: id }}
+              />
             </Card>
           ) : null}
           {can.has('organisations.delete') ? (
             <Card as="section">
               <h2 className="text-h4">Delete</h2>
-              <p className="text-body">An organisation with a subscription that is not cancelled cannot be deleted. A published one must be unpublished first.</p>
-              <ActionForm action={deleteOrganisationAction} submitLabel="Delete organisation" variant="danger" hidden={{ organisationId: id }} confirm="Delete this organisation for good?">
+              <p className="text-body">
+                An organisation with a subscription that is not cancelled cannot be deleted. A published one must be
+                unpublished first.
+              </p>
+              <ActionForm
+                action={deleteOrganisationAction}
+                submitLabel="Delete organisation"
+                variant="danger"
+                hidden={{ organisationId: id }}
+                confirm="Delete this organisation for good?"
+              >
                 <FormTextField name="reason" label="Reason" isRequired />
                 <FormTextField name="confirmation" label="Type DELETE to confirm" autoComplete="off" isRequired />
               </ActionForm>
@@ -140,7 +191,9 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
         <div className="flex flex-col gap-md md:col-span-2">
           {can.has('organisations.edit') ? (
             <>
-              <p className="text-hint">Changes apply at once, whatever the status, and are recorded. The organisation type cannot be changed.</p>
+              <p className="text-hint">
+                Changes apply at once, whatever the status, and are recorded. The organisation type cannot be changed.
+              </p>
               <DetailsSection
                 data={toOrganisationEditorData(organisation, '')}
                 reference={{
@@ -156,7 +209,11 @@ export default async function StaffOrganisationPage({ params }: { params: Promis
       </Container>
       <Container className="flex flex-col gap-sm pb-xl">
         <h2 className="text-h4">History</h2>
-        {timeline.length === 0 ? <p className="text-body">Nothing recorded yet.</p> : <AuditTable rows={timeline} caption="Events about this organisation" />}
+        {timeline.length === 0 ? (
+          <p className="text-body">Nothing recorded yet.</p>
+        ) : (
+          <AuditTable rows={timeline} caption="Events about this organisation" />
+        )}
       </Container>
     </main>
   )

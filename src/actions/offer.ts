@@ -30,7 +30,11 @@ function isState(value: unknown): value is FormState {
 }
 
 async function run(
-  work: (ctx: { organisationId: string; offeredBy: 'CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND'; userId: string }) => Promise<FormState | void>,
+  work: (ctx: {
+    organisationId: string
+    offeredBy: 'CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND'
+    userId: string
+  }) => Promise<FormState | void>,
 ): Promise<FormState> {
   const ctx = await context()
   if (isState(ctx)) return ctx
@@ -59,12 +63,14 @@ export async function saveOffer(_prev: FormState, formData: FormData): Promise<F
   const result = await run(async (c) => {
     if (intent === 'publish') {
       const parsed = offerPublishSchema.safeParse(input)
-      if (!parsed.success) return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
+      if (!parsed.success)
+        return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
       target = await offers.publish(c, parsed.data, offerId.success ? offerId.data : undefined)
       return
     }
     const parsed = offerDraftSchema.safeParse(input)
-    if (!parsed.success) return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
+    if (!parsed.success)
+      return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
     if (offerId.success) {
       await offers.updateOffer(c, offerId.data, parsed.data)
       target = offerId.data
@@ -72,7 +78,8 @@ export async function saveOffer(_prev: FormState, formData: FormData): Promise<F
       target = await offers.saveDraft(c, parsed.data)
     }
   })
-  if (result.status === 'ok') redirect(intent === 'publish' || intent === 'update' ? routes.myOffers : `${routes.myOffers}/${target}/edit`)
+  if (result.status === 'ok')
+    redirect(intent === 'publish' || intent === 'update' ? routes.myOffers : `${routes.myOffers}/${target}/edit`)
   return result
 }
 

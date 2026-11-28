@@ -9,13 +9,27 @@ export type MenuContext = {
   permissions: ReadonlySet<Permission>
 }
 
-export type MenuItem = { label: string; href: string; count?: number; /** Path that marks the item as the current page. Defaults to the link. */ match?: string }
+export type MenuItem = {
+  label: string
+  href: string
+  count?: number
+  /** Path that marks the item as the current page. Defaults to the link. */ match?: string
+}
 export type MenuSection = { id: string; label: string; items: MenuItem[] }
 
-type Definition = { label: string; href: string; show: (ctx: MenuContext) => boolean; countKey?: string; match?: string }
+type Definition = {
+  label: string
+  href: string
+  show: (ctx: MenuContext) => boolean
+  countKey?: string
+  match?: string
+}
 
 const has = (permission: Permission) => (ctx: MenuContext) => ctx.permissions.has(permission)
-const role = (...roles: UserRole[]) => (ctx: MenuContext) => roles.includes(ctx.role)
+const role =
+  (...roles: UserRole[]) =>
+  (ctx: MenuContext) =>
+    roles.includes(ctx.role)
 
 /**
  * One list per section, each item with one visible rule (ADM-1.1). Items whose condition is not met for a
@@ -37,14 +51,24 @@ const account: Definition[] = [
 
 const staff: Definition[] = [
   { label: 'Verify users', href: routes.staff.verifyUsers, show: has('verification.review'), countKey: 'users' },
-  { label: 'Verify organisations', href: routes.staff.verifyOrganisations, show: has('verification.review'), countKey: 'organisations' },
+  {
+    label: 'Verify organisations',
+    href: routes.staff.verifyOrganisations,
+    show: has('verification.review'),
+    countKey: 'organisations',
+  },
   { label: 'Changes', href: routes.staff.changes, show: has('verification.review'), countKey: 'changes' },
   { label: 'Users', href: routes.staff.users, show: has('users.view') },
   { label: 'Organisations', href: routes.staff.organisations, show: has('organisations.view') },
   { label: 'Subscriptions', href: routes.staff.billing, show: has('billing.view') },
   { label: 'Discount codes', href: routes.staff.discountCodes, show: has('billing.view') },
   { label: 'Plans', href: routes.staff.plans, show: has('billing.view') },
-  { label: 'Reference data', href: routes.staff.reference('positions'), show: has('reference.manage'), match: '/dashboard/staff/reference' },
+  {
+    label: 'Reference data',
+    href: routes.staff.reference('positions'),
+    show: has('reference.manage'),
+    match: '/dashboard/staff/reference',
+  },
   { label: 'Audit log', href: routes.staff.audit, show: has('audit.view') },
   { label: 'Staff accounts', href: routes.staff.staffAccounts, show: has('staff.manage') },
   { label: 'Site settings', href: routes.staff.settings, show: has('settings.manage') },

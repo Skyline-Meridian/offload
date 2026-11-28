@@ -13,7 +13,8 @@ type Props = {
 
 /** Previous and Next links with the total, for the staff lists. */
 export function Pager({ basePath, params, page, hasNext, total }: Props): React.JSX.Element {
-  const href = (target: number): string => `${basePath}${queryString({ ...params, page: target > 1 ? String(target) : undefined })}`
+  const href = (target: number): string =>
+    `${basePath}${queryString({ ...params, page: target > 1 ? String(target) : undefined })}`
   return (
     <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-sm">
       <p className="text-hint">

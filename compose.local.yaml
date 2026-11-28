@@ -13,6 +13,11 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
 
+  migrate:
+    env_file: [.env.local]
+    environment:
+      DATABASE_URL_OWNER: postgresql://offload_owner:${DB_OWNER_PASSWORD}@db:5432/offload
+
   realtime:
     env_file: [.env.local]
     environment:

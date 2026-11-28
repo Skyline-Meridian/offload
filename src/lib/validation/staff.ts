@@ -9,7 +9,11 @@ export const BULK_MAX = 50
 export const CONTACT_MESSAGE_MAX = 2000
 
 /** A staff member's written reason for a rejection, suspension, unpublishing or closure. */
-export const reasonSchema = z.string().trim().min(1, 'Write the reason.').max(REASON_MAX, `Use at most ${REASON_MAX} characters.`)
+export const reasonSchema = z
+  .string()
+  .trim()
+  .min(1, 'Write the reason.')
+  .max(REASON_MAX, `Use at most ${REASON_MAX} characters.`)
 
 export const idSchema = z.uuid()
 
@@ -21,7 +25,11 @@ export const staffUserEditSchema = identitySchema
 export const changeEmailSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
 
 export const changePasswordSchema = z
-  .object({ currentPassword: z.string().min(1, 'Enter your current password.'), password: passwordSchema, confirmPassword: z.string() })
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password.'),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' })
 
 export const deleteAccountSchema = z.object({
@@ -51,11 +59,23 @@ export const referenceTitles = {
   industries: 'Industries',
 } as const
 
-export const referenceLists = ['positions', 'soft-skills', 'game-skills', 'qualifications', 'leagues', 'industries'] as const
+export const referenceLists = [
+  'positions',
+  'soft-skills',
+  'game-skills',
+  'qualifications',
+  'leagues',
+  'industries',
+] as const
 export type ReferenceList = (typeof referenceLists)[number]
 
 export const referenceItemSchema = z.object({
-  id: z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/, 'Use lower case letters, numbers and hyphens.'),
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, 'Use lower case letters, numbers and hyphens.'),
   label: z.string().trim().min(1, 'Enter a label.').max(100),
   sortOrder: z.coerce.number().int().min(0).max(10000),
   isActive: z.preprocess((v) => v === 'on' || v === 'true', z.boolean()),
@@ -74,7 +94,11 @@ export const contactSchema = z.object({
   name: z.string().trim().min(1, 'Your name is required.').max(100),
   email: emailSchema,
   subject: z.string().trim().min(1, 'A subject is required.').max(150),
-  message: z.string().trim().min(1, 'Write a message.').max(CONTACT_MESSAGE_MAX, `Use at most ${CONTACT_MESSAGE_MAX} characters.`),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Write a message.')
+    .max(CONTACT_MESSAGE_MAX, `Use at most ${CONTACT_MESSAGE_MAX} characters.`),
   website: z.string().optional(),
   captchaToken: z.string().optional(),
 })

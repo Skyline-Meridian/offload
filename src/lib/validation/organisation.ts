@@ -5,7 +5,8 @@ import type { OrgTypeKey } from '@/lib/constants'
 import { normaliseSocial, type SocialNetwork } from '@/lib/format/social'
 import { emptyToUndefined, optionalDate, optionalInt, optionalText, stringList } from '@/lib/validation/fields'
 
-const opt = <T extends z.ZodType>(schema: T) => z.preprocess(emptyToUndefined, schema.optional()) as unknown as z.ZodType<z.output<T> | undefined>
+const opt = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(emptyToUndefined, schema.optional()) as unknown as z.ZodType<z.output<T> | undefined>
 
 const httpsUrl = z
   .string()
@@ -46,8 +47,18 @@ const country = z.string().length(2, 'Choose a country')
 
 export function fieldLabel(type: OrgTypeKey, field: 'registrationNumber' | 'address' | 'founded' | 'name'): string {
   const labels = {
-    registrationNumber: { CLUB: 'Club registration number', UNION: 'Union registration number', INSTITUTION: 'Registration number', BRAND: 'Registration number' },
-    address: { CLUB: 'Club address', UNION: 'Headquarters address', INSTITUTION: 'Campus address', BRAND: 'Headquarters address' },
+    registrationNumber: {
+      CLUB: 'Club registration number',
+      UNION: 'Union registration number',
+      INSTITUTION: 'Registration number',
+      BRAND: 'Registration number',
+    },
+    address: {
+      CLUB: 'Club address',
+      UNION: 'Headquarters address',
+      INSTITUTION: 'Campus address',
+      BRAND: 'Headquarters address',
+    },
     founded: { CLUB: 'Year founded', UNION: 'Year founded', INSTITUTION: 'Year founded', BRAND: 'Year founded' },
     name: { CLUB: 'Club name', UNION: 'Union name', INSTITUTION: 'College or university name', BRAND: 'Brand name' },
   } as const
@@ -124,15 +135,25 @@ const typeOnlyFields: Record<string, readonly OrgTypeKey[]> = {
   industryOther: ['BRAND'],
 }
 
-const typeLabels: Record<OrgTypeKey, string> = { CLUB: 'clubs', UNION: 'unions', INSTITUTION: 'colleges and universities', BRAND: 'brands' }
+const typeLabels: Record<OrgTypeKey, string> = {
+  CLUB: 'clubs',
+  UNION: 'unions',
+  INSTITUTION: 'colleges and universities',
+  BRAND: 'brands',
+}
 
 export function organisationSchema(type: OrgTypeKey) {
-  return schemas[type]
-    .superRefine((value, ctx) => {
-      if (type === 'BRAND' && value && 'industryId' in value && value.industryId === 'other' && !('industryOther' in value && value.industryOther)) {
-        ctx.addIssue({ code: 'custom', path: ['industryOther'], message: 'Tell us your industry' })
-      }
-    })
+  return schemas[type].superRefine((value, ctx) => {
+    if (
+      type === 'BRAND' &&
+      value &&
+      'industryId' in value &&
+      value.industryId === 'other' &&
+      !('industryOther' in value && value.industryOther)
+    ) {
+      ctx.addIssue({ code: 'custom', path: ['industryOther'], message: 'Tell us your industry' })
+    }
+  })
 }
 
 /** Reports fields that were sent but do not apply to the type. Run on the raw form object before parsing. */
@@ -155,18 +176,33 @@ export const coachSchema = z
     id,
     name: z.string().trim().min(1, 'Name is required').max(120),
     jobRole: z.string().trim().min(1, 'Job role is required').max(120),
-    startDate: z.string().min(1, 'Joining date is required').pipe(z.iso.date('Enter a valid date')).transform((v) => new Date(`${v}T00:00:00.000Z`)),
+    startDate: z
+      .string()
+      .min(1, 'Joining date is required')
+      .pipe(z.iso.date('Enter a valid date'))
+      .transform((v) => new Date(`${v}T00:00:00.000Z`)),
     endDate: optionalDate('End date'),
     photoFileId: opt(z.uuid()),
   })
-  .refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'End date must be on or after the start date' })
+  .refine((v) => !v.endDate || v.endDate >= v.startDate, {
+    path: ['endDate'],
+    message: 'End date must be on or after the start date',
+  })
 
 export const seasonSchema = z
   .object({
     id,
     label: z.string().trim().min(1, 'Label is required').max(60),
-    startDate: z.string().min(1, 'Start date is required').pipe(z.iso.date('Enter a valid date')).transform((v) => new Date(`${v}T00:00:00.000Z`)),
-    endDate: z.string().min(1, 'End date is required').pipe(z.iso.date('Enter a valid date')).transform((v) => new Date(`${v}T00:00:00.000Z`)),
+    startDate: z
+      .string()
+      .min(1, 'Start date is required')
+      .pipe(z.iso.date('Enter a valid date'))
+      .transform((v) => new Date(`${v}T00:00:00.000Z`)),
+    endDate: z
+      .string()
+      .min(1, 'End date is required')
+      .pipe(z.iso.date('Enter a valid date'))
+      .transform((v) => new Date(`${v}T00:00:00.000Z`)),
   })
   .refine((v) => v.endDate > v.startDate, { path: ['endDate'], message: 'End date must be after the start date' })
 

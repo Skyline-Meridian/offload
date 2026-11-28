@@ -20,7 +20,13 @@ export function OfferFilters({ filters, positions, skills }: Props): React.JSX.E
         <TextField name="q" label="Search by title" defaultValue={filters.q} />
         <TextField name="from" label="Published from" type="date" defaultValue={filters.from} />
         <TextField name="to" label="Published to" type="date" defaultValue={filters.to} />
-        <Select name="organisationTypes" label="Offered by" options={types} multiple defaultValue={filters.organisationTypes} />
+        <Select
+          name="organisationTypes"
+          label="Offered by"
+          options={types}
+          multiple
+          defaultValue={filters.organisationTypes}
+        />
         <Select name="positions" label="Positions" options={positions} multiple defaultValue={filters.positions} />
         <Select name="skills" label="Skills" options={skills} multiple defaultValue={filters.skills} />
         <Select

@@ -18,7 +18,16 @@ export function ContactForm(): React.JSX.Element {
       <TextField name="name" label="Your name" autoComplete="name" isRequired errors={errors?.name} />
       <TextField name="email" label="Your email" type="email" autoComplete="email" isRequired errors={errors?.email} />
       <TextField name="subject" label="Subject" isRequired errors={errors?.subject} />
-      <TextField name="message" label="Message" multiline rows={6} maxLength={CONTACT_MESSAGE_MAX} isRequired errors={errors?.message} hint={`Up to ${CONTACT_MESSAGE_MAX} characters.`} />
+      <TextField
+        name="message"
+        label="Message"
+        multiline
+        rows={6}
+        maxLength={CONTACT_MESSAGE_MAX}
+        isRequired
+        errors={errors?.message}
+        hint={`Up to ${CONTACT_MESSAGE_MAX} characters.`}
+      />
       <SubmitButton className="self-start">Send message</SubmitButton>
     </form>
   )

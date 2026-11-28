@@ -46,7 +46,8 @@ export async function processFile(fileId: string): Promise<void> {
   }
   const type = detectFileType(data)
   const allowed: readonly string[] = rules.types
-  const isAllowed = type !== null && (allowed.includes(type) || (type === 'image/heic' && allowed.includes('image/heif')))
+  const isAllowed =
+    type !== null && (allowed.includes(type) || (type === 'image/heic' && allowed.includes('image/heif')))
   if (!type || !isAllowed) {
     await storage.remove('uploads', file.key)
     await reject(fileId, 'This file type is not allowed.')

@@ -31,7 +31,10 @@ async function profileIdFor(tx: Tx, userId: string): Promise<string> {
 
 /** A file the user uploaded themselves, finished processing, for the expected purpose. */
 async function assertOwnFile(tx: Tx, fileId: string, userId: string, purpose: FilePurpose): Promise<void> {
-  const file = await tx.file.findUnique({ where: { id: fileId }, select: { ownerId: true, purpose: true, status: true } })
+  const file = await tx.file.findUnique({
+    where: { id: fileId },
+    select: { ownerId: true, purpose: true, status: true },
+  })
   if (!file || file.ownerId !== userId || file.purpose !== purpose || file.status !== 'READY') {
     throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
   }
@@ -57,7 +60,11 @@ async function assertCountries(tx: Tx, codes: string[]): Promise<void> {
   }
 }
 
-async function assertOrganisation(tx: Tx, id: string | undefined, type: 'CLUB' | 'UNION' | 'INSTITUTION'): Promise<void> {
+async function assertOrganisation(
+  tx: Tx,
+  id: string | undefined,
+  type: 'CLUB' | 'UNION' | 'INSTITUTION',
+): Promise<void> {
   if (!id) return
   const org = await tx.organisation.findFirst({ where: { id, status: 'PUBLISHED', type }, select: { id: true } })
   if (!org) throw new DomainError('bad-reference', 'The chosen organisation is not available.')
@@ -87,7 +94,9 @@ export async function updateIdentity(userId: string, input: Out<typeof identityS
 export async function updatePlaying(userId: string, input: Out<typeof playingSchema>): Promise<void> {
   await db.$transaction(async (tx) => {
     const playerId = await profileIdFor(tx, userId)
-    const positions = [input.primaryPositionId, input.secondaryPositionId, input.otherPositionId].filter((p): p is string => Boolean(p))
+    const positions = [input.primaryPositionId, input.secondaryPositionId, input.otherPositionId].filter(
+      (p): p is string => Boolean(p),
+    )
     await assertAllExist(tx, 'position', positions)
     await assertAllExist(tx, 'qualification', input.qualificationIds)
     await assertAllExist(tx, 'skill', input.skillIds)
@@ -149,12 +158,16 @@ export async function updateEligibility(userId: string, input: Out<typeof eligib
     await tx.playerCountry.createMany({
       data: [
         ...[...new Set(input.eligibleCountries)].map((country) => ({ playerId, country, kind: 'ELIGIBLE' as const })),
-        ...(input.isCapped ? [...new Set(input.cappedCountries)].map((country) => ({ playerId, country, kind: 'CAPPED' as const })) : []),
+        ...(input.isCapped
+          ? [...new Set(input.cappedCountries)].map((country) => ({ playerId, country, kind: 'CAPPED' as const }))
+          : []),
       ],
     })
     await tx.playerAgeGroup.deleteMany({ where: { playerId } })
     if (input.isCapped) {
-      await tx.playerAgeGroup.createMany({ data: [...new Set(input.ageGroups)].map((ageGroup) => ({ playerId, ageGroup })) })
+      await tx.playerAgeGroup.createMany({
+        data: [...new Set(input.ageGroups)].map((ageGroup) => ({ playerId, ageGroup })),
+      })
     }
   })
 }
@@ -231,7 +244,10 @@ export async function deleteAchievement(userId: string, id: string): Promise<voi
 export async function updateHighlightVideo(userId: string, input: Out<typeof highlightVideoSchema>): Promise<void> {
   await db.$transaction(async (tx) => {
     const playerId = await profileIdFor(tx, userId)
-    await tx.playerProfile.update({ where: { id: playerId }, data: { highlightVideoUrl: input.highlightVideoUrl ?? null } })
+    await tx.playerProfile.update({
+      where: { id: playerId },
+      data: { highlightVideoUrl: input.highlightVideoUrl ?? null },
+    })
   })
 }
 
@@ -283,10 +299,14 @@ export async function updateCv(userId: string, input: Out<typeof cvSchema>): Pro
 /** PLR-7: sends the identity document for review (design 02 section 5.4). */
 export async function submitIdentityDocument(userId: string, fileId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { isEmailVerified: true, documentStatus: true } })
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { isEmailVerified: true, documentStatus: true },
+    })
     if (!user) throw new DomainError('not-found', 'User not found.')
     if (!user.isEmailVerified) throw new DomainError('email-unverified', 'Verify your email first.')
-    if (user.documentStatus === 'VERIFIED') throw new DomainError('already-verified', 'Your identity is already verified.')
+    if (user.documentStatus === 'VERIFIED')
+      throw new DomainError('already-verified', 'Your identity is already verified.')
     await assertOwnFile(tx, fileId, userId, 'IDENTITY_DOCUMENT')
 
     await tx.verificationRequest.updateMany({

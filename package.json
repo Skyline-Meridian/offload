@@ -23,7 +23,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx --conditions=react-server --env-file=.env.local prisma/seed.ts",
+    "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env.local prisma/seed.ts",
     "db:up": "docker compose --env-file .env.local -f compose.yaml -f compose.local.yaml up -d db",
     "db:down": "docker compose --env-file .env.local -f compose.yaml -f compose.local.yaml down"
   },

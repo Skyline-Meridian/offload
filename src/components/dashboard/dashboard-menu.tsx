@@ -29,7 +29,11 @@ export function DashboardMenu({ sections }: { sections: MenuSection[] }): React.
                 const active = isActive(pathname, item.href, item.match)
                 return (
                   <li key={item.href}>
-                    <Link href={item.href} aria-current={active ? 'page' : undefined} className={cn('text-body inline-flex items-center gap-2xs', active && 'text-heading')}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn('text-body inline-flex items-center gap-2xs', active && 'text-heading')}
+                    >
                       {item.label}
                       {item.count ? <Badge variant="accent">{item.count}</Badge> : null}
                     </Link>

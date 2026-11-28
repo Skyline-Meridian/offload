@@ -18,7 +18,11 @@ export default async function RegisterPage({
   if (await getViewer()) redirect(routes.dashboard)
   const [countries, industries] = await Promise.all([
     db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } }),
-    db.industry.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }),
+    db.industry.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, label: true },
+    }),
   ])
   const defaultRole = typeof params.as === 'string' ? params.as.toUpperCase() : undefined
   return (

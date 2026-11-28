@@ -20,7 +20,9 @@ if (SECRET.length < 32 || !DATABASE_URL) {
 }
 
 function log(level: 'info' | 'warn' | 'error', message: string, data: Record<string, unknown> = {}): void {
-  process.stdout.write(`${JSON.stringify({ level, time: new Date().toISOString(), service: 'realtime', message, ...data })}\n`)
+  process.stdout.write(
+    `${JSON.stringify({ level, time: new Date().toISOString(), service: 'realtime', message, ...data })}\n`,
+  )
 }
 
 // ─── Session check ──────────────────────────────────────────────────────
@@ -97,7 +99,11 @@ async function dispatch(event: Event): Promise<void> {
     case 'conversation.read':
       for (const c of connections) {
         if (event.parties.some((p) => c.identity.channels.has(p))) {
-          send(c, { type: event.type, conversationId: event.conversationId, ...('messageId' in event ? { messageId: event.messageId } : {}) })
+          send(c, {
+            type: event.type,
+            conversationId: event.conversationId,
+            ...('messageId' in event ? { messageId: event.messageId } : {}),
+          })
         }
       }
       break

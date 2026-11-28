@@ -38,7 +38,10 @@ export type NewOrganisationInput = {
 }
 
 async function assertNoCurrentMembership(tx: Tx, userId: string): Promise<void> {
-  const current = await tx.organisationMember.findFirst({ where: { userId, status: { in: ['PENDING', 'ACTIVE'] } }, select: { id: true } })
+  const current = await tx.organisationMember.findFirst({
+    where: { userId, status: { in: ['PENDING', 'ACTIVE'] } },
+    select: { id: true },
+  })
   if (current) throw new DomainError('has-membership', 'You already belong to an organisation.')
 }
 

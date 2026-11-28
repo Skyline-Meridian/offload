@@ -1,10 +1,6 @@
 {
-  "extends": [
-    "stylelint-config-standard-scss"
-  ],
-  "plugins": [
-    "stylelint-declaration-strict-value"
-  ],
+  "extends": ["stylelint-config-standard-scss"],
+  "plugins": ["stylelint-declaration-strict-value"],
   "rules": {
     "selector-class-pattern": null,
     "at-rule-no-unknown": null,
@@ -31,25 +27,12 @@
     "nesting-selector-no-missing-scoping-root": [
       true,
       {
-        "ignoreAtRules": [
-          "utility"
-        ]
+        "ignoreAtRules": ["utility"]
       }
     ],
     "custom-property-pattern": null,
     "scss/dollar-variable-pattern": null,
-    "function-disallowed-list": [
-      "rgb",
-      "rgba",
-      "hsl",
-      "hsla",
-      "hwb",
-      "lab",
-      "lch",
-      "oklab",
-      "oklch",
-      "color-mix"
-    ],
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color-mix"],
     "scale-unlimited/declaration-strict-value": [
       [
         "/color$/",
@@ -75,9 +58,7 @@
       {
         "ignoreFunctions": true,
         "ignoreVariables": true,
-        "ignoreValues": [
-          "/^(0|auto|inherit|initial|unset|none|transparent|currentcolor|normal|revert)$/i"
-        ],
+        "ignoreValues": ["/^(0|auto|inherit|initial|unset|none|transparent|currentcolor|normal|revert)$/i"],
         "expandShorthand": true,
         "message": "Use a design token (var(--...)) instead of \"${value}\" for \"${property}\". Add the token to globals.css if it is missing."
       }

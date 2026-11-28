@@ -25,7 +25,14 @@ export function SocialSection({ data }: { data: EditorData['social'] }): React.J
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
         {networks.map((n) => (
-          <TextField key={n.name} name={n.name} label={n.label} defaultValue={data[n.name]} errors={errors(n.name)} hint="A handle or a link." />
+          <TextField
+            key={n.name}
+            name={n.name}
+            label={n.label}
+            defaultValue={data[n.name]}
+            errors={errors(n.name)}
+            hint="A handle or a link."
+          />
         ))}
         <SubmitButton className="self-start">Save</SubmitButton>
       </form>
@@ -33,14 +40,29 @@ export function SocialSection({ data }: { data: EditorData['social'] }): React.J
   )
 }
 
-export function DocumentsSection({ cvFileId, documentStatus, isEmailVerified }: { cvFileId: string; documentStatus: string; isEmailVerified: boolean }): React.JSX.Element {
+export function DocumentsSection({
+  cvFileId,
+  documentStatus,
+  isEmailVerified,
+}: {
+  cvFileId: string
+  documentStatus: string
+  isEmailVerified: boolean
+}): React.JSX.Element {
   const cv = useSection(saveCv)
   const identity = useSection(submitIdentityDocument)
   return (
     <SectionCard id="documents" title="Documents">
       <form action={cv.formAction} className="flex flex-col gap-sm">
         <FormMessage state={cv.state} />
-        <UploadField name="cvFileId" label="CV" purpose="CV" defaultFileId={cvFileId} hint="PDF, up to 10 MB." errors={cv.errors('cvFileId')} />
+        <UploadField
+          name="cvFileId"
+          label="CV"
+          purpose="CV"
+          defaultFileId={cvFileId}
+          hint="PDF, up to 10 MB."
+          errors={cv.errors('cvFileId')}
+        />
         <SubmitButton className="self-start" size="sm">
           Save CV
         </SubmitButton>
@@ -52,11 +74,19 @@ export function DocumentsSection({ cvFileId, documentStatus, isEmailVerified }: 
         ) : (
           <>
             {documentStatus === 'AWAITING_REVIEW' ? <Alert>Your document is waiting for review.</Alert> : null}
-            {documentStatus === 'REJECTED' ? <Alert variant="error">Your last document was not accepted. Upload a new one.</Alert> : null}
+            {documentStatus === 'REJECTED' ? (
+              <Alert variant="error">Your last document was not accepted. Upload a new one.</Alert>
+            ) : null}
             {!isEmailVerified ? <Alert variant="warning">Verify your email before sending a document.</Alert> : null}
             <form action={identity.formAction} className="flex flex-col gap-sm">
               <FormMessage state={identity.state} />
-              <UploadField name="fileId" label="Passport, driving licence or ID card" purpose="IDENTITY_DOCUMENT" hint="PDF or image, up to 10 MB." errors={identity.errors('fileId')} />
+              <UploadField
+                name="fileId"
+                label="Passport, driving licence or ID card"
+                purpose="IDENTITY_DOCUMENT"
+                hint="PDF or image, up to 10 MB."
+                errors={identity.errors('fileId')}
+              />
               <SubmitButton className="self-start" size="sm">
                 Send for review
               </SubmitButton>

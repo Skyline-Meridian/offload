@@ -4,7 +4,11 @@ import type { OrganisationType, Prisma } from '@/generated/prisma/client'
 import { ORG_TYPE_LABELS, PAGE_SIZE, type OrgTypeKey } from '@/lib/constants'
 import { routes } from '@/lib/routes'
 import type { OrganisationFilters } from '@/lib/validation/organisation'
-import type { OrganisationCardData, OrganisationPageData, OrganisationPickerOption } from '@/lib/view-models/organisations'
+import type {
+  OrganisationCardData,
+  OrganisationPageData,
+  OrganisationPickerOption,
+} from '@/lib/view-models/organisations'
 import type { PlayerCardData } from '@/lib/view-models/players'
 import { db } from '@/server/db'
 import { htmlToText } from '@/server/sanitize'
@@ -53,11 +57,18 @@ const pageSelect = {
   industryOther: true,
   industry: { select: { label: true } },
   leagues: { select: { league: { select: { name: true, sortOrder: true } } } },
-  coaches: { select: { id: true, name: true, jobRole: true, photoFileId: true, startDate: true, endDate: true }, orderBy: { startDate: 'desc' } },
+  coaches: {
+    select: { id: true, name: true, jobRole: true, photoFileId: true, startDate: true, endDate: true },
+    orderBy: { startDate: 'desc' },
+  },
   seasons: { select: { id: true, label: true, startDate: true, endDate: true }, orderBy: { startDate: 'desc' } },
   trainingSessions: { select: { id: true, day: true, startTime: true, endTime: true } },
   pathways: {
-    select: { id: true, institutionText: true, institution: { select: { name: true, slug: true, type: true, status: true } } },
+    select: {
+      id: true,
+      institutionText: true,
+      institution: { select: { name: true, slug: true, type: true, status: true } },
+    },
     orderBy: { sortOrder: 'asc' },
   },
 } satisfies Prisma.OrganisationSelect
@@ -87,7 +98,14 @@ function toPageData(row: PageRow): OrganisationPageData {
     officialPhone: row.officialPhone,
     website: row.website,
     foundedYear: row.foundedYear,
-    address: { line1: row.addressLine1, line2: row.addressLine2, city: row.city, region: row.region, postcode: row.postcode, country: row.country },
+    address: {
+      line1: row.addressLine1,
+      line2: row.addressLine2,
+      city: row.city,
+      region: row.region,
+      postcode: row.postcode,
+      country: row.country,
+    },
     mapAddress: row.mapAddress,
     placeId: row.placeId,
     social: socials.filter((s): s is [string, string] => Boolean(s[1])).map(([label, url]) => ({ label, url })),
@@ -96,7 +114,11 @@ function toPageData(row: PageRow): OrganisationPageData {
     previousResults: row.previousResults,
     level: row.level,
     institutionKind: row.institutionKind,
-    industry: row.industry ? (row.industry.label === 'Other' && row.industryOther ? row.industryOther : row.industry.label) : null,
+    industry: row.industry
+      ? row.industry.label === 'Other' && row.industryOther
+        ? row.industryOther
+        : row.industry.label
+      : null,
     leagues: [...row.leagues].sort((a, b) => a.league.sortOrder - b.league.sortOrder).map((l) => l.league.name),
     coaches: row.coaches,
     seasons: row.seasons,
@@ -113,13 +135,19 @@ function toPageData(row: PageRow): OrganisationPageData {
 
 /** Published, not deleted. Staff and managers see their own draft state through the editor instead. */
 export async function getPublicOrganisation(type: OrgTypeKey, slug: string): Promise<OrganisationPageData | null> {
-  const row = await db.organisation.findFirst({ where: { type, slug, status: 'PUBLISHED', deletedAt: null }, select: pageSelect })
+  const row = await db.organisation.findFirst({
+    where: { type, slug, status: 'PUBLISHED', deletedAt: null },
+    select: pageSelect,
+  })
   return row ? toPageData(row) : null
 }
 
 /** Where an old slug points now. */
 export async function findSlugRedirect(type: OrgTypeKey, oldSlug: string): Promise<string | null> {
-  const redirect = await db.organisationSlugRedirect.findUnique({ where: { oldSlug }, select: { organisationId: true } })
+  const redirect = await db.organisationSlugRedirect.findUnique({
+    where: { oldSlug },
+    select: { organisationId: true },
+  })
   if (!redirect) return null
   const org = await db.organisation.findFirst({
     where: { id: redirect.organisationId, type, status: 'PUBLISHED', deletedAt: null },
@@ -138,8 +166,19 @@ export async function listPublishedOrganisationSlugs(): Promise<{ type: OrgTypeK
 
 // ─── Players at an organisation (ORG-9.4) ───────────────────────────────
 
-export async function listPlayersAtOrganisation(organisationId: string, type: OrgTypeKey, limit = 12): Promise<PlayerCardData[]> {
-  const column = type === 'CLUB' ? 'currentClubId' : type === 'UNION' ? 'currentUnionId' : type === 'INSTITUTION' ? 'currentInstitutionId' : null
+export async function listPlayersAtOrganisation(
+  organisationId: string,
+  type: OrgTypeKey,
+  limit = 12,
+): Promise<PlayerCardData[]> {
+  const column =
+    type === 'CLUB'
+      ? 'currentClubId'
+      : type === 'UNION'
+        ? 'currentUnionId'
+        : type === 'INSTITUTION'
+          ? 'currentInstitutionId'
+          : null
   if (!column) return []
   const today = new Date()
   const rows = await db.playerProfile.findMany({
@@ -195,7 +234,11 @@ function decodeCursor(cursor: string | undefined): { sort: string; id: string } 
 
 export type OrganisationPage = { organisations: OrganisationCardData[]; nextCursor: string | null; total: number }
 
-export async function searchOrganisations(type: OrgTypeKey, filters: OrganisationFilters, cursor?: string): Promise<OrganisationPage> {
+export async function searchOrganisations(
+  type: OrgTypeKey,
+  filters: OrganisationFilters,
+  cursor?: string,
+): Promise<OrganisationPage> {
   const and: Prisma.OrganisationWhereInput[] = [{ type, status: 'PUBLISHED', deletedAt: null }]
   if (filters.q) {
     const rows = await db.$queryRaw<{ id: string }[]>`
@@ -217,7 +260,12 @@ export async function searchOrganisations(type: OrgTypeKey, filters: Organisatio
   const cursorWhere: Prisma.OrganisationWhereInput | undefined = position
     ? byName
       ? { OR: [{ name: { gt: position.sort } }, { name: position.sort, id: { gt: position.id } }] }
-      : { OR: [{ createdAt: { lt: new Date(position.sort) } }, { createdAt: new Date(position.sort), id: { lt: position.id } }] }
+      : {
+          OR: [
+            { createdAt: { lt: new Date(position.sort) } },
+            { createdAt: new Date(position.sort), id: { lt: position.id } },
+          ],
+        }
     : undefined
 
   const [rows, total] = await Promise.all([
@@ -225,7 +273,17 @@ export async function searchOrganisations(type: OrgTypeKey, filters: Organisatio
       where: cursorWhere ? { AND: [where, cursorWhere] } : where,
       orderBy: byName ? [{ name: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
       take: PAGE_SIZE + 1,
-      select: { id: true, type: true, slug: true, name: true, logoFileId: true, city: true, country: true, institutionKind: true, createdAt: true },
+      select: {
+        id: true,
+        type: true,
+        slug: true,
+        name: true,
+        logoFileId: true,
+        city: true,
+        country: true,
+        institutionKind: true,
+        createdAt: true,
+      },
     }),
     cursor ? Promise.resolve(-1) : db.organisation.count({ where }),
   ])
@@ -304,7 +362,11 @@ export async function getManagerIdentity(userId: string) {
 export async function getOrganisationReferenceData() {
   const [leagues, industries, countries] = await Promise.all([
     db.league.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } }),
-    db.industry.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }),
+    db.industry.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, label: true },
+    }),
     db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } }),
   ])
   return { leagues, industries, countries }

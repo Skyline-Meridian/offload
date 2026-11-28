@@ -1,0 +1,113 @@
+# Production overrides. On the VM, with .env.prod next to this file:
+#   docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod pull
+#   docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod --profile tools run --rm migrate
+#   docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod up -d
+# IMAGE_TAG is the commit that was built. Only `proxy` publishes ports. See docs/implementation/01, section 20.
+services:
+  db:
+    # PostgreSQL with pgBackRest: WAL files are archived to Cloud Storage as they are written.
+    build:
+      context: docker/postgres
+    image: offload-db:16
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=offload archive-push %p
+      - -c
+      - archive_timeout=300
+    environment:
+      PGBACKREST_REPO1_GCS_BUCKET: ${BACKUP_BUCKET}
+      PGBACKREST_REPO1_GCS_KEY: /run/secrets/backup-key.json
+    volumes:
+      - pgsocket:/var/run/postgresql
+      - ${BACKUP_KEY_FILE:-./backup-key.json}:/run/secrets/backup-key.json:ro
+
+  backup:
+    image: offload-db:16
+    restart: unless-stopped
+    user: postgres
+    entrypoint: ['/usr/local/bin/offload-backup.sh']
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGBACKREST_REPO1_GCS_BUCKET: ${BACKUP_BUCKET}
+      PGBACKREST_REPO1_GCS_KEY: /run/secrets/backup-key.json
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgsocket:/var/run/postgresql
+      - ${BACKUP_KEY_FILE:-./backup-key.json}:/run/secrets/backup-key.json:ro
+    networks: [internal]
+
+  web:
+    image: europe-west2-docker.pkg.dev/${GCP_PROJECT_ID}/offload/web:${IMAGE_TAG}
+    env_file: [.env.prod]
+    environment:
+      DATABASE_URL: postgresql://offload_app:${DB_APP_PASSWORD}@db:5432/offload
+      NODE_ENV: production
+
+  migrate:
+    image: europe-west2-docker.pkg.dev/${GCP_PROJECT_ID}/offload/migrate:${IMAGE_TAG}
+    env_file: [.env.prod]
+    environment:
+      DATABASE_URL_OWNER: postgresql://offload_owner:${DB_OWNER_PASSWORD}@db:5432/offload
+
+  realtime:
+    image: europe-west2-docker.pkg.dev/${GCP_PROJECT_ID}/offload/realtime:${IMAGE_TAG}
+    env_file: [.env.prod]
+    environment:
+      DATABASE_URL_REALTIME: postgresql://offload_realtime:${DB_REALTIME_PASSWORD}@db:5432/offload
+
+  worker:
+    image: europe-west2-docker.pkg.dev/${GCP_PROJECT_ID}/offload/worker:${IMAGE_TAG}
+    env_file: [.env.prod]
+    environment:
+      DATABASE_URL: postgresql://offload_app:${DB_APP_PASSWORD}@db:5432/offload
+      DATABASE_URL_RETENTION: postgresql://offload_retention:${DB_RETENTION_PASSWORD}@db:5432/offload
+      WEB_URL: http://web:3000
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      ERRORS_DOMAIN: ${ERRORS_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+  # Error tracking: one container (web and worker together) with its own database in `db`, no Valkey.
+  glitchtip:
+    image: glitchtip/glitchtip:6.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://glitchtip:${GLITCHTIP_DB_PASSWORD}@db:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+      GLITCHTIP_DOMAIN: https://${ERRORS_DOMAIN}
+      DEFAULT_FROM_EMAIL: ${EMAIL_FROM_ADDRESS}
+      ENABLE_USER_REGISTRATION: 'false'
+      SERVER_ROLE: all_in_one
+      VALKEY_URL: ''
+    networks: [internal]
+
+volumes:
+  pgsocket:
+  caddy_data:
+  caddy_config:

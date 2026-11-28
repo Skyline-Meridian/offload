@@ -53,9 +53,15 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>
 
 function load(): Env {
-  // The Docker build has no secrets. It sets SKIP_ENV_VALIDATION=1 and the real check runs at start-up.
+  // The Docker build has no secrets. It sets SKIP_ENV_VALIDATION=1: placeholders fill the required values,
+  // so the defaults still apply and pages can be prepared. The real check runs when the container starts.
   if (process.env.SKIP_ENV_VALIDATION === '1') {
-    return process.env as unknown as Env
+    return schema.parse({
+      DATABASE_URL: 'postgresql://build:build@localhost:5432/build',
+      BETTER_AUTH_SECRET: 'build-placeholder-build-placeholder-0000',
+      JOB_SECRET: 'build-placeholder-build-placeholder-0000',
+      ...process.env,
+    })
   }
   const parsed = schema.safeParse(process.env)
   if (!parsed.success) {

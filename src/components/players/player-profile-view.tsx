@@ -64,10 +64,10 @@ function Video({ url, title }: { url: string; title: string }): React.JSX.Elemen
 
 export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames, isOwn }: Props): React.JSX.Element {
   const country = (code: string): string => countryNames[code] ?? code
-  const club = profile.currentClub
-    ? profile.currentClub.name
-    : (profile.currentClubText ?? null)
-  const positions = [profile.primaryPosition, profile.secondaryPosition, profile.otherPosition].filter(Boolean).map((p) => p!.label)
+  const club = profile.currentClub ? profile.currentClub.name : (profile.currentClubText ?? null)
+  const positions = [profile.primaryPosition, profile.secondaryPosition, profile.otherPosition]
+    .filter(Boolean)
+    .map((p) => p!.label)
   const eligible = profile.countries.filter((c) => c.kind === 'ELIGIBLE').map((c) => country(c.country))
   const capped = profile.countries.filter((c) => c.kind === 'CAPPED').map((c) => country(c.country))
   const soft = profile.skills.filter((s) => s.skill.kind === 'SOFT').map((s) => s.skill.label)
@@ -85,7 +85,13 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
       <header className="grid items-start gap-lg md:grid-cols-3">
         <div className="relative size-avatar-xl overflow-hidden bg-surface">
           {profile.pictureFileId ? (
-            <Image src={routes.media(profile.pictureFileId, 'header')} alt={profile.name} fill unoptimized className="object-cover" />
+            <Image
+              src={routes.media(profile.pictureFileId, 'header')}
+              alt={profile.name}
+              fill
+              unoptimized
+              className="object-cover"
+            />
           ) : (
             <PlaceholderImage />
           )}
@@ -99,7 +105,12 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
               .join(' · ')}
           </p>
           {club ? <p className="text-body">{club}</p> : null}
-          <PlayerBadges isContractEndingSoon={profile.isContractEndingSoon} isRetired={profile.isRetired} hasEqp={profile.qualifications.some((q) => q.qualification.id === 'eqp')} hasJiff={profile.qualifications.some((q) => q.qualification.id === 'jiff')} />
+          <PlayerBadges
+            isContractEndingSoon={profile.isContractEndingSoon}
+            isRetired={profile.isRetired}
+            hasEqp={profile.qualifications.some((q) => q.qualification.id === 'eqp')}
+            hasJiff={profile.qualifications.some((q) => q.qualification.id === 'jiff')}
+          />
           <div className="flex flex-wrap gap-sm pt-xs">
             {canMessage ? <LinkButton href={`${routes.messages}?to=${profile.userId}`}>Message</LinkButton> : null}
             {isOwn ? (
@@ -125,7 +136,12 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
             ['Current union', profile.currentUnion?.name ?? profile.currentUnionText],
             ['Current college or university', profile.currentInstitution?.name ?? profile.currentInstitutionText],
             ['Contract ends', profile.contractEndDate ? formatDate(profile.contractEndDate) : null],
-            ['Code', profile.rugbyCode ? { LEAGUE_ONLY: 'League', UNION_ONLY: 'Union', BOTH: 'League and union' }[profile.rugbyCode] : null],
+            [
+              'Code',
+              profile.rugbyCode
+                ? { LEAGUE_ONLY: 'League', UNION_ONLY: 'Union', BOTH: 'League and union' }[profile.rugbyCode]
+                : null,
+            ],
             ['Keen to relocate', profile.isKeenToRelocate ? 'Yes' : null],
             ['Open to brand partnerships', profile.isOpenToBrandPartnership ? 'Yes' : null],
             ['Strengths', profile.strengths],
@@ -155,19 +171,21 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
             ['Capped', profile.isCapped ? 'Yes' : 'No'],
             ...(profile.isCapped
               ? ([
-                ['Capped for', capped.join(', ')],
-                ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
-                ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
-                ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
-                ['Total caps', profile.totalCaps?.toString() ?? null],
-              ] as [string, React.ReactNode][])
+                  ['Capped for', capped.join(', ')],
+                  ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
+                  ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
+                  ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
+                  ['Total caps', profile.totalCaps?.toString() ?? null],
+                ] as [string, React.ReactNode][])
               : []),
           ]}
         />
       </Section>
 
       <Section title="Qualifications">
-        <p className="text-body">{profile.qualifications.map((q) => q.qualification.label).join(', ') || notProvided}</p>
+        <p className="text-body">
+          {profile.qualifications.map((q) => q.qualification.label).join(', ') || notProvided}
+        </p>
       </Section>
 
       <Section title="Club history">
@@ -180,7 +198,8 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                 <Card as="div">
                   <p className="text-h5">{h.clubName}</p>
                   <p className="text-hint">
-                    {h.startDate ? formatMonthYear(h.startDate) : '?'} to {h.endDate ? formatMonthYear(h.endDate) : 'present'}
+                    {h.startDate ? formatMonthYear(h.startDate) : '?'} to{' '}
+                    {h.endDate ? formatMonthYear(h.endDate) : 'present'}
                   </p>
                   {h.coaches ? <p className="text-body">Coaches: {h.coaches}</p> : null}
                 </Card>
@@ -206,11 +225,20 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
       </Section>
 
       <Section title="Skills">
-        <Facts items={[['Soft skills', soft.join(', ')], ['Game skills', game.join(', ')]]} />
+        <Facts
+          items={[
+            ['Soft skills', soft.join(', ')],
+            ['Game skills', game.join(', ')],
+          ]}
+        />
       </Section>
 
       <Section title="Highlight video">
-        {profile.highlightVideoUrl ? <Video url={profile.highlightVideoUrl} title={`${profile.name} highlight video`} /> : <p className="text-body">No highlight video added</p>}
+        {profile.highlightVideoUrl ? (
+          <Video url={profile.highlightVideoUrl} title={`${profile.name} highlight video`} />
+        ) : (
+          <p className="text-body">No highlight video added</p>
+        )}
       </Section>
 
       <Section title="Featured videos">

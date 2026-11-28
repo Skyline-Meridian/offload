@@ -15,15 +15,25 @@ export async function billingReconciliation(): Promise<Record<string, number | s
   let checked = 0
 
   const track = async (stripeId: string, run: () => Promise<unknown>): Promise<void> => {
-    const before = await db.subscription.findUnique({ where: { stripeSubscriptionId: stripeId }, select: { id: true, status: true } })
+    const before = await db.subscription.findUnique({
+      where: { stripeSubscriptionId: stripeId },
+      select: { id: true, status: true },
+    })
     await run()
-    const after = await db.subscription.findUnique({ where: { stripeSubscriptionId: stripeId }, select: { status: true } })
-    if (before && after && before.status !== after.status) changed.push(`${before.id}: ${before.status} to ${after.status}`)
+    const after = await db.subscription.findUnique({
+      where: { stripeSubscriptionId: stripeId },
+      select: { status: true },
+    })
+    if (before && after && before.status !== after.status)
+      changed.push(`${before.id}: ${before.status} to ${after.status}`)
     checked += 1
   }
 
   // Every local paid subscription that is not ended
-  const local = await db.subscription.findMany({ where: { kind: 'PAID', status: { not: 'ENDED' }, stripeSubscriptionId: { not: null } }, select: { stripeSubscriptionId: true, status: true } })
+  const local = await db.subscription.findMany({
+    where: { kind: 'PAID', status: { not: 'ENDED' }, stripeSubscriptionId: { not: null } },
+    select: { stripeSubscriptionId: true, status: true },
+  })
   for (const sub of local) {
     try {
       await track(sub.stripeSubscriptionId!, () => syncSubscription(sub.stripeSubscriptionId!))
@@ -38,7 +48,12 @@ export async function billingReconciliation(): Promise<Record<string, number | s
 
   // Anything Stripe changed in the last 2 days, including subscriptions we never stored
   const since = Math.floor((Date.now() - 2 * 86_400_000) / 1000)
-  for await (const subscription of stripe.subscriptions.list({ status: 'all', created: { gte: since }, limit: 100, expand: ['data.discounts'] })) {
+  for await (const subscription of stripe.subscriptions.list({
+    status: 'all',
+    created: { gte: since },
+    limit: 100,
+    expand: ['data.discounts'],
+  })) {
     try {
       await track(subscription.id, () => applyOrHandleDuplicate(subscription))
     } catch (error) {
@@ -47,7 +62,11 @@ export async function billingReconciliation(): Promise<Record<string, number | s
   }
 
   // Events that failed before
-  const failed = await db.webhookEvent.findMany({ where: { processedAt: null, error: { not: null } }, take: 50, select: { id: true } })
+  const failed = await db.webhookEvent.findMany({
+    where: { processedAt: null, error: { not: null } },
+    take: 50,
+    select: { id: true },
+  })
   let retried = 0
   for (const row of failed) {
     try {
@@ -59,9 +78,17 @@ export async function billingReconciliation(): Promise<Record<string, number | s
   }
 
   if (changed.length > 0 || failed.length > retried) {
-    log.warn('billing reconciliation found differences', { changes: changed.length, unresolvedEvents: failed.length - retried })
+    log.warn('billing reconciliation found differences', {
+      changes: changed.length,
+      unresolvedEvents: failed.length - retried,
+    })
     await db.$transaction(async (tx) => {
-      await notify(tx, { userIds: await staffUserIds(tx), type: 'billing.reconciliation', linkPath: '/dashboard/staff/billing/subscriptions', subjectName: `${changed.length} changes` })
+      await notify(tx, {
+        userIds: await staffUserIds(tx),
+        type: 'billing.reconciliation',
+        linkPath: '/dashboard/staff/billing/subscriptions',
+        subjectName: `${changed.length} changes`,
+      })
     })
   }
   return { checked, changed: changed.length, retriedEvents: retried }

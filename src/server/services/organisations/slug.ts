@@ -5,7 +5,12 @@ import { slugify } from '@/lib/format/slug'
 import type { Tx } from '@/server/db'
 
 /** `slug`, then `slug-2`, `slug-3` …. The database keeps slugs unique across all types. Also avoids old slugs that redirect. */
-export async function uniqueSlug(tx: Tx, _type: OrganisationType, name: string, exceptOrganisationId?: string): Promise<string> {
+export async function uniqueSlug(
+  tx: Tx,
+  _type: OrganisationType,
+  name: string,
+  exceptOrganisationId?: string,
+): Promise<string> {
   const base = slugify(name)
   for (let n = 1; n < 1000; n += 1) {
     const candidate = n === 1 ? base : `${base}-${n}`

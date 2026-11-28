@@ -1,9 +1,20 @@
 import { DetailsSection } from '@/components/organisations/editor/details-section'
-import { CoachesSection, PathwaysSection, SeasonsSection, TrainingSection } from '@/components/organisations/editor/list-sections'
+import {
+  CoachesSection,
+  PathwaysSection,
+  SeasonsSection,
+  TrainingSection,
+} from '@/components/organisations/editor/list-sections'
 import { StatusPanel } from '@/components/organisations/editor/status-panel'
 import type { OrganisationEditorData, OrganisationEditorReference } from '@/components/organisations/editor/types'
 
-export function OrganisationEditor({ data, reference }: { data: OrganisationEditorData; reference: OrganisationEditorReference }): React.JSX.Element {
+export function OrganisationEditor({
+  data,
+  reference,
+}: {
+  data: OrganisationEditorData
+  reference: OrganisationEditorReference
+}): React.JSX.Element {
   const sports = data.type !== 'BRAND'
   return (
     <div className="flex flex-col gap-lg">

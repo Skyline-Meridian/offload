@@ -21,10 +21,22 @@ export async function removeManager(organisationId: string, userId: string, reas
     if (!member) throw new DomainError('not-found', 'This manager is not part of the organisation.')
     const verified = member.status === 'ACTIVE' && member.user.documentStatus === 'VERIFIED'
     if (verified) await assertNotLastVerifiedManager(tx, organisationId, userId)
-    await tx.organisationMember.update({ where: { id: member.id }, data: { status: 'REMOVED', decidedAt: new Date(), reason: text } })
-    if (verified) await tx.user.update({ where: { id: userId }, data: { documentStatus: 'REVOKED', documentDecidedAt: new Date() } })
+    await tx.organisationMember.update({
+      where: { id: member.id },
+      data: { status: 'REMOVED', decidedAt: new Date(), reason: text },
+    })
+    if (verified)
+      await tx.user.update({
+        where: { id: userId },
+        data: { documentStatus: 'REVOKED', documentDecidedAt: new Date() },
+      })
     await notifyRealtime(tx, { type: 'membership.changed', userId })
-    await notify(tx, { userIds: [userId], type: 'verification.rejected', linkPath: routes.verification, subjectName: 'Your organisation access' })
+    await notify(tx, {
+      userIds: [userId],
+      type: 'verification.rejected',
+      linkPath: routes.verification,
+      subjectName: 'Your organisation access',
+    })
     await audit(tx, {
       action: 'organisation.manager-removed',
       subjectType: 'Organisation',

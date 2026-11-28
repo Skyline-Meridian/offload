@@ -31,14 +31,22 @@ export const whyChoose = [
     title: 'Clubs, Unions',
     image: null,
     text: 'Discover talent faster. Stay connected. Make smarter decisions. Offload gives you direct access to a verified pool of rugby players. Find the right fit — from local gems to global prospects.',
-    points: ['Scout talent with filters', 'Track player eligibility across countries', 'Communicate directly through the platform'],
+    points: [
+      'Scout talent with filters',
+      'Track player eligibility across countries',
+      'Communicate directly through the platform',
+    ],
     button: 'Start Recruiting Smarter',
   },
   {
     title: 'Universities, Colleges',
     image: '/images/home/why-universities.png',
     text: 'Find your next rugby scholar — on and off the pitch. Offload connects you with student-athletes looking to study and compete at the highest level.',
-    points: ['Recruit the right student-athletes', 'Access players actively looking for scholarships', 'Track eligibility and nationality for international students'],
+    points: [
+      'Recruit the right student-athletes',
+      'Access players actively looking for scholarships',
+      'Track eligibility and nationality for international students',
+    ],
     button: 'Find Your Next Scholar-Athletes',
   },
 ] as const

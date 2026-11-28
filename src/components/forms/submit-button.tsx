@@ -19,7 +19,15 @@ type Props = {
 export function SubmitButton({ children, variant, size, className, name, value }: Props): React.JSX.Element {
   const { pending } = useFormStatus()
   return (
-    <Button type="submit" variant={variant} size={size} className={className} isDisabled={pending} name={name} value={value}>
+    <Button
+      type="submit"
+      variant={variant}
+      size={size}
+      className={className}
+      isDisabled={pending}
+      name={name}
+      value={value}
+    >
       {pending ? <Spinner label="Saving" /> : null}
       {children}
     </Button>

@@ -14,7 +14,8 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
   if (host === 'youtube.com' || host === 'm.youtube.com') {
     const shorts = url.pathname.match(/^\/shorts\/([^/]+)/)
     const id = shorts?.[1] ?? (url.pathname === '/watch' ? url.searchParams.get('v') : null)
-    if (id && idPattern.test(id)) return { provider: 'youtube', id, canonicalUrl: `https://www.youtube.com/watch?v=${id}` }
+    if (id && idPattern.test(id))
+      return { provider: 'youtube', id, canonicalUrl: `https://www.youtube.com/watch?v=${id}` }
   }
   if (host === 'youtu.be') {
     const id = url.pathname.slice(1).split('/')[0] ?? ''

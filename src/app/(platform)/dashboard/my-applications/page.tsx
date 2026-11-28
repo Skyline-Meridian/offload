@@ -19,7 +19,13 @@ export default async function MyApplicationsPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title="My applications" eyebrow="Player" />
-      <Container className="py-xl">{rows.length === 0 ? <EmptyState title="No applications yet">Find an offer and apply.</EmptyState> : <PlayerApplications rows={rows} />}</Container>
+      <Container className="py-xl">
+        {rows.length === 0 ? (
+          <EmptyState title="No applications yet">Find an offer and apply.</EmptyState>
+        ) : (
+          <PlayerApplications rows={rows} />
+        )}
+      </Container>
     </main>
   )
 }

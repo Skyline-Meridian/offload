@@ -3,7 +3,9 @@ import { z } from 'zod'
 import { emptyToUndefined, optionalText, stringList } from '@/lib/validation/fields'
 
 const optionalString = (max: number) => optionalText(max)
-const paid = z.preprocess(emptyToUndefined, z.enum(['PAID', 'UNPAID']).optional()) as z.ZodType<'PAID' | 'UNPAID' | undefined>
+const paid = z.preprocess(emptyToUndefined, z.enum(['PAID', 'UNPAID']).optional()) as z.ZodType<
+  'PAID' | 'UNPAID' | undefined
+>
 
 const shared = {
   positionIds: stringList(15),
@@ -72,7 +74,9 @@ export function parseOfferFilters(params: Record<string, string | string[] | und
   const organisation = one(params.organisation)
   return {
     q: one(params.q)?.slice(0, 100),
-    organisationTypes: many(params.organisationTypes).filter((t) => ['CLUB', 'UNION', 'INSTITUTION', 'BRAND'].includes(t)),
+    organisationTypes: many(params.organisationTypes).filter((t) =>
+      ['CLUB', 'UNION', 'INSTITUTION', 'BRAND'].includes(t),
+    ),
     from: date(params.from),
     to: date(params.to),
     positions: many(params.positions),
@@ -94,4 +98,3 @@ export function offerFiltersToParams(f: OfferFilters): URLSearchParams {
   if (f.paid) out.set('paid', f.paid)
   return out
 }
-

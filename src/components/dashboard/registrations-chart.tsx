@@ -10,7 +10,11 @@ export function RegistrationsChart({ data }: { data: Week[] }): React.JSX.Elemen
   return (
     <figure className="flex flex-col gap-xs">
       <figcaption className="text-h5">Registrations per week</figcaption>
-      <div role="img" aria-label={`Registrations per week for the last 12 weeks: ${rows.map((r) => `${r.week} ${r.Players} players, ${r.Managers} managers`).join('; ')}`} className="w-full">
+      <div
+        role="img"
+        aria-label={`Registrations per week for the last 12 weeks: ${rows.map((r) => `${r.week} ${r.Players} players, ${r.Managers} managers`).join('; ')}`}
+        className="w-full"
+      >
         <ResponsiveContainer width="100%" aspect={2}>
           <BarChart data={rows}>
             <CartesianGrid stroke="var(--color-border)" />

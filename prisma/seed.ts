@@ -61,7 +61,8 @@ async function seedPlans() {
     if (stripe && existing.stripeProductId.startsWith('unconfigured_')) {
       await prisma.plan.update({ where: { id: existing.id }, data: { stripeProductId: productId } })
       const placeholder = existing.prices.find((p) => p.stripePriceId.startsWith('unconfigured_'))
-      if (placeholder) await prisma.planPrice.update({ where: { id: placeholder.id }, data: { stripePriceId: priceId } })
+      if (placeholder)
+        await prisma.planPrice.update({ where: { id: placeholder.id }, data: { stripePriceId: priceId } })
     }
   }
 }

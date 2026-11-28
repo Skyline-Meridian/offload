@@ -8,7 +8,11 @@ import { Alert } from '@/components/ui/alert'
 export const metadata: Metadata = { title: 'Confirm your new email', robots: { index: false } }
 
 /** The link in the email opens this page. A button confirms, so a mail scanner that opens the link cannot change the address. */
-export default async function ConfirmEmailPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+export default async function ConfirmEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   const params = await searchParams
   const token = typeof params.token === 'string' ? params.token : ''
   if (!token) {

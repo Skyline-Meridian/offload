@@ -3,7 +3,14 @@
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useOptimistic, useRef, useState } from 'react'
 
-import { fetchMessage, fetchThreadAfter, loadEarlierMessages, markThreadRead, sendMessageAction, type SendResult } from '@/actions/message'
+import {
+  fetchMessage,
+  fetchThreadAfter,
+  loadEarlierMessages,
+  markThreadRead,
+  sendMessageAction,
+  type SendResult,
+} from '@/actions/message'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { RelativeTime } from '@/components/shared/relative-time'
 import { Alert } from '@/components/ui/alert'
@@ -34,7 +41,9 @@ function Body({ text }: { text: string }): React.JSX.Element {
 function merge(current: MessageRow[], extra: MessageRow[]): MessageRow[] {
   const seen = new Set(current.map((m) => m.id))
   const added = extra.filter((m) => !seen.has(m.id))
-  return added.length === 0 ? current : [...current, ...added].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+  return added.length === 0
+    ? current
+    : [...current, ...added].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
 }
 
 type Props = {
@@ -74,7 +83,10 @@ export function MessageThread({ thread, box, canSend }: Props): React.JSX.Elemen
 
   // A first message creates the conversation: move to its address so the page shows it from the server too.
   useEffect(() => {
-    if (state.status === 'ok' && !thread.conversationId) router.replace(`${routes.messages}?c=${state.sent.conversationId}${box === 'organisation' ? '&box=organisation' : ''}`)
+    if (state.status === 'ok' && !thread.conversationId)
+      router.replace(
+        `${routes.messages}?c=${state.sent.conversationId}${box === 'organisation' ? '&box=organisation' : ''}`,
+      )
   }, [state, thread.conversationId, router, box])
 
   // Mark the thread read when it opens.
@@ -97,16 +109,22 @@ export function MessageThread({ thread, box, canSend }: Props): React.JSX.Elemen
     }
     if (event.type === 'reconnected') {
       const last = messages.at(-1)
-      void fetchThreadAfter({ conversationId, after: (last?.createdAt ?? new Date(0)).toISOString() }).then((missed) => {
-        if (missed.length > 0) setMessages((current) => merge(current, missed))
-      })
+      void fetchThreadAfter({ conversationId, after: (last?.createdAt ?? new Date(0)).toISOString() }).then(
+        (missed) => {
+          if (missed.length > 0) setMessages((current) => merge(current, missed))
+        },
+      )
     }
   })
 
   const loadEarlier = async (): Promise<void> => {
     const first = messages[0]
     if (!conversationId || !first) return
-    const page = await loadEarlierMessages({ conversationId, myParty: thread.myParty, before: first.createdAt.toISOString() })
+    const page = await loadEarlierMessages({
+      conversationId,
+      myParty: thread.myParty,
+      before: first.createdAt.toISOString(),
+    })
     if (!page) return
     setMessages((current) => merge(current, page.messages))
     setHasEarlier(page.hasEarlier)
@@ -124,7 +142,13 @@ export function MessageThread({ thread, box, canSend }: Props): React.JSX.Elemen
         {optimistic.length === 0 ? <p className="text-hint">No messages yet. Say hello.</p> : null}
         <ul className="flex flex-col gap-xs">
           {optimistic.map((m) => (
-            <li key={m.id} className={cn('flex max-w-prose flex-col p-xs', m.mine ? 'bg-surface self-end' : 'border-thin border-border self-start')}>
+            <li
+              key={m.id}
+              className={cn(
+                'flex max-w-prose flex-col p-xs',
+                m.mine ? 'bg-surface self-end' : 'border-thin border-border self-start',
+              )}
+            >
               <Body text={m.body} />
               <span className="text-hint">
                 {m.mine ? 'You' : m.senderName}
@@ -141,7 +165,14 @@ export function MessageThread({ thread, box, canSend }: Props): React.JSX.Elemen
           {state.status === 'error' && state.message ? <Alert variant="error">{state.message}</Alert> : null}
           <input type="hidden" name="target" value={thread.otherParty} />
           {box === 'organisation' ? <input type="hidden" name="asOrganisation" value="on" /> : null}
-          <TextField name="body" label="Message" multiline rows={3} errors={errors?.body} maxLength={MESSAGE_MAX_LENGTH} />
+          <TextField
+            name="body"
+            label="Message"
+            multiline
+            rows={3}
+            errors={errors?.body}
+            maxLength={MESSAGE_MAX_LENGTH}
+          />
           <SubmitButton className="self-start">Send</SubmitButton>
         </form>
       ) : (

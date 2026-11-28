@@ -26,7 +26,13 @@ export function OfferForm({ offer, positions, skills, defaultLocation }: Props):
       <FormMessage state={state} />
       {offer ? <input type="hidden" name="offerId" value={offer.id} /> : null}
       <TextField name="title" label="Title" defaultValue={offer?.title} isRequired errors={errors('title')} />
-      <RichTextEditor name="description" label="Description" defaultValue={offer?.description} errors={errors('description')} hint="Up to 5,000 characters." />
+      <RichTextEditor
+        name="description"
+        label="Description"
+        defaultValue={offer?.description}
+        errors={errors('description')}
+        hint="Up to 5,000 characters."
+      />
       <Select
         name="paid"
         label="Paid or unpaid"
@@ -39,7 +45,14 @@ export function OfferForm({ offer, positions, skills, defaultLocation }: Props):
         ]}
         errors={errors('paid')}
       />
-      <Select name="positionIds" label="Positions" options={positions} multiple defaultValue={offer?.positionIds} hint="Hold Ctrl (Cmd on a Mac) to choose more than one." />
+      <Select
+        name="positionIds"
+        label="Positions"
+        options={positions}
+        multiple
+        defaultValue={offer?.positionIds}
+        hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
+      />
       <Select name="skillIds" label="Skills" options={skills} multiple defaultValue={offer?.skillIds} />
       <SingleAddressField
         name="locationText"

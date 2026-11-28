@@ -19,7 +19,10 @@ export async function createUpload(
   const allowed: readonly string[] = rules.types
   if (!allowed.includes(input.contentType)) throw new DomainError('type-not-allowed', 'This file type is not allowed.')
   if (input.size <= 0 || input.size > rules.maxBytes) {
-    throw new DomainError('too-large', `The file is too large. The limit is ${Math.round(rules.maxBytes / (1024 * 1024))} MB.`)
+    throw new DomainError(
+      'too-large',
+      `The file is too large. The limit is ${Math.round(rules.maxBytes / (1024 * 1024))} MB.`,
+    )
   }
   if (!(await hit('uploadsUser', userId)).allowed) throw new DomainError('rate-limited', messages.tooManyRequests)
 
@@ -52,7 +55,10 @@ export type UploadStatus = { status: 'PENDING' | 'READY' | 'REJECTED'; reason: s
 
 /** Step 5: the browser asks whether the worker has finished. */
 export async function uploadStatus(userId: string, fileId: string): Promise<UploadStatus | null> {
-  const file = await db.file.findUnique({ where: { id: fileId }, select: { ownerId: true, status: true, rejectReason: true } })
+  const file = await db.file.findUnique({
+    where: { id: fileId },
+    select: { ownerId: true, status: true, rejectReason: true },
+  })
   if (!file || file.ownerId !== userId) return null
   return { status: file.status, reason: file.rejectReason }
 }

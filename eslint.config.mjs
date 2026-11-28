@@ -8,12 +8,24 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'dist/**', 'next-env.d.ts', 'src/generated/**', 'wp-db-export/**', 'scripts/migration/**']),
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'build/**',
+    'dist/**',
+    'next-env.d.ts',
+    'src/generated/**',
+    'wp-db-export/**',
+    'scripts/migration/**',
+  ]),
   {
     rules: {
       'no-console': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-ignore': true, 'ts-expect-error': 'allow-with-description' }],
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-ignore': true, 'ts-expect-error': 'allow-with-description' },
+      ],
       // No inline styles (coding standards, styling rule 4)
       'react/forbid-dom-props': ['error', { forbid: ['style'] }],
       'react/forbid-component-props': ['error', { forbid: ['style'] }],
@@ -30,7 +42,14 @@ const eslintConfig = defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@/server/*', '@/server'], message: 'Components and hooks must not import server code. Pass data as props or call a Server Action.' }] },
+        {
+          patterns: [
+            {
+              group: ['@/server/*', '@/server'],
+              message: 'Components and hooks must not import server code. Pass data as props or call a Server Action.',
+            },
+          ],
+        },
       ],
     },
   },
@@ -43,7 +62,14 @@ const eslintConfig = defineConfig([
       'better-tailwindcss/no-duplicate-classes': 'error',
       'better-tailwindcss/no-restricted-classes': [
         'error',
-        { restrict: [{ pattern: '\\[.+\\]', message: 'Arbitrary Tailwind values are not allowed. Add a token to globals.css instead.' }] },
+        {
+          restrict: [
+            {
+              pattern: '\\[.+\\]',
+              message: 'Arbitrary Tailwind values are not allowed. Add a token to globals.css instead.',
+            },
+          ],
+        },
       ],
     },
   },

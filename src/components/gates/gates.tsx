@@ -29,7 +29,11 @@ export function VerificationRequired({ isEmailVerified }: { isEmailVerified: boo
   return (
     <Gate
       title="Verification needed"
-      action={<LinkButton href={`${routes.dashboard}/verification`}>{isEmailVerified ? 'Verify my identity' : 'Verify my email'}</LinkButton>}
+      action={
+        <LinkButton href={`${routes.dashboard}/verification`}>
+          {isEmailVerified ? 'Verify my identity' : 'Verify my email'}
+        </LinkButton>
+      }
     >
       {messages.verificationRequired}
     </Gate>

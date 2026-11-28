@@ -2,15 +2,9 @@ import { z } from 'zod'
 
 import { passwordMeetsRules } from '@/lib/password-rules'
 
-export const passwordSchema = z
-  .string()
-  .refine(passwordMeetsRules, 'Your password does not meet the rules below.')
+export const passwordSchema = z.string().refine(passwordMeetsRules, 'Your password does not meet the rules below.')
 
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(z.email('Enter a valid email address.'))
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.'))
 
 const required = (label: string) => z.string().trim().min(1, `${label} is required.`).max(100)
 

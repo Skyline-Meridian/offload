@@ -32,7 +32,12 @@ export async function listStaffOrganisations(filters: OrganisationFilters): Prom
         status: true,
         country: true,
         createdAt: true,
-        subscriptions: { where: { status: { not: 'ENDED' } }, orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } },
+        subscriptions: {
+          where: { status: { not: 'ENDED' } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { status: true },
+        },
       },
     }),
     db.organisation.count({ where }),
@@ -59,7 +64,12 @@ export async function getStaffOrganisationFacts(organisationId: string) {
     db.organisationMember.findMany({
       where: { organisationId, status: { in: ['PENDING', 'ACTIVE'] } },
       orderBy: { createdAt: 'asc' },
-      select: { userId: true, status: true, source: true, user: { select: { firstName: true, lastName: true, email: true, documentStatus: true } } },
+      select: {
+        userId: true,
+        status: true,
+        source: true,
+        user: { select: { firstName: true, lastName: true, email: true, documentStatus: true } },
+      },
     }),
     db.subscription.findFirst({
       where: { organisationId, status: { not: 'ENDED' } },

@@ -22,11 +22,25 @@ export function RichTextEditor({ name, label, defaultValue = '', errors, hint }:
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({ heading: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false }),
+      StarterKit.configure({
+        heading: false,
+        code: false,
+        codeBlock: false,
+        blockquote: false,
+        horizontalRule: false,
+        strike: false,
+      }),
       Link.configure({ openOnClick: false, autolink: true, protocols: ['mailto'] }),
     ],
     content: defaultValue,
-    editorProps: { attributes: { 'aria-labelledby': `${name}-label`, role: 'textbox', 'aria-multiline': 'true', class: 'rich-text text-body min-h-menu p-sm focus:outline-none' } },
+    editorProps: {
+      attributes: {
+        'aria-labelledby': `${name}-label`,
+        role: 'textbox',
+        'aria-multiline': 'true',
+        class: 'rich-text text-body min-h-menu p-sm focus:outline-none',
+      },
+    },
   })
 
   const html = editor?.getHTML() ?? defaultValue
@@ -48,16 +62,36 @@ export function RichTextEditor({ name, label, defaultValue = '', errors, hint }:
       <input type="hidden" name={name} value={editor?.isEmpty ? '' : html} />
       <div className="bg-surface border-thin border-border">
         <div className="border-border flex gap-2xs border-b p-2xs" role="toolbar" aria-label="Formatting">
-          <Button variant="ghost" size="sm" aria-label="Bold" onPress={() => editor?.chain().focus().toggleBold().run()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Bold"
+            onPress={() => editor?.chain().focus().toggleBold().run()}
+          >
             <Icon icon={Bold} size="sm" />
           </Button>
-          <Button variant="ghost" size="sm" aria-label="Italic" onPress={() => editor?.chain().focus().toggleItalic().run()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Italic"
+            onPress={() => editor?.chain().focus().toggleItalic().run()}
+          >
             <Icon icon={Italic} size="sm" />
           </Button>
-          <Button variant="ghost" size="sm" aria-label="Bulleted list" onPress={() => editor?.chain().focus().toggleBulletList().run()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Bulleted list"
+            onPress={() => editor?.chain().focus().toggleBulletList().run()}
+          >
             <Icon icon={List} size="sm" />
           </Button>
-          <Button variant="ghost" size="sm" aria-label="Numbered list" onPress={() => editor?.chain().focus().toggleOrderedList().run()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Numbered list"
+            onPress={() => editor?.chain().focus().toggleOrderedList().run()}
+          >
             <Icon icon={ListOrdered} size="sm" />
           </Button>
           <Button variant="ghost" size="sm" aria-label="Link" onPress={toggleLink}>

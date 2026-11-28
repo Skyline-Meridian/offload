@@ -20,15 +20,25 @@ export default async function PlansPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title="Plans" eyebrow="Administrators">
-        A new price applies to new buyers at once. Current subscribers keep their price until you move them, and they are told.
+        A new price applies to new buyers at once. Current subscribers keep their price until you move them, and they
+        are told.
       </PageHeader>
       <Container className="grid gap-lg py-xl md:grid-cols-2">
         <Card as="section">
           <h2 className="text-h4">Add a plan</h2>
           <ActionForm action={addPlanAction} submitLabel="Add the plan">
-            <FormTextField name="key" label="Key" isRequired hint="Lower case letters, numbers and underscores, for example club_monthly." />
+            <FormTextField
+              name="key"
+              label="Key"
+              isRequired
+              hint="Lower case letters, numbers and underscores, for example club_monthly."
+            />
             <FormTextField name="name" label="Name" isRequired />
-            <FormSelect name="organisationType" label="Organisation type" options={Object.entries(ORG_TYPE_LABELS).map(([value, label]) => ({ value, label }))} />
+            <FormSelect
+              name="organisationType"
+              label="Organisation type"
+              options={Object.entries(ORG_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
+            />
             <FormSelect
               name="interval"
               label="Billed"
@@ -50,15 +60,36 @@ export default async function PlansPage(): Promise<React.JSX.Element> {
                   <Badge variant={plan.isActive ? 'success' : 'neutral'}>{plan.isActive ? 'On sale' : 'Retired'}</Badge>
                 </div>
                 <p className="text-body">
-                  {plan.currentPricePence === null ? 'No price' : formatMoney(plan.currentPricePence)} per {plan.interval === 'YEAR' ? 'year' : 'month'}. {plan.subscribers} current subscribers.
+                  {plan.currentPricePence === null ? 'No price' : formatMoney(plan.currentPricePence)} per{' '}
+                  {plan.interval === 'YEAR' ? 'year' : 'month'}. {plan.subscribers} current subscribers.
                 </p>
                 {plan.isActive ? (
                   <>
-                    <ActionForm action={changePlanPriceAction} submitLabel="Set the new price" variant="ghost" size="sm" hidden={{ planId: plan.id }}>
+                    <ActionForm
+                      action={changePlanPriceAction}
+                      submitLabel="Set the new price"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ planId: plan.id }}
+                    >
                       <FormTextField name="amount" label="New price in pounds" isRequired />
                     </ActionForm>
-                    <ActionForm action={moveSubscribersAction} submitLabel="Move subscribers to the current price" variant="ghost" size="sm" hidden={{ planId: plan.id }} confirm="Move all subscribers to the current price from their next renewal? They are told by email." />
-                    <ActionForm action={retirePlanAction} submitLabel="Retire the plan" variant="ghost" size="sm" hidden={{ planId: plan.id }} confirm="Retire this plan? New buyers cannot choose it." />
+                    <ActionForm
+                      action={moveSubscribersAction}
+                      submitLabel="Move subscribers to the current price"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ planId: plan.id }}
+                      confirm="Move all subscribers to the current price from their next renewal? They are told by email."
+                    />
+                    <ActionForm
+                      action={retirePlanAction}
+                      submitLabel="Retire the plan"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ planId: plan.id }}
+                      confirm="Retire this plan? New buyers cannot choose it."
+                    />
                   </>
                 ) : null}
               </Card>

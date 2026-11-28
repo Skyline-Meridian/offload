@@ -66,7 +66,8 @@ type Own = {
 }
 
 const text = (v: string | null | undefined): string => v ?? ''
-const num = (v: { toString(): string } | number | null | undefined): string => (v === null || v === undefined ? '' : v.toString())
+const num = (v: { toString(): string } | number | null | undefined): string =>
+  v === null || v === undefined ? '' : v.toString()
 
 /** Turns the database shape into plain strings and booleans for the editor forms. */
 export function toEditorData(p: Own): EditorData {
@@ -141,7 +142,11 @@ export function toEditorData(p: Own): EditorData {
       .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title))
       .map((a) => ({ id: a.id, title: a.title, year: num(a.year) })),
     highlightVideoUrl: text(p.highlightVideoUrl),
-    featuredVideos: p.featuredVideos.map((v) => ({ id: v.id, youtubeUrl: v.youtubeUrl, howToIdentify: text(v.howToIdentify) })),
+    featuredVideos: p.featuredVideos.map((v) => ({
+      id: v.id,
+      youtubeUrl: v.youtubeUrl,
+      howToIdentify: text(v.howToIdentify),
+    })),
     social: {
       instagramUrl: text(p.instagramUrl),
       youtubeUrl: text(p.youtubeUrl),

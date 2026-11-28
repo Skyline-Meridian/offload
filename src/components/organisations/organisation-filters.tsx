@@ -15,7 +15,14 @@ type Props = {
 }
 
 /** A plain GET form: the filters live in the address. */
-export function OrganisationFilters({ type, action, filters, countries, leagues, industries }: Props): React.JSX.Element {
+export function OrganisationFilters({
+  type,
+  action,
+  filters,
+  countries,
+  leagues,
+  industries,
+}: Props): React.JSX.Element {
   return (
     <form method="get" action={action} className="bg-surface flex flex-col gap-md p-md">
       <div className="grid gap-md md:grid-cols-3">
@@ -30,7 +37,9 @@ export function OrganisationFilters({ type, action, filters, countries, leagues,
             { value: 'newest', label: 'Newest' },
           ]}
         />
-        {type === 'CLUB' || type === 'UNION' ? <Select name="leagues" label="League" options={leagues} multiple defaultValue={filters.leagues} /> : null}
+        {type === 'CLUB' || type === 'UNION' ? (
+          <Select name="leagues" label="League" options={leagues} multiple defaultValue={filters.leagues} />
+        ) : null}
         {type === 'INSTITUTION' ? (
           <Select
             name="institutionKind"
@@ -43,7 +52,15 @@ export function OrganisationFilters({ type, action, filters, countries, leagues,
             ]}
           />
         ) : null}
-        {type === 'BRAND' ? <Select name="industry" label="Industry" options={industries} placeholder="Any" defaultValue={filters.industry} /> : null}
+        {type === 'BRAND' ? (
+          <Select
+            name="industry"
+            label="Industry"
+            options={industries}
+            placeholder="Any"
+            defaultValue={filters.industry}
+          />
+        ) : null}
       </div>
       <Checkbox name="hasOffer" value="yes" defaultSelected={filters.hasOffer}>
         Has an active offer

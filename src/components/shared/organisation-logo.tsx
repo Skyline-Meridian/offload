@@ -14,9 +14,22 @@ type Props = {
 export function OrganisationLogo({ fileId, name, variant = 'card', className }: Props): React.JSX.Element {
   const dimension = variant === 'avatar' ? 128 : 400
   return (
-    <span className={cn('relative inline-block overflow-hidden bg-white', variant === 'avatar' ? 'size-avatar-md' : 'size-avatar-lg', className)}>
+    <span
+      className={cn(
+        'relative inline-block overflow-hidden bg-white',
+        variant === 'avatar' ? 'size-avatar-md' : 'size-avatar-lg',
+        className,
+      )}
+    >
       {fileId ? (
-        <Image src={routes.media(fileId, variant)} alt={`${name} logo`} width={dimension} height={dimension} unoptimized className="size-full object-contain" />
+        <Image
+          src={routes.media(fileId, variant)}
+          alt={`${name} logo`}
+          width={dimension}
+          height={dimension}
+          unoptimized
+          className="size-full object-contain"
+        />
       ) : (
         <PlaceholderImage />
       )}

@@ -10,7 +10,10 @@ import { managersToNotify } from '@/server/services/organisations/members'
 import { storage } from '@/server/storage'
 
 async function load(tx: Tx, organisationId: string) {
-  const org = await tx.organisation.findFirst({ where: { id: organisationId, deletedAt: null }, select: { id: true, name: true, status: true, slug: true, type: true } })
+  const org = await tx.organisation.findFirst({
+    where: { id: organisationId, deletedAt: null },
+    select: { id: true, name: true, status: true, slug: true, type: true },
+  })
   if (!org) throw new DomainError('not-found', 'Organisation not found.')
   return org
 }
@@ -23,12 +26,27 @@ export async function unpublishOrganisation(organisationId: string, reason: stri
 async function unpublishInTransaction(organisationId: string, reason: string): Promise<void> {
   await db.$transaction(async (tx) => {
     const org = await load(tx, organisationId)
-    if (org.status !== 'PUBLISHED') throw new DomainError('bad-state', 'Only a published organisation can be unpublished.')
-    await tx.organisation.update({ where: { id: organisationId }, data: { status: 'UNPUBLISHED', statusReason: reason } })
+    if (org.status !== 'PUBLISHED')
+      throw new DomainError('bad-state', 'Only a published organisation can be unpublished.')
+    await tx.organisation.update({
+      where: { id: organisationId },
+      data: { status: 'UNPUBLISHED', statusReason: reason },
+    })
     // The Stripe call runs before the commit: if it fails, the organisation stays published.
     await pauseForOrganisation(tx, organisationId)
-    await notify(tx, { userIds: await managersToNotify(tx, organisationId), type: 'organisation.unpublished', linkPath: '/dashboard/organisation', subjectName: org.name })
-    await audit(tx, { action: 'organisation.unpublished', subjectType: 'Organisation', subjectId: organisationId, relatedOrgId: organisationId, data: { reason } })
+    await notify(tx, {
+      userIds: await managersToNotify(tx, organisationId),
+      type: 'organisation.unpublished',
+      linkPath: '/dashboard/organisation',
+      subjectName: org.name,
+    })
+    await audit(tx, {
+      action: 'organisation.unpublished',
+      subjectType: 'Organisation',
+      subjectId: organisationId,
+      relatedOrgId: organisationId,
+      data: { reason },
+    })
   })
 }
 
@@ -41,11 +59,22 @@ export async function republishOrganisation(organisationId: string): Promise<voi
 async function republishInTransaction(organisationId: string): Promise<void> {
   await db.$transaction(async (tx) => {
     const org = await load(tx, organisationId)
-    if (org.status !== 'UNPUBLISHED') throw new DomainError('bad-state', 'Only an unpublished organisation can be published again.')
+    if (org.status !== 'UNPUBLISHED')
+      throw new DomainError('bad-state', 'Only an unpublished organisation can be published again.')
     await tx.organisation.update({ where: { id: organisationId }, data: { status: 'PUBLISHED', statusReason: null } })
     await resumeForOrganisation(tx, organisationId)
-    await notify(tx, { userIds: await managersToNotify(tx, organisationId), type: 'organisation.republished', linkPath: '/dashboard/organisation', subjectName: org.name })
-    await audit(tx, { action: 'organisation.republished', subjectType: 'Organisation', subjectId: organisationId, relatedOrgId: organisationId })
+    await notify(tx, {
+      userIds: await managersToNotify(tx, organisationId),
+      type: 'organisation.republished',
+      linkPath: '/dashboard/organisation',
+      subjectName: org.name,
+    })
+    await audit(tx, {
+      action: 'organisation.republished',
+      subjectType: 'Organisation',
+      subjectId: organisationId,
+      relatedOrgId: organisationId,
+    })
   })
 }
 
@@ -60,20 +89,34 @@ export async function deleteOrganisation(organisationId: string): Promise<void> 
 export async function deleteOrganisationInTransaction(tx: Tx, organisationId: string): Promise<string[]> {
   const org = await load(tx, organisationId)
   // SUB-8.8: an organisation with a live subscription (even paused, or set to cancel at period end) cannot be deleted.
-  const live = await tx.subscription.findFirst({ where: { organisationId, status: { not: 'ENDED' } }, select: { id: true } })
+  const live = await tx.subscription.findFirst({
+    where: { organisationId, status: { not: 'ENDED' } },
+    select: { id: true },
+  })
   if (live) {
-    throw new DomainError('has-subscription', `This organisation still has a subscription (${live.id}). Cancel it now first.`)
+    throw new DomainError(
+      'has-subscription',
+      `This organisation still has a subscription (${live.id}). Cancel it now first.`,
+    )
   }
   const coaches = await tx.coach.findMany({ where: { organisationId }, select: { photoFileId: true } })
-  const full = await tx.organisation.findUniqueOrThrow({ where: { id: organisationId }, select: { logoFileId: true, documentFileId: true } })
-  const files = [full.logoFileId, full.documentFileId, ...coaches.map((c) => c.photoFileId)].filter((f): f is string => Boolean(f))
+  const full = await tx.organisation.findUniqueOrThrow({
+    where: { id: organisationId },
+    select: { logoFileId: true, documentFileId: true },
+  })
+  const files = [full.logoFileId, full.documentFileId, ...coaches.map((c) => c.photoFileId)].filter((f): f is string =>
+    Boolean(f),
+  )
 
   await tx.coach.deleteMany({ where: { organisationId } })
   await tx.season.deleteMany({ where: { organisationId } })
   await tx.trainingSession.deleteMany({ where: { organisationId } })
   await tx.organisationLeague.deleteMany({ where: { organisationId } })
   await tx.clubPathway.deleteMany({ where: { organisationId } })
-  await tx.organisationMember.updateMany({ where: { organisationId, status: { in: ['PENDING', 'ACTIVE'] } }, data: { status: 'REMOVED' } })
+  await tx.organisationMember.updateMany({
+    where: { organisationId, status: { in: ['PENDING', 'ACTIVE'] } },
+    data: { status: 'REMOVED' },
+  })
   await tx.organisation.update({
     where: { id: organisationId },
     data: {
@@ -107,7 +150,13 @@ export async function deleteOrganisationInTransaction(tx: Tx, organisationId: st
       documentFileId: null,
     },
   })
-  await audit(tx, { action: 'organisation.deleted', subjectType: 'Organisation', subjectId: organisationId, relatedOrgId: organisationId, data: { slug: org.slug } })
+  await audit(tx, {
+    action: 'organisation.deleted',
+    subjectType: 'Organisation',
+    subjectId: organisationId,
+    relatedOrgId: organisationId,
+    data: { slug: org.slug },
+  })
   return files
 }
 
@@ -117,7 +166,8 @@ export async function removeFiles(fileIds: string[]): Promise<void> {
     const file = await db.file.findUnique({ where: { id }, select: { bucket: true, key: true, variants: true } })
     if (!file) continue
     const keys = file.variants.length ? file.variants.map((v) => `${file.key}/${v}.webp`) : [file.key]
-    for (const key of keys) await storage.remove(file.bucket === 'content' ? 'content' : 'uploads', key).catch(() => undefined)
+    for (const key of keys)
+      await storage.remove(file.bucket === 'content' ? 'content' : 'uploads', key).catch(() => undefined)
     await db.verificationDocument.deleteMany({ where: { fileId: id } }).catch(() => undefined)
     await db.file.delete({ where: { id } }).catch(() => undefined)
   }

@@ -11,7 +11,11 @@ import { canEditOffer } from '@/server/policies/offers'
 
 export const metadata: Metadata = { title: 'Edit offer' }
 
-export default async function EditOfferPage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
+export default async function EditOfferPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<React.JSX.Element> {
   const { id } = await params
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(`${routes.myOffers}/${id}/edit`))

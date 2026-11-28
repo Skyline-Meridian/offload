@@ -37,7 +37,16 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
     <form action={formAction} className="flex flex-col gap-md" noValidate>
       <FormMessage state={state} />
       <Honeypot />
-      <Select name="registerAs" label="Registering as" options={roleOptions} placeholder="Choose…" required defaultValue={defaultRole} onValueChange={setRole} errors={errors?.registerAs} />
+      <Select
+        name="registerAs"
+        label="Registering as"
+        options={roleOptions}
+        placeholder="Choose…"
+        required
+        defaultValue={defaultRole}
+        onValueChange={setRole}
+        errors={errors?.registerAs}
+      />
       {role && role !== 'PLAYER' && ['CLUB', 'UNION', 'INSTITUTION', 'BRAND'].includes(role) ? (
         <NewOrganisationFields
           key={role}
@@ -49,13 +58,26 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
         />
       ) : null}
       <div className="grid gap-md md:grid-cols-2">
-        <TextField name="firstName" label="First name" autoComplete="given-name" isRequired errors={errors?.firstName} />
+        <TextField
+          name="firstName"
+          label="First name"
+          autoComplete="given-name"
+          isRequired
+          errors={errors?.firstName}
+        />
         <TextField name="lastName" label="Last name" autoComplete="family-name" isRequired errors={errors?.lastName} />
       </div>
       <TextField name="email" label="Email" type="email" autoComplete="email" isRequired errors={errors?.email} />
       <PasswordField label="Password" showRules errors={errors?.password} />
       <PasswordField name="confirmPassword" label="Confirm password" errors={errors?.confirmPassword} />
-      <TextField name="dateOfBirth" label="Date of birth" type="date" autoComplete="bday" isRequired errors={errors?.dateOfBirth} />
+      <TextField
+        name="dateOfBirth"
+        label="Date of birth"
+        type="date"
+        autoComplete="bday"
+        isRequired
+        errors={errors?.dateOfBirth}
+      />
       <Select
         name="nationalities"
         label="Nationality"

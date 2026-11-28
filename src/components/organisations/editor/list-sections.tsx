@@ -2,7 +2,13 @@
 
 import { useActionState } from 'react'
 
-import { deleteChildEntry, savePathwayEntry, saveCoachEntry, saveSeasonEntry, saveSessionEntry } from '@/actions/organisation'
+import {
+  deleteChildEntry,
+  savePathwayEntry,
+  saveCoachEntry,
+  saveSeasonEntry,
+  saveSessionEntry,
+} from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
 import { OrganisationPicker } from '@/components/forms/organisation-picker'
 import { SubmitButton } from '@/components/forms/submit-button'
@@ -35,7 +41,17 @@ function DeleteButton({ kind, id }: { kind: Kind; id: string }): React.JSX.Eleme
   )
 }
 
-function Entries<T extends { id: string }>({ items, kind, title, children }: { items: T[]; kind: Kind; title: (item: T) => string; children: (item: T) => React.ReactNode }): React.JSX.Element {
+function Entries<T extends { id: string }>({
+  items,
+  kind,
+  title,
+  children,
+}: {
+  items: T[]
+  kind: Kind
+  title: (item: T) => string
+  children: (item: T) => React.ReactNode
+}): React.JSX.Element {
   return (
     <ul className="flex flex-col gap-sm">
       {items.map((item) => (
@@ -62,10 +78,29 @@ function CoachForm({ entry }: { entry?: OrganisationEditorData['coaches'][number
       <TextField name="name" label="Name" defaultValue={entry?.name} isRequired errors={errors('name')} />
       <TextField name="jobRole" label="Job role" defaultValue={entry?.jobRole} isRequired errors={errors('jobRole')} />
       <div className="grid gap-sm md:grid-cols-2">
-        <TextField name="startDate" label="Joining date" type="date" defaultValue={entry?.startDate} isRequired errors={errors('startDate')} />
-        <TextField name="endDate" label="Leaving date" type="date" defaultValue={entry?.endDate} errors={errors('endDate')} />
+        <TextField
+          name="startDate"
+          label="Joining date"
+          type="date"
+          defaultValue={entry?.startDate}
+          isRequired
+          errors={errors('startDate')}
+        />
+        <TextField
+          name="endDate"
+          label="Leaving date"
+          type="date"
+          defaultValue={entry?.endDate}
+          errors={errors('endDate')}
+        />
       </div>
-      <UploadField name="photoFileId" label="Photo" purpose="COACH_IMAGE" defaultFileId={entry?.photoFileId} errors={errors('photoFileId')} />
+      <UploadField
+        name="photoFileId"
+        label="Photo"
+        purpose="COACH_IMAGE"
+        defaultFileId={entry?.photoFileId}
+        errors={errors('photoFileId')}
+      />
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add coach'}
       </SubmitButton>
@@ -90,10 +125,31 @@ function SeasonForm({ entry }: { entry?: OrganisationEditorData['seasons'][numbe
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
       <FormMessage state={state} />
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
-      <TextField name="label" label="Label" defaultValue={entry?.label} isRequired errors={errors('label')} hint="For example 2026/27" />
+      <TextField
+        name="label"
+        label="Label"
+        defaultValue={entry?.label}
+        isRequired
+        errors={errors('label')}
+        hint="For example 2026/27"
+      />
       <div className="grid gap-sm md:grid-cols-2">
-        <TextField name="startDate" label="Start" type="date" defaultValue={entry?.startDate} isRequired errors={errors('startDate')} />
-        <TextField name="endDate" label="End" type="date" defaultValue={entry?.endDate} isRequired errors={errors('endDate')} />
+        <TextField
+          name="startDate"
+          label="Start"
+          type="date"
+          defaultValue={entry?.startDate}
+          isRequired
+          errors={errors('startDate')}
+        />
+        <TextField
+          name="endDate"
+          label="End"
+          type="date"
+          defaultValue={entry?.endDate}
+          isRequired
+          errors={errors('endDate')}
+        />
       </div>
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add season'}
@@ -131,8 +187,22 @@ function SessionForm({ entry }: { entry?: OrganisationEditorData['sessions'][num
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
       <Select name="day" label="Day" options={days} required defaultValue={entry?.day} errors={errors('day')} />
       <div className="grid gap-sm md:grid-cols-2">
-        <TextField name="startTime" label="Start (HH:mm)" type="time" defaultValue={entry?.startTime} isRequired errors={errors('startTime')} />
-        <TextField name="endTime" label="End (HH:mm)" type="time" defaultValue={entry?.endTime} isRequired errors={errors('endTime')} />
+        <TextField
+          name="startTime"
+          label="Start (HH:mm)"
+          type="time"
+          defaultValue={entry?.startTime}
+          isRequired
+          errors={errors('startTime')}
+        />
+        <TextField
+          name="endTime"
+          label="End (HH:mm)"
+          type="time"
+          defaultValue={entry?.endTime}
+          isRequired
+          errors={errors('endTime')}
+        />
       </div>
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add training day'}
@@ -144,7 +214,11 @@ function SessionForm({ entry }: { entry?: OrganisationEditorData['sessions'][num
 export function TrainingSection({ items }: { items: OrganisationEditorData['sessions'] }): React.JSX.Element {
   return (
     <SectionCard id="training" title="Training days">
-      <Entries items={items} kind="trainingSession" title={(s) => `${days.find((d) => d.value === s.day)?.label ?? s.day} ${s.startTime} to ${s.endTime}`}>
+      <Entries
+        items={items}
+        kind="trainingSession"
+        title={(s) => `${days.find((d) => d.value === s.day)?.label ?? s.day} ${s.startTime} to ${s.endTime}`}
+      >
         {(s) => <SessionForm entry={s} />}
       </Entries>
       <SessionForm />
@@ -162,10 +236,18 @@ function PathwayForm({ entry }: { entry?: OrganisationEditorData['pathways'][num
         name="institutionId"
         label="College or university on Offload"
         type="INSTITUTION"
-        defaultOption={entry?.institutionId ? { id: entry.institutionId, name: entry.institutionName, city: null } : undefined}
+        defaultOption={
+          entry?.institutionId ? { id: entry.institutionId, name: entry.institutionName, city: null } : undefined
+        }
         errors={errors('institutionId')}
       />
-      <TextField name="institutionText" label="Or type its name" defaultValue={entry?.institutionText} errors={errors('institutionText')} hint="Use this when it is not on Offload." />
+      <TextField
+        name="institutionText"
+        label="Or type its name"
+        defaultValue={entry?.institutionText}
+        errors={errors('institutionText')}
+        hint="Use this when it is not on Offload."
+      />
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add pathway'}
       </SubmitButton>

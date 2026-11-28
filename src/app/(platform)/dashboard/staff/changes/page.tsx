@@ -16,7 +16,11 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Organisation changes' }
 
-export default async function ChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+export default async function ChangesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   await requirePermission('verification.review')
   const params = await searchParams
   const list = await listPendingChanges(pageNumber(typeof params.page === 'string' ? params.page : undefined))
@@ -45,8 +49,17 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
                 ))}
               </ul>
               <div className="flex flex-col gap-md md:flex-row md:items-start">
-                <ActionForm action={decideChangeAction} submitLabel="Approve" hidden={{ changeId: change.id, decision: 'approve' }} />
-                <ActionForm action={decideChangeAction} submitLabel="Reject" variant="ghost" hidden={{ changeId: change.id, decision: 'reject' }}>
+                <ActionForm
+                  action={decideChangeAction}
+                  submitLabel="Approve"
+                  hidden={{ changeId: change.id, decision: 'approve' }}
+                />
+                <ActionForm
+                  action={decideChangeAction}
+                  submitLabel="Reject"
+                  variant="ghost"
+                  hidden={{ changeId: change.id, decision: 'reject' }}
+                >
                   <FormTextField name="reason" label="Reason (sent to the managers)" multiline isRequired />
                 </ActionForm>
               </div>

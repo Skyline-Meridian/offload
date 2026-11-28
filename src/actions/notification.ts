@@ -4,7 +4,12 @@ import { revalidatePath } from 'next/cache'
 
 import type { NotificationRow } from '@/lib/view-models/messages'
 import { runAsUser } from '@/server/context'
-import { countUnreadNotifications, listNotifications, pageNotifications, type NotificationPage } from '@/server/dal/notifications'
+import {
+  countUnreadNotifications,
+  listNotifications,
+  pageNotifications,
+  type NotificationPage,
+} from '@/server/dal/notifications'
 import { getViewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
 
@@ -22,7 +27,10 @@ export async function markAllRead(ids: string[]): Promise<number> {
   const safe = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100)
   if (safe.length > 0) {
     await runAsUser(viewer.user.id, viewer.role, () =>
-      db.notification.updateMany({ where: { userId: viewer.user.id, id: { in: safe }, readAt: null }, data: { readAt: new Date() } }),
+      db.notification.updateMany({
+        where: { userId: viewer.user.id, id: { in: safe }, readAt: null },
+        data: { readAt: new Date() },
+      }),
     )
   }
   revalidatePath('/dashboard/notifications')

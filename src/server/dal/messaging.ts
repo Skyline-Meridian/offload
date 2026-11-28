@@ -22,15 +22,27 @@ function keyOf(p: { kind: 'USER' | 'ORGANISATION'; userId: string | null; organi
 }
 
 /** Name and image of a party. Deleted users and organisations are shown as tombstones. */
-export async function describeParty(party: string): Promise<{ name: string; imageFileId: string | null; kind: 'U' | 'O' } | null> {
+export async function describeParty(
+  party: string,
+): Promise<{ name: string; imageFileId: string | null; kind: 'U' | 'O' } | null> {
   const parsed = parsePartyKey(party)
   if (!parsed) return null
   if (parsed.kind === 'U') {
-    const user = await db.user.findUnique({ where: { id: parsed.id }, select: { firstName: true, lastName: true, status: true, profilePictureId: true } })
+    const user = await db.user.findUnique({
+      where: { id: parsed.id },
+      select: { firstName: true, lastName: true, status: true, profilePictureId: true },
+    })
     if (!user || user.status === 'DELETED') return { name: 'Deleted user', imageFileId: null, kind: 'U' }
-    return { name: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Offload user', imageFileId: user.profilePictureId, kind: 'U' }
+    return {
+      name: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Offload user',
+      imageFileId: user.profilePictureId,
+      kind: 'U',
+    }
   }
-  const org = await db.organisation.findUnique({ where: { id: parsed.id }, select: { name: true, logoFileId: true, deletedAt: true } })
+  const org = await db.organisation.findUnique({
+    where: { id: parsed.id },
+    select: { name: true, logoFileId: true, deletedAt: true },
+  })
   if (!org || org.deletedAt) return { name: 'Deleted organisation', imageFileId: null, kind: 'O' }
   return { name: org.name, imageFileId: org.logoFileId, kind: 'O' }
 }
@@ -39,7 +51,11 @@ export async function describeParty(party: string): Promise<{ name: string; imag
 
 export type ConversationPage = { conversations: ConversationRow[]; nextCursor: string | null; unreadTotal: number }
 
-export async function listConversations(viewer: Viewer, box: 'personal' | 'organisation', cursor?: string): Promise<ConversationPage> {
+export async function listConversations(
+  viewer: Viewer,
+  box: 'personal' | 'organisation',
+  cursor?: string,
+): Promise<ConversationPage> {
   const parties = inboxPartiesFor(viewer)
   const mine = box === 'organisation' ? parties.organisation : parties.personal
   if (!mine) return { conversations: [], nextCursor: null, unreadTotal: 0 }
@@ -57,7 +73,11 @@ export async function listConversations(viewer: Viewer, box: 'personal' | 'organ
       cursorWhere = undefined
     }
   }
-  const where: Prisma.ConversationWhereInput = { parties: { some: partyWhere }, messages: { some: {} }, ...(cursorWhere ?? {}) }
+  const where: Prisma.ConversationWhereInput = {
+    parties: { some: partyWhere },
+    messages: { some: {} },
+    ...(cursorWhere ?? {}),
+  }
 
   const [rows, unread] = await Promise.all([
     db.conversation.findMany({
@@ -97,7 +117,10 @@ export async function listConversations(viewer: Viewer, box: 'personal' | 'organ
   const last = page.at(-1)
   return {
     conversations: result,
-    nextCursor: hasMore && last ? Buffer.from(JSON.stringify([last.lastMessageAt.toISOString(), last.id])).toString('base64url') : null,
+    nextCursor:
+      hasMore && last
+        ? Buffer.from(JSON.stringify([last.lastMessageAt.toISOString(), last.id])).toString('base64url')
+        : null,
     unreadTotal: unread._count,
   }
 }
@@ -112,14 +135,28 @@ export async function countUnreadConversations(viewer: Viewer): Promise<number> 
 
 // ─── Thread ─────────────────────────────────────────────────────────────
 
-async function toRows(rows: { id: string; conversationId: string; body: string; createdAt: Date; senderUserId: string; senderOrgId: string | null; sender: { firstName: string | null; lastName: string | null } }[], viewer: Viewer, myParty: string): Promise<MessageRow[]> {
+async function toRows(
+  rows: {
+    id: string
+    conversationId: string
+    body: string
+    createdAt: Date
+    senderUserId: string
+    senderOrgId: string | null
+    sender: { firstName: string | null; lastName: string | null }
+  }[],
+  viewer: Viewer,
+  myParty: string,
+): Promise<MessageRow[]> {
   const mineOrg = parsePartyKey(myParty)?.kind === 'O'
   return rows.map((m) => ({
     id: m.id,
     conversationId: m.conversationId,
     body: m.body,
     createdAt: m.createdAt,
-    mine: mineOrg ? m.senderOrgId === parsePartyKey(myParty)!.id : m.senderUserId === viewer.user.id && m.senderOrgId === null,
+    mine: mineOrg
+      ? m.senderOrgId === parsePartyKey(myParty)!.id
+      : m.senderUserId === viewer.user.id && m.senderOrgId === null,
     senderName: `${m.sender.firstName ?? ''} ${m.sender.lastName ?? ''}`.trim() || 'Offload user',
   }))
 }
@@ -154,12 +191,17 @@ export async function getThread(
     })
     if (!conversation) return null
     const keys = conversation.parties.map((p: PartyRow) => keyOf(p))
-    const own = keys.find((k: string) => ownsParty(viewer, k) && (!input.myParty || k === myParty)) ?? keys.find((k: string) => ownsParty(viewer, k))
+    const own =
+      keys.find((k: string) => ownsParty(viewer, k) && (!input.myParty || k === myParty)) ??
+      keys.find((k: string) => ownsParty(viewer, k))
     if (!own) return null
     myParty = own
     otherParty = keys.find((k: string) => k !== own) ?? ''
   } else if (otherParty && parsePartyKey(otherParty)) {
-    const existing = await db.conversation.findUnique({ where: { pairKey: pairKey(myParty, otherParty) }, select: { id: true } })
+    const existing = await db.conversation.findUnique({
+      where: { pairKey: pairKey(myParty, otherParty) },
+      select: { id: true },
+    })
     conversationId = existing?.id ?? null
   } else {
     return null
@@ -194,10 +236,16 @@ export async function getThread(
 }
 
 /** One message, for appending live. The viewer must own one of the two channels. */
-export async function getMessage(viewer: Viewer, messageId: string): Promise<(MessageRow & { myParty: string }) | null> {
+export async function getMessage(
+  viewer: Viewer,
+  messageId: string,
+): Promise<(MessageRow & { myParty: string }) | null> {
   const row = await db.message.findUnique({
     where: { id: messageId },
-    select: { ...messageSelect, conversation: { select: { parties: { select: { kind: true, userId: true, organisationId: true } } } } },
+    select: {
+      ...messageSelect,
+      conversation: { select: { parties: { select: { kind: true, userId: true, organisationId: true } } } },
+    },
   })
   if (!row) return null
   const keys = row.conversation.parties.map((p) => keyOf({ ...p, unreadCount: 0 } as PartyRow))

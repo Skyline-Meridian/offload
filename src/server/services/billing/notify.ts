@@ -28,9 +28,18 @@ function absolute(link: string | undefined): string {
   return link.startsWith('http') ? link : `${env.APP_URL}${link}`
 }
 
-async function send(tx: Tx, userIds: string[], organisationName: string, type: BillingEmailType, info: BillingInfo): Promise<void> {
+async function send(
+  tx: Tx,
+  userIds: string[],
+  organisationName: string,
+  type: BillingEmailType,
+  info: BillingInfo,
+): Promise<void> {
   if (userIds.length === 0) return
-  const users = await tx.user.findMany({ where: { id: { in: userIds }, status: 'ACTIVE' }, select: { id: true, email: true, firstName: true } })
+  const users = await tx.user.findMany({
+    where: { id: { in: userIds }, status: 'ACTIVE' },
+    select: { id: true, email: true, firstName: true },
+  })
   for (const user of users) {
     await sendEmail(tx, {
       type,
@@ -47,18 +56,36 @@ async function send(tx: Tx, userIds: string[], organisationName: string, type: B
     })
   }
   if (info.notificationType) {
-    await notify(tx, { userIds: users.map((u) => u.id), type: info.notificationType, linkPath: info.link?.startsWith('/') ? info.link : routes.subscription, subjectName: organisationName })
+    await notify(tx, {
+      userIds: users.map((u) => u.id),
+      type: info.notificationType,
+      linkPath: info.link?.startsWith('/') ? info.link : routes.subscription,
+      subjectName: organisationName,
+    })
   }
 }
 
 /** Email (and in-app notification) to every verified manager of the organisation (06 design section 10). */
-export async function notifyManagers(tx: Tx, organisationId: string, type: BillingEmailType, info: BillingInfo): Promise<void> {
+export async function notifyManagers(
+  tx: Tx,
+  organisationId: string,
+  type: BillingEmailType,
+  info: BillingInfo,
+): Promise<void> {
   const organisation = await tx.organisation.findUnique({ where: { id: organisationId }, select: { name: true } })
   await send(tx, await managersToNotify(tx, organisationId), organisation?.name ?? '', type, info)
 }
 
 /** Email to every staff member, for failed payments, refunds and double purchases. */
-export async function notifyStaff(tx: Tx, organisationId: string, type: BillingEmailType, info: BillingInfo): Promise<void> {
+export async function notifyStaff(
+  tx: Tx,
+  organisationId: string,
+  type: BillingEmailType,
+  info: BillingInfo,
+): Promise<void> {
   const organisation = await tx.organisation.findUnique({ where: { id: organisationId }, select: { name: true } })
-  await send(tx, await staffUserIds(tx), organisation?.name ?? '', type, { ...info, link: info.link ?? '/dashboard/staff/billing/subscriptions' })
+  await send(tx, await staffUserIds(tx), organisation?.name ?? '', type, {
+    ...info,
+    link: info.link ?? '/dashboard/staff/billing/subscriptions',
+  })
 }

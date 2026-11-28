@@ -5,7 +5,13 @@ import type { z } from 'zod'
 import type { OrganisationType } from '@/generated/prisma/client'
 import { DomainError } from '@/lib/errors'
 import type { OrgTypeKey } from '@/lib/constants'
-import type { coachSchema, organisationSchema, pathwaySchema, seasonSchema, trainingSessionSchema } from '@/lib/validation/organisation'
+import type {
+  coachSchema,
+  organisationSchema,
+  pathwaySchema,
+  seasonSchema,
+  trainingSessionSchema,
+} from '@/lib/validation/organisation'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
 import { placeExists } from '@/server/integrations/places'
@@ -19,17 +25,31 @@ type OrganisationInput = Record<string, unknown> & { name: string; country: stri
 
 async function assertPlace(placeId: unknown, previous: string | null): Promise<void> {
   if (typeof placeId !== 'string' || placeId === '' || placeId === previous) return
-  if (!(await placeExists(placeId))) throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
+  if (!(await placeExists(placeId)))
+    throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
 }
 
-async function assertOwnFile(tx: Tx, fileId: unknown, userId: string, purpose: 'ORGANISATION_LOGO' | 'COACH_IMAGE' | 'ORGANISATION_DOCUMENT'): Promise<void> {
+async function assertOwnFile(
+  tx: Tx,
+  fileId: unknown,
+  userId: string,
+  purpose: 'ORGANISATION_LOGO' | 'COACH_IMAGE' | 'ORGANISATION_DOCUMENT',
+): Promise<void> {
   if (typeof fileId !== 'string' || fileId === '') return
-  const file = await tx.file.findUnique({ where: { id: fileId }, select: { ownerId: true, purpose: true, status: true } })
-  if (!file || file.purpose !== purpose || file.status !== 'READY') throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
+  const file = await tx.file.findUnique({
+    where: { id: fileId },
+    select: { ownerId: true, purpose: true, status: true },
+  })
+  if (!file || file.purpose !== purpose || file.status !== 'READY')
+    throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
   // Another manager of the same organisation may have uploaded it; the file must at least belong to a manager.
   if (file.ownerId !== userId) {
     const sameOrg = await tx.organisationMember.findFirst({
-      where: { userId: file.ownerId ?? '', status: 'ACTIVE', organisation: { members: { some: { userId, status: 'ACTIVE' } } } },
+      where: {
+        userId: file.ownerId ?? '',
+        status: 'ACTIVE',
+        organisation: { members: { some: { userId, status: 'ACTIVE' } } },
+      },
       select: { id: true },
     })
     if (!sameOrg) throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
@@ -53,14 +73,16 @@ export async function updateOrganisation(
 
   return db.$transaction(async (tx) => {
     const current = await tx.organisation.findUnique({ where: { id: organisationId } })
-    if (!current || current.type !== (type as OrganisationType)) throw new DomainError('not-found', 'Organisation not found.')
+    if (!current || current.type !== (type as OrganisationType))
+      throw new DomainError('not-found', 'Organisation not found.')
 
     await assertPlace(data.placeId, current.placeId)
     await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
     await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
     // A file that is already on the organisation stays valid even when its uploader has left.
     if (data.logoFileId !== current.logoFileId) await assertOwnFile(tx, data.logoFileId, userId, 'ORGANISATION_LOGO')
-    if (data.documentFileId !== current.documentFileId) await assertOwnFile(tx, data.documentFileId, userId, 'ORGANISATION_DOCUMENT')
+    if (data.documentFileId !== current.documentFileId)
+      await assertOwnFile(tx, data.documentFileId, userId, 'ORGANISATION_DOCUMENT')
 
     const published = !options.asStaff && current.status === 'PUBLISHED'
     const reviewed: Record<string, unknown> = {}
@@ -80,7 +102,14 @@ export async function updateOrganisation(
 
     const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
     const next = {
-      ...(published ? {} : { name: data.name, country: data.country, registrationNumber: str(data.registrationNumber), documentFileId: str(data.documentFileId) }),
+      ...(published
+        ? {}
+        : {
+            name: data.name,
+            country: data.country,
+            registrationNumber: str(data.registrationNumber),
+            documentFileId: str(data.documentFileId),
+          }),
       description: html || null,
       logoFileId: str(data.logoFileId),
       officialEmail: str(data.officialEmail),
@@ -116,7 +145,10 @@ export async function updateOrganisation(
 
     if (type === 'CLUB' || type === 'UNION') {
       const leagueIds = [...new Set((data.leagueIds as string[] | undefined) ?? [])]
-      if (leagueIds.length && (await tx.league.count({ where: { id: { in: leagueIds }, isActive: true } })) !== leagueIds.length) {
+      if (
+        leagueIds.length &&
+        (await tx.league.count({ where: { id: { in: leagueIds }, isActive: true } })) !== leagueIds.length
+      ) {
         throw new DomainError('bad-reference', 'One of the chosen leagues is not available.')
       }
       await tx.organisationLeague.deleteMany({ where: { organisationId } })
@@ -177,15 +209,27 @@ async function nextOrder(tx: Tx, child: Child, organisationId: string): Promise<
   return (result._max.sortOrder ?? -1) + 1
 }
 
-export async function saveCoach(userId: string, organisationId: string, input: z.output<typeof coachSchema>): Promise<void> {
+export async function saveCoach(
+  userId: string,
+  organisationId: string,
+  input: z.output<typeof coachSchema>,
+): Promise<void> {
   await db.$transaction(async (tx) => {
     await assertOwnFile(tx, input.photoFileId, userId, 'COACH_IMAGE')
-    const data = { name: input.name, jobRole: input.jobRole, startDate: input.startDate, endDate: input.endDate ?? null, photoFileId: input.photoFileId ?? null }
+    const data = {
+      name: input.name,
+      jobRole: input.jobRole,
+      startDate: input.startDate,
+      endDate: input.endDate ?? null,
+      photoFileId: input.photoFileId ?? null,
+    }
     if (input.id) {
       const result = await tx.coach.updateMany({ where: { id: input.id, organisationId }, data })
       if (result.count === 0) throw new DomainError('not-found', 'Entry not found.')
     } else {
-      await tx.coach.create({ data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'coach', organisationId) } })
+      await tx.coach.create({
+        data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'coach', organisationId) },
+      })
     }
   })
 }
@@ -197,19 +241,26 @@ export async function saveSeason(organisationId: string, input: z.output<typeof 
       const result = await tx.season.updateMany({ where: { id: input.id, organisationId }, data })
       if (result.count === 0) throw new DomainError('not-found', 'Entry not found.')
     } else {
-      await tx.season.create({ data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'season', organisationId) } })
+      await tx.season.create({
+        data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'season', organisationId) },
+      })
     }
   })
 }
 
-export async function saveTrainingSession(organisationId: string, input: z.output<typeof trainingSessionSchema>): Promise<void> {
+export async function saveTrainingSession(
+  organisationId: string,
+  input: z.output<typeof trainingSessionSchema>,
+): Promise<void> {
   await db.$transaction(async (tx) => {
     const data = { day: input.day, startTime: input.startTime, endTime: input.endTime }
     if (input.id) {
       const result = await tx.trainingSession.updateMany({ where: { id: input.id, organisationId }, data })
       if (result.count === 0) throw new DomainError('not-found', 'Entry not found.')
     } else {
-      await tx.trainingSession.create({ data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'trainingSession', organisationId) } })
+      await tx.trainingSession.create({
+        data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'trainingSession', organisationId) },
+      })
     }
   })
 }
@@ -217,15 +268,23 @@ export async function saveTrainingSession(organisationId: string, input: z.outpu
 export async function savePathway(organisationId: string, input: z.output<typeof pathwaySchema>): Promise<void> {
   await db.$transaction(async (tx) => {
     if (input.institutionId) {
-      const institution = await tx.organisation.findFirst({ where: { id: input.institutionId, type: 'INSTITUTION', status: 'PUBLISHED' }, select: { id: true } })
+      const institution = await tx.organisation.findFirst({
+        where: { id: input.institutionId, type: 'INSTITUTION', status: 'PUBLISHED' },
+        select: { id: true },
+      })
       if (!institution) throw new DomainError('bad-reference', 'The chosen institution is not available.')
     }
-    const data = { institutionId: input.institutionId ?? null, institutionText: input.institutionId ? null : (input.institutionText ?? null) }
+    const data = {
+      institutionId: input.institutionId ?? null,
+      institutionText: input.institutionId ? null : (input.institutionText ?? null),
+    }
     if (input.id) {
       const result = await tx.clubPathway.updateMany({ where: { id: input.id, organisationId }, data })
       if (result.count === 0) throw new DomainError('not-found', 'Entry not found.')
     } else {
-      await tx.clubPathway.create({ data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'pathway', organisationId) } })
+      await tx.clubPathway.create({
+        data: { organisationId, ...data, sortOrder: await nextOrder(tx, 'pathway', organisationId) },
+      })
     }
   })
 }
@@ -241,8 +300,12 @@ export async function deleteChild(organisationId: string, kind: Child, id: strin
 /** A rejected organisation is sent for review again (03 section 8). */
 export async function resubmitOrganisation(userId: string, organisationId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const org = await tx.organisation.findUnique({ where: { id: organisationId }, select: { status: true, name: true } })
-    if (!org || org.status !== 'REJECTED') throw new DomainError('bad-state', 'This organisation cannot be sent for review.')
+    const org = await tx.organisation.findUnique({
+      where: { id: organisationId },
+      select: { status: true, name: true },
+    })
+    if (!org || org.status !== 'REJECTED')
+      throw new DomainError('bad-state', 'This organisation cannot be sent for review.')
     await tx.organisation.update({ where: { id: organisationId }, data: { status: 'PENDING', statusReason: null } })
     await tx.verificationRequest.updateMany({
       where: { organisationId, subject: 'ORGANISATION', status: 'PENDING' },

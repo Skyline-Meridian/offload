@@ -28,7 +28,9 @@ function toCard(row: CardRow): OfferCardData {
     organisationLogoFileId: row.organisation.logoFileId,
     offeredBy: row.offeredBy as OrgTypeKey,
     paid: row.paid,
-    positions: [...row.positions].sort((a, b) => a.position.sortOrder - b.position.sortOrder).map((p) => p.position.label),
+    positions: [...row.positions]
+      .sort((a, b) => a.position.sortOrder - b.position.sortOrder)
+      .map((p) => p.position.label),
     locationText: row.locationText,
     publishedAt: row.publishedAt,
     expiresAt: row.expiresAt,
@@ -56,7 +58,9 @@ export type OfferPage = { offers: OfferCardData[]; nextCursor: string | null; to
 
 export async function searchOffers(filters: OfferFilters, cursor?: string): Promise<OfferPage> {
   const now = new Date()
-  const and: Prisma.OfferWhereInput[] = [{ status: 'PUBLISHED', expiresAt: { gt: now }, organisation: { status: 'PUBLISHED', deletedAt: null } }]
+  const and: Prisma.OfferWhereInput[] = [
+    { status: 'PUBLISHED', expiresAt: { gt: now }, organisation: { status: 'PUBLISHED', deletedAt: null } },
+  ]
   if (filters.q) {
     const rows = await db.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Offer"
@@ -64,7 +68,8 @@ export async function searchOffers(filters: OfferFilters, cursor?: string): Prom
          OR immutable_unaccent(lower("title")) LIKE '%' || immutable_unaccent(lower(${filters.q})) || '%'`
     and.push({ id: { in: rows.map((r) => r.id) } })
   }
-  if (filters.organisationTypes.length) and.push({ offeredBy: { in: filters.organisationTypes as ('CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND')[] } })
+  if (filters.organisationTypes.length)
+    and.push({ offeredBy: { in: filters.organisationTypes as ('CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND')[] } })
   if (filters.from || filters.to) {
     and.push({
       publishedAt: {
@@ -81,7 +86,12 @@ export async function searchOffers(filters: OfferFilters, cursor?: string): Prom
 
   const position = decodeCursor(cursor)
   const cursorWhere: Prisma.OfferWhereInput | undefined = position
-    ? { OR: [{ publishedAt: { lt: position.publishedAt } }, { publishedAt: position.publishedAt, id: { lt: position.id } }] }
+    ? {
+        OR: [
+          { publishedAt: { lt: position.publishedAt } },
+          { publishedAt: position.publishedAt, id: { lt: position.id } },
+        ],
+      }
     : undefined
 
   const [rows, total] = await Promise.all([
@@ -106,7 +116,10 @@ export async function searchOffers(filters: OfferFilters, cursor?: string): Prom
 // ─── Offer page ─────────────────────────────────────────────────────────
 
 /** A published, unexpired offer. The managers of the organisation may also open it in other states. */
-export async function getOfferPage(id: string, opts: { allowAnyStatusForOrganisationId?: string; anyStatus?: boolean } = {}): Promise<(OfferPageData & { organisationStatus: string }) | null> {
+export async function getOfferPage(
+  id: string,
+  opts: { allowAnyStatusForOrganisationId?: string; anyStatus?: boolean } = {},
+): Promise<(OfferPageData & { organisationStatus: string }) | null> {
   const row = await db.offer.findFirst({
     where: { id },
     select: {
@@ -197,8 +210,16 @@ export async function getOfferForEdit(organisationId: string, id: string): Promi
 
 export async function getOfferReferenceData() {
   const [positions, skills] = await Promise.all([
-    db.position.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }),
-    db.skill.findMany({ where: { isActive: true }, orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }], select: { id: true, label: true } }),
+    db.position.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, label: true },
+    }),
+    db.skill.findMany({
+      where: { isActive: true },
+      orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }],
+      select: { id: true, label: true },
+    }),
   ])
   return { positions, skills }
 }

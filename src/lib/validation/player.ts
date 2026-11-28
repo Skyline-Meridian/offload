@@ -174,7 +174,9 @@ export const socialSchema = z.object(
   },
 )
 
-export const cvSchema = z.object({ cvFileId: z.preprocess(emptyToUndefined, z.uuid().optional()) as z.ZodType<string | undefined> })
+export const cvSchema = z.object({
+  cvFileId: z.preprocess(emptyToUndefined, z.uuid().optional()) as z.ZodType<string | undefined>,
+})
 
 /** Filters for the directory. Every key is optional; invalid values are dropped, not reported. */
 const num = z.coerce.number().finite()
@@ -243,7 +245,10 @@ export function parsePlayerFilters(params: Record<string, string | string[] | un
       if (range.min !== undefined || range.max !== undefined) ranges[key] = range
     }
   }
-  const countries = (value: string | string[] | undefined) => list(value).filter((c) => /^[A-Za-z]{2}$/.test(c)).map((c) => c.toUpperCase())
+  const countries = (value: string | string[] | undefined) =>
+    list(value)
+      .filter((c) => /^[A-Za-z]{2}$/.test(c))
+      .map((c) => c.toUpperCase())
   return {
     q: single(params.q)?.slice(0, 100),
     nationality: countries(params.nationality),

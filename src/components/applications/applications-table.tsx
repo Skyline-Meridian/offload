@@ -38,7 +38,10 @@ export function ManagerApplications({ rows }: { rows: ManagerApplicationRow[] })
   return (
     <ul className="flex flex-col gap-sm">
       {rows.map((r) => (
-        <li key={r.id} className="bg-white border-thin border-border flex flex-col gap-xs p-sm md:flex-row md:items-center md:justify-between">
+        <li
+          key={r.id}
+          className="bg-white border-thin border-border flex flex-col gap-xs p-sm md:flex-row md:items-center md:justify-between"
+        >
           <div className="flex items-center gap-sm">
             <UserAvatar fileId={r.pictureFileId} name={r.playerName} />
             <div className="flex flex-col">
@@ -84,7 +87,10 @@ export function PlayerApplications({ rows }: { rows: PlayerApplicationRow[] }): 
   return (
     <ul className="flex flex-col gap-sm">
       {rows.map((r) => (
-        <li key={r.id} className="bg-white border-thin border-border flex flex-col gap-xs p-sm md:flex-row md:items-center md:justify-between">
+        <li
+          key={r.id}
+          className="bg-white border-thin border-border flex flex-col gap-xs p-sm md:flex-row md:items-center md:justify-between"
+        >
           <div className="flex flex-col">
             <Link href={routes.offer(r.offerId)} className="text-h5">
               {r.offerTitle}

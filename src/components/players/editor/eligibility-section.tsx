@@ -18,23 +18,59 @@ const ageGroups = [
   { value: 'SEVENS', label: 'Sevens' },
 ]
 
-export function EligibilitySection({ data, reference }: { data: EditorData['eligibility']; reference: EditorReference }): React.JSX.Element {
+export function EligibilitySection({
+  data,
+  reference,
+}: {
+  data: EditorData['eligibility']
+  reference: EditorReference
+}): React.JSX.Element {
   const { state, formAction, errors } = useSection(saveEligibility)
   return (
     <SectionCard id="eligibility" title="Eligibility and caps">
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
-        <Select name="eligibleCountries" label="Eligible to play for" options={reference.countries} multiple defaultValue={data.eligibleCountries} />
+        <Select
+          name="eligibleCountries"
+          label="Eligible to play for"
+          options={reference.countries}
+          multiple
+          defaultValue={data.eligibleCountries}
+        />
         <Checkbox name="isCapped" defaultSelected={data.isCapped}>
           I have been capped
         </Checkbox>
         <p className="text-hint">The details below are saved only when you are capped.</p>
-        <Select name="cappedCountries" label="Capped for" options={reference.countries} multiple defaultValue={data.cappedCountries} />
+        <Select
+          name="cappedCountries"
+          label="Capped for"
+          options={reference.countries}
+          multiple
+          defaultValue={data.cappedCountries}
+        />
         <Select name="ageGroups" label="Age groups" options={ageGroups} multiple defaultValue={data.ageGroups} />
         <div className="grid gap-md md:grid-cols-3">
-          <TextField name="firstCap" label="First cap" type="date" defaultValue={data.firstCap} errors={errors('firstCap')} />
-          <TextField name="lastCap" label="Last cap" type="date" defaultValue={data.lastCap} errors={errors('lastCap')} />
-          <TextField name="totalCaps" label="Total caps" type="number" defaultValue={data.totalCaps} errors={errors('totalCaps')} />
+          <TextField
+            name="firstCap"
+            label="First cap"
+            type="date"
+            defaultValue={data.firstCap}
+            errors={errors('firstCap')}
+          />
+          <TextField
+            name="lastCap"
+            label="Last cap"
+            type="date"
+            defaultValue={data.lastCap}
+            errors={errors('lastCap')}
+          />
+          <TextField
+            name="totalCaps"
+            label="Total caps"
+            type="number"
+            defaultValue={data.totalCaps}
+            errors={errors('totalCaps')}
+          />
         </div>
         <SubmitButton className="self-start">Save</SubmitButton>
       </form>
@@ -59,7 +95,14 @@ export function ConditioningSection({ data }: { data: EditorData['conditioning']
         <FormMessage state={state} />
         <div className="grid gap-md md:grid-cols-3">
           {tests.map((t) => (
-            <TextField key={t.name} name={t.name} label={t.label} type="number" defaultValue={data[t.name]} errors={errors(t.name)} />
+            <TextField
+              key={t.name}
+              name={t.name}
+              label={t.label}
+              type="number"
+              defaultValue={data[t.name]}
+              errors={errors(t.name)}
+            />
           ))}
         </div>
         <SubmitButton className="self-start">Save</SubmitButton>

@@ -6,7 +6,15 @@ import { Card } from '@/components/ui/card'
 import { formatDate } from '@/lib/format/date'
 import type { OrganisationPageData } from '@/lib/view-models/organisations'
 
-const dayLabels: Record<string, string> = { MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday' }
+const dayLabels: Record<string, string> = {
+  MON: 'Monday',
+  TUE: 'Tuesday',
+  WED: 'Wednesday',
+  THU: 'Thursday',
+  FRI: 'Friday',
+  SAT: 'Saturday',
+  SUN: 'Sunday',
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -28,7 +36,14 @@ type Props = {
 
 /** The public organisation page. Everything here comes from the cached public data. */
 export function OrganisationView({ org, countryNames, actions, offers, players }: Props): React.JSX.Element {
-  const addressText = [org.address.line1, org.address.line2, org.address.city, org.address.region, org.address.postcode, org.address.country ? countryNames[org.address.country] : null]
+  const addressText = [
+    org.address.line1,
+    org.address.line2,
+    org.address.city,
+    org.address.region,
+    org.address.postcode,
+    org.address.country ? countryNames[org.address.country] : null,
+  ]
     .filter(Boolean)
     .join(', ')
   return (
@@ -39,7 +54,11 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
           <p className="text-eyebrow">{org.typeLabel}</p>
           <h1 className="text-h2">{org.name}</h1>
           {org.address.city || org.address.country ? (
-            <p className="text-body">{[org.address.city, org.address.country ? countryNames[org.address.country] : null].filter(Boolean).join(', ')}</p>
+            <p className="text-body">
+              {[org.address.city, org.address.country ? countryNames[org.address.country] : null]
+                .filter(Boolean)
+                .join(', ')}
+            </p>
           ) : null}
           {actions}
         </div>
@@ -97,14 +116,22 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
         <Section title="Grounds">
           {org.trainingGround ? (
             org.trainingGround.placeId ? (
-              <MapEmbed placeId={org.trainingGround.placeId} address={`Training: ${org.trainingGround.text}`} title="Training ground map" />
+              <MapEmbed
+                placeId={org.trainingGround.placeId}
+                address={`Training: ${org.trainingGround.text}`}
+                title="Training ground map"
+              />
             ) : (
               <p className="text-body">Training: {org.trainingGround.text}</p>
             )
           ) : null}
           {org.playingGround ? (
             org.playingGround.placeId ? (
-              <MapEmbed placeId={org.playingGround.placeId} address={`Playing: ${org.playingGround.text}`} title="Playing ground map" />
+              <MapEmbed
+                placeId={org.playingGround.placeId}
+                address={`Playing: ${org.playingGround.text}`}
+                title="Playing ground map"
+              />
             ) : (
               <p className="text-body">Playing: {org.playingGround.text}</p>
             )

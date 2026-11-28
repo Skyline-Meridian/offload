@@ -14,7 +14,9 @@ type Props = {
 export function FilterForm({ basePath, keep, children }: Props): React.JSX.Element {
   return (
     <form method="get" action={basePath} className="flex flex-wrap items-end gap-sm" role="search">
-      {keep ? Object.entries(keep).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />) : null}
+      {keep
+        ? Object.entries(keep).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
+        : null}
       {children}
       <Button type="submit" size="sm">
         Filter

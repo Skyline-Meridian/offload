@@ -10,14 +10,21 @@ export async function assertNotLastAdministrator(tx: Tx, userId: string): Promis
   const target = await tx.user.findUnique({ where: { id: userId }, select: { role: true, status: true } })
   if (!target || target.role !== 'ADMINISTRATOR' || target.status !== 'ACTIVE') return
   const others = await tx.user.count({ where: { role: 'ADMINISTRATOR', status: 'ACTIVE', id: { not: userId } } })
-  if (others === 0) throw new DomainError('LAST_ADMINISTRATOR', 'There must always be at least one active Administrator.')
+  if (others === 0)
+    throw new DomainError('LAST_ADMINISTRATOR', 'There must always be at least one active Administrator.')
 }
 
 /** The guards for anything that takes a person away: deletion, suspension. */
 export async function assertUserCanLeave(tx: Tx, userId: string): Promise<void> {
   await assertNotLastAdministrator(tx, userId)
-  const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true, documentStatus: true, isEmailVerified: true } })
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { role: true, documentStatus: true, isEmailVerified: true },
+  })
   if (user?.role !== 'MANAGER' || user.documentStatus !== 'VERIFIED') return
-  const member = await tx.organisationMember.findFirst({ where: { userId, status: 'ACTIVE' }, select: { organisationId: true } })
+  const member = await tx.organisationMember.findFirst({
+    where: { userId, status: 'ACTIVE' },
+    select: { organisationId: true },
+  })
   if (member) await assertNotLastVerifiedManager(tx, member.organisationId, userId)
 }

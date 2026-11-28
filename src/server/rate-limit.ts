@@ -33,6 +33,8 @@ export function hit(name: RateLimitName, subject: string): Promise<RateLimitResu
 
 /** Removes counters whose window ended long ago. Called by the cleanup job. */
 export async function purgeRateLimits(): Promise<number> {
-  const result = await db.rateLimit.deleteMany({ where: { windowStart: { lt: new Date(Date.now() - 2 * 86_400_000) } } })
+  const result = await db.rateLimit.deleteMany({
+    where: { windowStart: { lt: new Date(Date.now() - 2 * 86_400_000) } },
+  })
   return result.count
 }

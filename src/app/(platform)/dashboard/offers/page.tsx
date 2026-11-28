@@ -35,7 +35,11 @@ export default async function MyOffersPage(): Promise<React.JSX.Element> {
         <LinkButton href={`${routes.myOffers}/new`} className="self-start">
           New offer
         </LinkButton>
-        {offers.length === 0 ? <EmptyState title="No offers yet">Create your first offer to start receiving applications.</EmptyState> : <ManagerOffers offers={offers} />}
+        {offers.length === 0 ? (
+          <EmptyState title="No offers yet">Create your first offer to start receiving applications.</EmptyState>
+        ) : (
+          <ManagerOffers offers={offers} />
+        )}
       </Container>
     </main>
   )

@@ -2,7 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { approveRequestAction, rejectRequestAction, revokeUserAction, unpublishOrganisationAction } from '@/actions/staff'
+import {
+  approveRequestAction,
+  rejectRequestAction,
+  revokeUserAction,
+  unpublishOrganisationAction,
+} from '@/actions/staff'
 import { ReviewDocuments } from '@/components/dashboard/review-documents'
 import { ActionForm, FormTextField } from '@/components/forms/action-form'
 import { Container } from '@/components/layout/container'
@@ -28,25 +33,39 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-export default async function ReviewPage({ params }: { params: Promise<{ requestId: string }> }): Promise<React.JSX.Element> {
+export default async function ReviewPage({
+  params,
+}: {
+  params: Promise<{ requestId: string }>
+}): Promise<React.JSX.Element> {
   await requirePermission('verification.review')
   const { requestId } = await params
   if (!/^[0-9a-f-]{36}$/i.test(requestId)) notFound()
   const review = await getReview(requestId)
   if (!review) notFound()
 
-  const subjectLabel = review.subject === 'PLAYER' ? 'Player' : review.subject === 'MANAGER' ? 'Manager' : 'Organisation'
+  const subjectLabel =
+    review.subject === 'PLAYER' ? 'Player' : review.subject === 'MANAGER' ? 'Manager' : 'Organisation'
   const pending = review.status === 'PENDING'
   const approved = review.status === 'APPROVED'
   return (
     <main>
-      <PageHeader title={review.organisation && review.subject === 'ORGANISATION' ? review.organisation.name : (review.person?.name ?? 'Review')} eyebrow={`${subjectLabel} review`} />
+      <PageHeader
+        title={
+          review.organisation && review.subject === 'ORGANISATION'
+            ? review.organisation.name
+            : (review.person?.name ?? 'Review')
+        }
+        eyebrow={`${subjectLabel} review`}
+      />
       <Container className="grid gap-lg py-xl md:grid-cols-2">
         <div className="flex flex-col gap-md">
           <Card as="section">
             <div className="flex flex-wrap items-center gap-sm">
               <h2 className="text-h4">Request</h2>
-              <Badge variant={pending ? 'warning' : approved ? 'success' : 'neutral'}>{review.status.toLowerCase()}</Badge>
+              <Badge variant={pending ? 'warning' : approved ? 'success' : 'neutral'}>
+                {review.status.toLowerCase()}
+              </Badge>
               {review.isClaim ? <Badge>Claim of an existing organisation</Badge> : null}
             </div>
             <dl className="grid gap-sm md:grid-cols-2">
@@ -59,9 +78,16 @@ export default async function ReviewPage({ params }: { params: Promise<{ request
                     </Link>
                   </Detail>
                   <Detail label="Email">
-                    {review.person.email} {review.person.isEmailVerified ? <Badge variant="success">verified</Badge> : <Badge variant="warning">not verified</Badge>}
+                    {review.person.email}{' '}
+                    {review.person.isEmailVerified ? (
+                      <Badge variant="success">verified</Badge>
+                    ) : (
+                      <Badge variant="warning">not verified</Badge>
+                    )}
                   </Detail>
-                  <Detail label="Date of birth">{review.person.dateOfBirth ? formatDate(review.person.dateOfBirth) : ''}</Detail>
+                  <Detail label="Date of birth">
+                    {review.person.dateOfBirth ? formatDate(review.person.dateOfBirth) : ''}
+                  </Detail>
                   <Detail label="Nationalities">{review.person.nationalities.join(', ')}</Detail>
                 </>
               ) : null}
@@ -71,7 +97,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ request
                     <Link href={routes.staff.organisation(review.organisation.id)} className="text-link">
                       {review.organisation.name}
                     </Link>{' '}
-                    ({ORG_TYPE_LABELS[review.organisation.type as OrgTypeKey]}, {review.organisation.status.toLowerCase()})
+                    ({ORG_TYPE_LABELS[review.organisation.type as OrgTypeKey]},{' '}
+                    {review.organisation.status.toLowerCase()})
                   </Detail>
                   <Detail label="Country">{review.organisation.country ?? ''}</Detail>
                   <Detail label="Registration number">{review.organisation.registrationNumber ?? ''}</Detail>
@@ -112,7 +139,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ request
               <h2 className="text-h4">Decision</h2>
               <ActionForm action={approveRequestAction} submitLabel="Approve" hidden={{ requestId }} />
               <ActionForm action={rejectRequestAction} submitLabel="Reject" variant="ghost" hidden={{ requestId }}>
-                <FormTextField name="reason" label="Reason (sent to the person)" multiline isRequired maxLength={REASON_MAX} />
+                <FormTextField
+                  name="reason"
+                  label="Reason (sent to the person)"
+                  multiline
+                  isRequired
+                  maxLength={REASON_MAX}
+                />
               </ActionForm>
             </Card>
           ) : null}
@@ -120,7 +153,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ request
           {approved && review.subject !== 'ORGANISATION' && review.person?.documentStatus === 'VERIFIED' ? (
             <Card as="section">
               <h2 className="text-h4">Withdraw verification</h2>
-              <ActionForm action={revokeUserAction} submitLabel="Withdraw verification" variant="danger" hidden={{ userId: review.person.id }} confirm="Withdraw this verification?">
+              <ActionForm
+                action={revokeUserAction}
+                submitLabel="Withdraw verification"
+                variant="danger"
+                hidden={{ userId: review.person.id }}
+                confirm="Withdraw this verification?"
+              >
                 <FormTextField name="reason" label="Reason" multiline isRequired maxLength={REASON_MAX} />
               </ActionForm>
             </Card>
@@ -129,7 +168,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ request
             <Card as="section">
               <h2 className="text-h4">Withdraw approval</h2>
               <p className="text-body">This unpublishes the organisation and pauses its subscription.</p>
-              <ActionForm action={unpublishOrganisationAction} submitLabel="Unpublish" variant="danger" hidden={{ organisationId: review.organisation.id }} confirm="Unpublish this organisation?">
+              <ActionForm
+                action={unpublishOrganisationAction}
+                submitLabel="Unpublish"
+                variant="danger"
+                hidden={{ organisationId: review.organisation.id }}
+                confirm="Unpublish this organisation?"
+              >
                 <FormTextField name="reason" label="Reason" multiline isRequired maxLength={REASON_MAX} />
               </ActionForm>
             </Card>

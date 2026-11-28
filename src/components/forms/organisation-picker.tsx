@@ -21,7 +21,16 @@ type Props = {
 }
 
 /** Search published organisations of one type and pick one. The id goes into a hidden field. */
-export function OrganisationPicker({ name, label, type, defaultOption, errors, hint, onText, onChange }: Props): React.JSX.Element {
+export function OrganisationPicker({
+  name,
+  label,
+  type,
+  defaultOption,
+  errors,
+  hint,
+  onText,
+  onChange,
+}: Props): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [options, setOptions] = useState<OrganisationPickerOption[]>([])
   const [selected, setSelected] = useState<OrganisationPickerOption | null>(defaultOption ?? null)
@@ -79,7 +88,11 @@ export function OrganisationPicker({ name, label, type, defaultOption, errors, h
             <ul className="bg-white border-thin border-border flex flex-col" aria-label={`${label} results`}>
               {shown.map((o) => (
                 <li key={o.id}>
-                  <button type="button" className="text-body hover:bg-surface w-full px-sm py-xs text-left" onClick={() => choose(o)}>
+                  <button
+                    type="button"
+                    className="text-body hover:bg-surface w-full px-sm py-xs text-left"
+                    onClick={() => choose(o)}
+                  >
                     {o.name}
                     {o.city ? `, ${o.city}` : ''}
                   </button>

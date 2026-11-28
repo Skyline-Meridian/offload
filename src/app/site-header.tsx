@@ -7,7 +7,10 @@ import { getViewer } from '@/server/dal/viewer'
 export async function SiteHeader(): Promise<React.JSX.Element> {
   const viewer = await getViewer()
   if (!viewer) return <Navbar signedInName={null} />
-  const [unreadNotifications, unreadMessages] = await Promise.all([countUnreadNotifications(viewer.user.id), countUnreadConversations(viewer)])
+  const [unreadNotifications, unreadMessages] = await Promise.all([
+    countUnreadNotifications(viewer.user.id),
+    countUnreadConversations(viewer),
+  ])
   return (
     <Navbar
       signedInName={viewer.user.firstName ?? viewer.user.name ?? 'Account'}

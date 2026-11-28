@@ -10,7 +10,11 @@ import { runAsUser } from '@/server/context'
 import { completeUpload, createUpload, uploadStatus } from '@/server/services/files/uploads'
 
 const purposes = Object.keys(UPLOAD_PURPOSES) as [UploadPurposeKey, ...UploadPurposeKey[]]
-const createSchema = z.object({ purpose: z.enum(purposes), contentType: z.string().min(1), size: z.number().int().positive() })
+const createSchema = z.object({
+  purpose: z.enum(purposes),
+  contentType: z.string().min(1),
+  size: z.number().int().positive(),
+})
 const completeSchema = z.object({ fileId: z.uuid() })
 
 function error(message: string, status: number): Response {

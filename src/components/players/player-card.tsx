@@ -15,7 +15,14 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
       <Link href={routes.player(player.id)} className="flex flex-1 flex-col hover:no-underline">
         <span className="relative block aspect-square bg-surface">
           {player.pictureFileId ? (
-            <Image src={routes.media(player.pictureFileId, 'card')} alt="" fill unoptimized sizes="(min-width: 1025px) 25vw, 50vw" className="object-cover" />
+            <Image
+              src={routes.media(player.pictureFileId, 'card')}
+              alt=""
+              fill
+              unoptimized
+              sizes="(min-width: 1025px) 25vw, 50vw"
+              className="object-cover"
+            />
           ) : (
             <PlaceholderImage />
           )}
@@ -25,7 +32,9 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
           {player.primaryPosition ? <span className="text-eyebrow">{player.primaryPosition}</span> : null}
           {player.clubName ? <span className="text-body">{player.clubName}</span> : null}
           <span className="text-hint">
-            {[player.heightCm ? `${player.heightCm} cm` : null, player.weightKg ? `${player.weightKg} kg` : null].filter(Boolean).join(' · ')}
+            {[player.heightCm ? `${player.heightCm} cm` : null, player.weightKg ? `${player.weightKg} kg` : null]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {player.eligibleCountries.length > 0 ? (
             <span className="text-hint">

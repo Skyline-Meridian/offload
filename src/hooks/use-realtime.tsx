@@ -87,7 +87,10 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }): R
   return (
     <RealtimeContext.Provider value={value}>
       {status === 'reconnecting' ? (
-        <div role="status" className="bg-warning-surface text-warning text-body z-toast fixed inset-x-0 bottom-0 p-xs text-center">
+        <div
+          role="status"
+          className="bg-warning-surface text-warning text-body z-toast fixed inset-x-0 bottom-0 p-xs text-center"
+        >
           Reconnecting…
         </div>
       ) : null}

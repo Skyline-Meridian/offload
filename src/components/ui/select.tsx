@@ -18,7 +18,19 @@ type Props = {
 }
 
 /** A labelled native select. Native controls give the best keyboard and phone behaviour for long lists. */
-export function Select({ name, label, options, errors, hint, multiple, required, placeholder, defaultValue, className, onValueChange }: Props): React.JSX.Element {
+export function Select({
+  name,
+  label,
+  options,
+  errors,
+  hint,
+  multiple,
+  required,
+  placeholder,
+  defaultValue,
+  className,
+  onValueChange,
+}: Props): React.JSX.Element {
   const id = `field-${name}`
   const invalid = Boolean(errors?.length)
   const describedBy = [hint ? `${id}-hint` : '', invalid ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined

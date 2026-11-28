@@ -19,7 +19,11 @@ export async function managersToNotify(tx: Tx, organisationId: string): Promise<
 }
 
 /** Locks the organisation row and refuses when the user is the last verified active manager. */
-export async function assertNotLastVerifiedManager(tx: Tx, organisationId: string, leavingUserId: string): Promise<void> {
+export async function assertNotLastVerifiedManager(
+  tx: Tx,
+  organisationId: string,
+  leavingUserId: string,
+): Promise<void> {
   await tx.$queryRaw`SELECT "id" FROM "Organisation" WHERE "id" = ${organisationId}::uuid FOR UPDATE`
   const others = await tx.organisationMember.count({
     where: {

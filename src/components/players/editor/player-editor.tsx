@@ -1,4 +1,8 @@
-import { AcademicSection, ConditioningSection, EligibilitySection } from '@/components/players/editor/eligibility-section'
+import {
+  AcademicSection,
+  ConditioningSection,
+  EligibilitySection,
+} from '@/components/players/editor/eligibility-section'
 import { DocumentsSection, SocialSection } from '@/components/players/editor/documents-section'
 import { IdentitySection } from '@/components/players/editor/identity-section'
 import { AchievementsSection, ClubHistorySection, VideosSection } from '@/components/players/editor/list-sections'
@@ -18,7 +22,11 @@ export function PlayerEditor({ data, reference }: { data: EditorData; reference:
       <AchievementsSection entries={data.achievements} />
       <VideosSection highlightVideoUrl={data.highlightVideoUrl} featured={data.featuredVideos} />
       <SocialSection data={data.social} />
-      <DocumentsSection cvFileId={data.cvFileId} documentStatus={data.documentStatus} isEmailVerified={data.isEmailVerified} />
+      <DocumentsSection
+        cvFileId={data.cvFileId}
+        documentStatus={data.documentStatus}
+        isEmailVerified={data.isEmailVerified}
+      />
     </div>
   )
 }

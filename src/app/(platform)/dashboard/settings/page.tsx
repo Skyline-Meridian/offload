@@ -1,7 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
-import { DeleteSection, EmailSection, ExportSection, NewsletterSection, PasswordSection, SessionsSection } from '@/components/dashboard/settings-forms'
+import {
+  DeleteSection,
+  EmailSection,
+  ExportSection,
+  NewsletterSection,
+  PasswordSection,
+  SessionsSection,
+} from '@/components/dashboard/settings-forms'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { loginWithNext, routes } from '@/lib/routes'

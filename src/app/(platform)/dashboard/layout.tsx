@@ -18,7 +18,11 @@ async function Menu(): Promise<React.JSX.Element | null> {
       changes: pending.changes,
     }
   }
-  return <DashboardMenu sections={buildMenu({ role: viewer.role, isStaff: viewer.isStaff, permissions: viewer.permissions }, counts)} />
+  return (
+    <DashboardMenu
+      sections={buildMenu({ role: viewer.role, isStaff: viewer.isStaff, permissions: viewer.permissions }, counts)}
+    />
+  )
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }): React.JSX.Element {

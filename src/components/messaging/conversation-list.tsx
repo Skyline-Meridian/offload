@@ -46,9 +46,17 @@ export function ConversationList({ initial, initialCursor, box, activeId }: Prop
       }}
       renderItem={(c) => (
         <li key={c.id} className={cn('border-border border-b', c.id === activeId && 'bg-surface')}>
-          <Link href={`${routes.messages}?c=${c.id}${boxQuery}`} className="flex items-center gap-sm p-sm hover:no-underline">
+          <Link
+            href={`${routes.messages}?c=${c.id}${boxQuery}`}
+            className="flex items-center gap-sm p-sm hover:no-underline"
+          >
             {c.otherKind === 'O' ? (
-              <OrganisationLogo fileId={c.otherImageFileId} name={c.otherName} variant="avatar" className="size-avatar-md" />
+              <OrganisationLogo
+                fileId={c.otherImageFileId}
+                name={c.otherName}
+                variant="avatar"
+                className="size-avatar-md"
+              />
             ) : (
               <UserAvatar fileId={c.otherImageFileId} name={c.otherName} />
             )}
@@ -61,7 +69,9 @@ export function ConversationList({ initial, initialCursor, box, activeId }: Prop
               </span>
               <span className="text-body truncate">{c.preview}</span>
             </span>
-            {c.unread ? <span className="bg-accent size-icon-sm shrink-0 rounded-full" role="img" aria-label="Unread" /> : null}
+            {c.unread ? (
+              <span className="bg-accent size-icon-sm shrink-0 rounded-full" role="img" aria-label="Unread" />
+            ) : null}
           </Link>
         </li>
       )}

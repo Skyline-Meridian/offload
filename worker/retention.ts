@@ -22,9 +22,12 @@ export async function runAuditRetention(): Promise<void> {
   const isBilling = { OR: [{ action: { startsWith: 'billing.' } }, { action: { startsWith: 'subscription.' } }] }
   try {
     let deleted = 0
-    for (const [days, billing] of [[GENERAL_DAYS, false], [BILLING_DAYS, true]] as const) {
+    for (const [days, billing] of [
+      [GENERAL_DAYS, false],
+      [BILLING_DAYS, true],
+    ] as const) {
       const before = new Date(Date.now() - days * DAY_MS)
-      for (; ;) {
+      for (;;) {
         const rows = await client.auditEvent.findMany({
           where: { createdAt: { lt: before }, ...(billing ? isBilling : { NOT: isBilling }) },
           select: { id: true },

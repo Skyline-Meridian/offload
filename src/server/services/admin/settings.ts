@@ -27,6 +27,11 @@ export async function publishTermsVersion(version: string): Promise<void> {
   await db.$transaction(async (tx) => {
     await put(tx, 'terms.version', version)
     await put(tx, 'terms.updatedAt', new Date().toISOString())
-    await audit(tx, { action: 'settings.terms-version', subjectType: 'Setting', subjectId: 'terms.version', data: { version } })
+    await audit(tx, {
+      action: 'settings.terms-version',
+      subjectType: 'Setting',
+      subjectId: 'terms.version',
+      data: { version },
+    })
   })
 }

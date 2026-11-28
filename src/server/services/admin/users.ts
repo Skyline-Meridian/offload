@@ -19,12 +19,23 @@ export async function updateUserAsStaff(userId: string, input: z.output<typeof s
   await db.$transaction(async (tx) => {
     const user = await tx.user.findUnique({ where: { id: userId } })
     if (!user || user.status === 'DELETED') throw new DomainError('not-found', 'This user was not found.')
-    if (input.email !== user.email && (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } }))) {
+    if (
+      input.email !== user.email &&
+      (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } }))
+    ) {
       throw new DomainError('email-taken', 'Another account already uses this email address.')
     }
     const changed: string[] = []
     const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-    for (const key of ['email', 'firstName', 'lastName', 'dateOfBirth', 'nationalities', 'personalPhone', 'bio'] as const) {
+    for (const key of [
+      'email',
+      'firstName',
+      'lastName',
+      'dateOfBirth',
+      'nationalities',
+      'personalPhone',
+      'bio',
+    ] as const) {
       if (!same(user[key], input[key])) changed.push(key)
     }
     await tx.user.update({
@@ -58,7 +69,10 @@ export async function updateUserAsStaff(userId: string, input: z.output<typeof s
  * so the token is stored the same way the endpoint does and the email is queued here.
  */
 export async function sendPasswordResetLink(userId: string): Promise<void> {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, firstName: true, status: true, account: { select: { id: true } } } })
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, firstName: true, status: true, account: { select: { id: true } } },
+  })
   if (!user || user.status !== 'ACTIVE') throw new DomainError('not-found', 'This user was not found.')
   const context = await auth.$context
   const token = randomBytes(24).toString('base64url')
@@ -74,6 +88,11 @@ export async function sendPasswordResetLink(userId: string): Promise<void> {
       userId: user.id,
       variables: { firstName: user.firstName ?? 'there', link: `${env.APP_URL}${routes.resetPassword}?token=${token}` },
     })
-    await audit(tx, { action: 'user.reset-link-sent', subjectType: 'User', subjectId: userId, relatedUserIds: [userId] })
+    await audit(tx, {
+      action: 'user.reset-link-sent',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+    })
   })
 }

@@ -21,7 +21,19 @@ const statusBadge: Record<ManagerOfferRow['status'], { label: string; variant: B
   EXPIRED: { label: 'Expired', variant: 'neutral' },
 }
 
-function OfferAction({ action, offerId, label, variant, confirm }: { action: typeof closeOfferAction; offerId: string; label: string; variant?: 'ghost' | 'danger'; confirm?: string }): React.JSX.Element {
+function OfferAction({
+  action,
+  offerId,
+  label,
+  variant,
+  confirm,
+}: {
+  action: typeof closeOfferAction
+  offerId: string
+  label: string
+  variant?: 'ghost' | 'danger'
+  confirm?: string
+}): React.JSX.Element {
   const [state, formAction, pending] = useActionState(action, idleFormState)
   return (
     <form
@@ -54,7 +66,8 @@ export function ManagerOffers({ offers }: { offers: ManagerOfferRow[] }): React.
             {o.closedByStaff && o.closedReason ? <p className="text-body">Reason: {o.closedReason}</p> : null}
             <p className="text-hint">
               {o.publishedAt ? `Published ${formatDate(o.publishedAt)}` : 'Not published'}
-              {o.expiresAt ? ` · Expires ${formatDate(o.expiresAt)}` : ''} · {o.applicationCount} {o.applicationCount === 1 ? 'application' : 'applications'}
+              {o.expiresAt ? ` · Expires ${formatDate(o.expiresAt)}` : ''} · {o.applicationCount}{' '}
+              {o.applicationCount === 1 ? 'application' : 'applications'}
             </p>
             <div className="flex flex-wrap items-start gap-sm">
               {['DRAFT', 'PENDING', 'PUBLISHED'].includes(o.status) ? (
@@ -71,7 +84,15 @@ export function ManagerOffers({ offers }: { offers: ManagerOfferRow[] }): React.
                 </>
               ) : null}
               {o.canCopy ? <OfferAction action={copyOfferAction} offerId={o.id} label="Copy" /> : null}
-              {o.applicationCount === 0 ? <OfferAction action={deleteOfferAction} offerId={o.id} label="Delete" variant="danger" confirm="Delete this offer?" /> : null}
+              {o.applicationCount === 0 ? (
+                <OfferAction
+                  action={deleteOfferAction}
+                  offerId={o.id}
+                  label="Delete"
+                  variant="danger"
+                  confirm="Delete this offer?"
+                />
+              ) : null}
             </div>
           </Card>
         </li>

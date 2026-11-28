@@ -1,4 +1,12 @@
-import type { DocumentStatus, OrganisationStatus, OrganisationType, UserRole, UserStatus, VerificationStatus, VerificationSubject } from '@/generated/prisma/client'
+import type {
+  DocumentStatus,
+  OrganisationStatus,
+  OrganisationType,
+  UserRole,
+  UserStatus,
+  VerificationStatus,
+  VerificationSubject,
+} from '@/generated/prisma/client'
 
 /** Display shapes for the staff pages. Components never see Prisma types. */
 
@@ -27,7 +35,13 @@ export type ChangeRow = {
 
 export type ReviewDocument = { fileId: string; mimeType: string; label: string }
 
-export type ReviewHistoryItem = { id: string; status: VerificationStatus; decidedAt: Date | null; reason: string | null; subject: VerificationSubject }
+export type ReviewHistoryItem = {
+  id: string
+  status: VerificationStatus
+  decidedAt: Date | null
+  reason: string | null
+  subject: VerificationSubject
+}
 
 export type ReviewData = {
   id: string
@@ -35,7 +49,16 @@ export type ReviewData = {
   status: VerificationStatus
   submittedAt: Date
   isClaim: boolean
-  person: { id: string; name: string; email: string; role: UserRole; documentStatus: DocumentStatus; isEmailVerified: boolean; dateOfBirth: Date | null; nationalities: string[] } | null
+  person: {
+    id: string
+    name: string
+    email: string
+    role: UserRole
+    documentStatus: DocumentStatus
+    isEmailVerified: boolean
+    dateOfBirth: Date | null
+    nationalities: string[]
+  } | null
   organisation: {
     id: string
     name: string

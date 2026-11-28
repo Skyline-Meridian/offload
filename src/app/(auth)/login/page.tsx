@@ -19,7 +19,9 @@ export default async function LoginPage({
   if (await getViewer()) redirect(next || routes.dashboard)
   return (
     <AuthPage title="Sign in">
-      {params.reset ? <Alert variant="success">Your password has been changed. Sign in with your new password.</Alert> : null}
+      {params.reset ? (
+        <Alert variant="success">Your password has been changed. Sign in with your new password.</Alert>
+      ) : null}
       <LoginForm next={next || undefined} />
     </AuthPage>
   )

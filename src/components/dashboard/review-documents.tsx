@@ -12,7 +12,12 @@ export function ReviewDocuments({ documents }: { documents: ReviewDocument[] }):
         <li key={doc.fileId} className="flex flex-col gap-xs">
           <h3 className="text-h5">{doc.label}</h3>
           {doc.mimeType === 'application/pdf' ? (
-            <iframe src={routes.file(doc.fileId)} title={doc.label} sandbox="" className="border-thin border-border aspect-video w-full" />
+            <iframe
+              src={routes.file(doc.fileId)}
+              title={doc.label}
+              sandbox=""
+              className="border-thin border-border aspect-video w-full"
+            />
           ) : (
             <div className="border-thin border-border relative aspect-video w-full">
               <Image src={routes.file(doc.fileId)} alt={doc.label} fill unoptimized className="object-contain" />

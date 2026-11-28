@@ -51,15 +51,31 @@ export default async function StaffAccountsPage(): Promise<React.JSX.Element> {
                   <Link href={routes.staff.user(member.id)} className="text-h5">
                     {member.name}
                   </Link>
-                  <Badge variant={member.role === 'ADMINISTRATOR' ? 'accent' : 'neutral'}>{member.role === 'ADMINISTRATOR' ? 'Administrator' : 'Offload Admin'}</Badge>
+                  <Badge variant={member.role === 'ADMINISTRATOR' ? 'accent' : 'neutral'}>
+                    {member.role === 'ADMINISTRATOR' ? 'Administrator' : 'Offload Admin'}
+                  </Badge>
                   {member.isInvited ? <Badge variant="warning">invited</Badge> : null}
                   {member.status !== 'ACTIVE' ? <Badge variant="warning">{member.status.toLowerCase()}</Badge> : null}
                 </div>
                 <p className="text-body">{member.email}</p>
                 {member.status === 'ACTIVE' ? (
                   <>
-                    {member.isInvited ? <ActionForm action={resendInviteAction} submitLabel="Send the invitation again" variant="ghost" size="sm" hidden={{ userId: member.id }} /> : null}
-                    <ActionForm action={changeStaffRoleAction} submitLabel="Change role" variant="ghost" size="sm" hidden={{ userId: member.id }}>
+                    {member.isInvited ? (
+                      <ActionForm
+                        action={resendInviteAction}
+                        submitLabel="Send the invitation again"
+                        variant="ghost"
+                        size="sm"
+                        hidden={{ userId: member.id }}
+                      />
+                    ) : null}
+                    <ActionForm
+                      action={changeStaffRoleAction}
+                      submitLabel="Change role"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ userId: member.id }}
+                    >
                       <FormSelect name="role" label="Role" defaultValue={member.role} options={roleOptions} />
                     </ActionForm>
                     <ActionForm
@@ -68,7 +84,11 @@ export default async function StaffAccountsPage(): Promise<React.JSX.Element> {
                       variant="ghost"
                       size="sm"
                       hidden={{ userId: member.id }}
-                      confirm={member.previousRole ? 'Return this person to their earlier role?' : 'Remove this staff member? The account is suspended.'}
+                      confirm={
+                        member.previousRole
+                          ? 'Return this person to their earlier role?'
+                          : 'Remove this staff member? The account is suspended.'
+                      }
                     />
                   </>
                 ) : null}

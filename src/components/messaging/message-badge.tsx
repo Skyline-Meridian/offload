@@ -16,10 +16,20 @@ export function MessageBadge({ initialUnread }: { initialUnread: number }): Reac
     void unreadMessageCount().then(setUnread)
   }, [])
   useRealtime((event) => {
-    if (event.type === 'message.created' || event.type === 'conversation.read' || event.type === 'reconnected' || event.type === 'membership.changed') refresh()
+    if (
+      event.type === 'message.created' ||
+      event.type === 'conversation.read' ||
+      event.type === 'reconnected' ||
+      event.type === 'membership.changed'
+    )
+      refresh()
   })
   return (
-    <Link href={routes.messages} aria-label={unread > 0 ? `Messages, ${unread} unread` : 'Messages'} className="text-heading hover:text-accent relative p-2xs">
+    <Link
+      href={routes.messages}
+      aria-label={unread > 0 ? `Messages, ${unread} unread` : 'Messages'}
+      className="text-heading hover:text-accent relative p-2xs"
+    >
       <Icon icon={MessageSquare} size="lg" />
       {unread > 0 ? (
         <span className="bg-accent text-white text-hint absolute -right-2xs -top-2xs flex min-w-icon-sm items-center justify-center rounded-full px-2xs">

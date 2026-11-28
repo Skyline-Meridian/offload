@@ -88,7 +88,11 @@ async function tick(): Promise<void> {
   }
 }
 
-log.info('worker started', { outboundMode: env.OUTBOUND_MODE, emailDriver: env.EMAIL_DRIVER, storageDriver: env.STORAGE_DRIVER })
+log.info('worker started', {
+  outboundMode: env.OUTBOUND_MODE,
+  emailDriver: env.EMAIL_DRIVER,
+  storageDriver: env.STORAGE_DRIVER,
+})
 
 setInterval(() => void tick(), 2000)
 for (const { job, cron } of schedule) {

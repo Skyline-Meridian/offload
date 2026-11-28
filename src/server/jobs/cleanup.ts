@@ -37,7 +37,9 @@ export async function cleanup(): Promise<Record<string, number>> {
       where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - DAY_MS) } },
       data: { status: 'REJECTED', rejectReason: 'Upload not completed' },
     }),
-    db.outboxMessage.deleteMany({ where: { status: 'SENT', createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
+    db.outboxMessage.deleteMany({
+      where: { status: 'SENT', createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } },
+    }),
   ])
   const exports = await removeOldExports(now)
   return {

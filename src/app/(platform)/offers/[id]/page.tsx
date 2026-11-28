@@ -27,7 +27,11 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   let status: string | undefined
   if (viewer.role === 'PLAYER') {
     const existing = await getPlayerApplicationStatus(viewer.user.id, id)
-    const open = canApply(viewer, { status: offer.status, expiresAt: offer.expiresAt, organisationStatus: offer.organisationStatus })
+    const open = canApply(viewer, {
+      status: offer.status,
+      expiresAt: offer.expiresAt,
+      organisationStatus: offer.organisationStatus,
+    })
     if (existing && existing !== 'WITHDRAWN') {
       mode = 'applied'
       status = existing

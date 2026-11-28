@@ -24,14 +24,21 @@ export function userWhere(filters: FilterInput): Prisma.UserWhereInput {
   if (filters.status) and.push({ status: filters.status })
   else and.push({ status: { not: 'DELETED' } })
   if (filters.verification) and.push({ documentStatus: filters.verification })
-  if (filters.organisationType) and.push({ memberships: { some: { status: { in: ['PENDING', 'ACTIVE'] }, organisation: { type: filters.organisationType } } } })
+  if (filters.organisationType)
+    and.push({
+      memberships: {
+        some: { status: { in: ['PENDING', 'ACTIVE'] }, organisation: { type: filters.organisationType } },
+      },
+    })
   if (filters.country) and.push({ nationalities: { has: filters.country } })
   if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
-  if (filters.to) and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
+  if (filters.to)
+    and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
   return { AND: and }
 }
 
-const fullName = (u: { firstName: string | null; lastName: string | null }): string => [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unnamed'
+const fullName = (u: { firstName: string | null; lastName: string | null }): string =>
+  [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unnamed'
 
 export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffUserRow>> {
   const where = userWhere(filters)
@@ -50,7 +57,11 @@ export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffU
         status: true,
         documentStatus: true,
         createdAt: true,
-        memberships: { where: { status: { in: ['PENDING', 'ACTIVE'] } }, take: 1, select: { organisation: { select: { name: true, type: true } } } },
+        memberships: {
+          where: { status: { in: ['PENDING', 'ACTIVE'] } },
+          take: 1,
+          select: { organisation: { select: { name: true, type: true } } },
+        },
       },
     }),
     db.user.count({ where }),
@@ -79,8 +90,15 @@ export async function getStaffUser(userId: string) {
     where: { id: userId },
     include: {
       playerProfile: { select: { id: true, listedAt: true, _count: { select: { applications: true } } } },
-      memberships: { orderBy: { createdAt: 'desc' }, include: { organisation: { select: { id: true, name: true, type: true, status: true } } } },
-      verifications: { orderBy: { submittedAt: 'desc' }, take: 20, select: { id: true, subject: true, status: true, submittedAt: true, decidedAt: true, reason: true } },
+      memberships: {
+        orderBy: { createdAt: 'desc' },
+        include: { organisation: { select: { id: true, name: true, type: true, status: true } } },
+      },
+      verifications: {
+        orderBy: { submittedAt: 'desc' },
+        take: 20,
+        select: { id: true, subject: true, status: true, submittedAt: true, decidedAt: true, reason: true },
+      },
       _count: { select: { messagesSent: true, parties: true } },
       account: { select: { id: true } },
     },

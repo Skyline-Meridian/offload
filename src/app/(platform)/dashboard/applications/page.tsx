@@ -28,7 +28,8 @@ export default async function ApplicationsPage({
   if (!canViewApplications(viewer)) return <SubscriptionRequired message="Subscribe to view applications" />
 
   const params = await searchParams
-  const offerId = typeof params.offerId === 'string' && /^[0-9a-f-]{36}$/i.test(params.offerId) ? params.offerId : undefined
+  const offerId =
+    typeof params.offerId === 'string' && /^[0-9a-f-]{36}$/i.test(params.offerId) ? params.offerId : undefined
   const status = statuses.find((s) => s === params.status)
   const [rows, offers] = await Promise.all([
     listApplicationsForOrganisation(viewer.organisation.id, { offerId, status }),
@@ -39,8 +40,20 @@ export default async function ApplicationsPage({
       <PageHeader title="Applications" eyebrow="Manager" />
       <Container className="flex flex-col gap-lg py-xl">
         <form method="get" className="bg-surface flex flex-wrap items-end gap-md p-md">
-          <Select name="offerId" label="Offer" options={offers.map((o) => ({ value: o.id, label: o.title }))} placeholder="All offers" defaultValue={offerId} />
-          <Select name="status" label="Status" options={statuses.map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))} placeholder="Any" defaultValue={status} />
+          <Select
+            name="offerId"
+            label="Offer"
+            options={offers.map((o) => ({ value: o.id, label: o.title }))}
+            placeholder="All offers"
+            defaultValue={offerId}
+          />
+          <Select
+            name="status"
+            label="Status"
+            options={statuses.map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))}
+            placeholder="Any"
+            defaultValue={status}
+          />
           <Button type="submit">Apply</Button>
           <LinkButton href={routes.applications} variant="ghost">
             Clear
