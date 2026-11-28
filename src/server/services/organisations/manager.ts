@@ -6,7 +6,7 @@ import { DomainError } from '@/lib/errors'
 import type { identitySchema } from '@/lib/validation/player'
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
-import { notify, staffUserIds } from '@/server/notify'
+import { notifyStaffPending } from '@/server/services/staff/notify'
 
 /** The manager's own details. Same fields as a player's identity section. */
 export async function updateManagerIdentity(userId: string, input: z.output<typeof identitySchema>): Promise<void> {
@@ -76,11 +76,6 @@ export async function submitManagerDocument(userId: string, fileId: string): Pro
       relatedOrgId: member.organisationId,
       data: { subject: 'MANAGER' },
     })
-    await notify(tx, {
-      userIds: await staffUserIds(tx),
-      type: 'verification.manager-pending',
-      linkPath: '/dashboard/staff/verification',
-      subjectName: member.organisation.name,
-    })
+    await notifyStaffPending(tx, 'manager', member.organisation.name)
   })
 }

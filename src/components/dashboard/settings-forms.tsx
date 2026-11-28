@@ -1,0 +1,126 @@
+'use client'
+
+import {
+  cancelChangeEmail,
+  changeEmail,
+  changePassword,
+  deleteMyAccount,
+  requestExport,
+  resendChangeEmail,
+  setNewsletterAction,
+  signOutEverywhere,
+} from '@/actions/account'
+import { ActionForm, FormPasswordField, FormTextField } from '@/components/forms/action-form'
+import { PasswordField } from '@/components/forms/password-field'
+import { FormMessage } from '@/components/forms/form-message'
+import { SubmitButton } from '@/components/forms/submit-button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Card } from '@/components/ui/card'
+import { idleFormState, type FormState } from '@/lib/form-state'
+import { useActionState } from 'react'
+
+function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <Card as="section" className="gap-md">
+      <h2 className="text-h4">{title}</h2>
+      {children}
+    </Card>
+  )
+}
+
+function ButtonForm({ action, label, variant }: { action: () => Promise<FormState>; label: string; variant?: 'ghost' | 'primary' | 'danger' }): React.JSX.Element {
+  const [state, formAction] = useActionState<FormState>(() => action(), idleFormState)
+  return (
+    <form action={formAction} className="flex flex-col gap-xs">
+      <FormMessage state={state} />
+      <SubmitButton variant={variant} size="sm" className="self-start">
+        {label}
+      </SubmitButton>
+    </form>
+  )
+}
+
+export function EmailSection({ email, pendingEmail }: { email: string; pendingEmail: string | null }): React.JSX.Element {
+  return (
+    <Section title="Email address">
+      <p className="text-body">Your email is {email}.</p>
+      {pendingEmail ? (
+        <div className="flex flex-col gap-xs">
+          <p className="text-body">
+            We sent a link to {pendingEmail}. Your email changes when you use it.
+          </p>
+          <div className="flex flex-wrap gap-sm">
+            <ButtonForm action={resendChangeEmail} label="Send the link again" variant="ghost" />
+            <ButtonForm action={cancelChangeEmail} label="Cancel the change" variant="ghost" />
+          </div>
+        </div>
+      ) : null}
+      <ActionForm action={changeEmail} submitLabel="Change email">
+        <FormTextField name="email" label="New email address" type="email" autoComplete="email" isRequired />
+        <FormPasswordField name="password" label="Your password" autoComplete="current-password" />
+      </ActionForm>
+    </Section>
+  )
+}
+
+export function PasswordSection(): React.JSX.Element {
+  return (
+    <Section title="Password">
+      <ActionForm action={changePassword} submitLabel="Change password">
+        <FormPasswordField name="currentPassword" label="Current password" autoComplete="current-password" />
+        <PasswordField name="password" label="New password" showRules />
+        <FormPasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" />
+      </ActionForm>
+      <p className="text-hint">Changing your password signs you out on your other devices.</p>
+    </Section>
+  )
+}
+
+export function SessionsSection(): React.JSX.Element {
+  return (
+    <Section title="Sign out of all devices">
+      <p className="text-body">This ends every session, including this one.</p>
+      <form action={signOutEverywhere}>
+        <SubmitButton variant="ghost" size="sm">
+          Sign out everywhere
+        </SubmitButton>
+      </form>
+    </Section>
+  )
+}
+
+export function NewsletterSection({ optedIn }: { optedIn: boolean }): React.JSX.Element {
+  return (
+    <Section title="Newsletter">
+      <ActionForm action={setNewsletterAction} submitLabel="Save">
+        <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
+          Send me the Offload newsletter
+        </Checkbox>
+      </ActionForm>
+    </Section>
+  )
+}
+
+export function ExportSection(): React.JSX.Element {
+  return (
+    <Section title="Download my data">
+      <p className="text-body">We will email you a link to a file with your data. The link needs you to be signed in.</p>
+      <ButtonForm action={requestExport} label="Request my data" variant="ghost" />
+    </Section>
+  )
+}
+
+export function DeleteSection(): React.JSX.Element {
+  return (
+    <Section title="Delete my account">
+      <p className="text-body">
+        This removes your profile and files. Messages you sent stay, shown as from a deleted user. This cannot be undone. The last verified manager of an organisation, and the
+        last Administrator, cannot delete their account.
+      </p>
+      <ActionForm action={deleteMyAccount} submitLabel="Delete my account" variant="danger" confirm="Delete your account for good?">
+        <FormPasswordField name="password" label="Your password" autoComplete="current-password" />
+        <FormTextField name="confirmation" label="Type DELETE to confirm" autoComplete="off" isRequired />
+      </ActionForm>
+    </Section>
+  )
+}

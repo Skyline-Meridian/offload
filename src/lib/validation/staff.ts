@@ -1,0 +1,80 @@
+import { z } from 'zod'
+
+import { emailSchema, passwordSchema } from '@/lib/validation/auth'
+import { emptyToUndefined } from '@/lib/validation/fields'
+import { identitySchema } from '@/lib/validation/player'
+
+export const REASON_MAX = 500
+export const BULK_MAX = 50
+export const CONTACT_MESSAGE_MAX = 2000
+
+/** A staff member's written reason for a rejection, suspension, unpublishing or closure. */
+export const reasonSchema = z.string().trim().min(1, 'Write the reason.').max(REASON_MAX, `Use at most ${REASON_MAX} characters.`)
+
+export const idSchema = z.uuid()
+
+/** What staff can change on a user: the fields of the user's own identity form, plus the email. */
+export const staffUserEditSchema = identitySchema
+  .pick({ firstName: true, lastName: true, dateOfBirth: true, nationalities: true, personalPhone: true, bio: true })
+  .extend({ email: emailSchema })
+
+export const changeEmailSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, 'Enter your current password.'), password: passwordSchema, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' })
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Enter your password.'),
+  confirmation: z.literal('DELETE', 'Type DELETE to confirm.'),
+})
+
+export const staffRoles = ['OFFLOAD_ADMIN', 'ADMINISTRATOR'] as const
+
+export const staffInviteSchema = z.object({
+  firstName: z.string().trim().min(1, 'First name is required.').max(60),
+  lastName: z.string().trim().min(1, 'Last name is required.').max(60),
+  email: emailSchema,
+  role: z.enum(staffRoles, 'Choose a role.'),
+})
+
+export const acceptInviteSchema = z
+  .object({ token: z.string().min(20), password: passwordSchema, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' })
+
+export const referenceTitles = {
+  positions: 'Positions',
+  'soft-skills': 'Soft skills',
+  'game-skills': 'Game skills',
+  qualifications: 'Qualifications',
+  leagues: 'Leagues',
+  industries: 'Industries',
+} as const
+
+export const referenceLists = ['positions', 'soft-skills', 'game-skills', 'qualifications', 'leagues', 'industries'] as const
+export type ReferenceList = (typeof referenceLists)[number]
+
+export const referenceItemSchema = z.object({
+  id: z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/, 'Use lower case letters, numbers and hyphens.'),
+  label: z.string().trim().min(1, 'Enter a label.').max(100),
+  sortOrder: z.coerce.number().int().min(0).max(10000),
+  isActive: z.preprocess((v) => v === 'on' || v === 'true', z.boolean()),
+  country: z.preprocess(emptyToUndefined, z.string().length(2).optional()),
+})
+
+export const settingsSchema = z.object({
+  emailFromName: z.string().trim().min(1).max(100),
+  emailFromAddress: emailSchema,
+  supportEmail: emailSchema,
+})
+
+export const termsVersionSchema = z.object({ version: z.string().trim().min(1, 'Enter a version.').max(40) })
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(1, 'Your name is required.').max(100),
+  email: emailSchema,
+  subject: z.string().trim().min(1, 'A subject is required.').max(150),
+  message: z.string().trim().min(1, 'Write a message.').max(CONTACT_MESSAGE_MAX, `Use at most ${CONTACT_MESSAGE_MAX} characters.`),
+  website: z.string().optional(),
+  captchaToken: z.string().optional(),
+})

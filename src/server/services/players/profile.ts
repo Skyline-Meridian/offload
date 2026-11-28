@@ -19,6 +19,7 @@ import type {
 } from '@/lib/validation/player'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
+import { notifyStaffPending } from '@/server/services/staff/notify'
 
 type Out<T extends z.ZodType> = z.output<T>
 
@@ -303,5 +304,6 @@ export async function submitIdentityDocument(userId: string, fileId: string): Pr
       relatedUserIds: [userId],
       data: { subject: 'PLAYER' },
     })
+    await notifyStaffPending(tx, 'player')
   })
 }

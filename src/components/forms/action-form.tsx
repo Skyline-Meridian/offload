@@ -1,0 +1,82 @@
+'use client'
+
+import { createContext, useActionState, useContext } from 'react'
+import type { ComponentProps } from 'react'
+
+import { FormMessage } from '@/components/forms/form-message'
+import { SubmitButton } from '@/components/forms/submit-button'
+import type { ButtonSize, ButtonVariant } from '@/components/ui/button'
+import { TextField } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { cn } from '@/lib/cn'
+import { idleFormState, type FormState } from '@/lib/form-state'
+
+type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
+
+const ErrorsContext = createContext<(name: string) => string[] | undefined>(() => undefined)
+
+type Props = {
+  action: ServerAction
+  submitLabel: string
+  variant?: ButtonVariant
+  size?: ButtonSize
+  /** Values sent with the form that the person does not edit, such as the id of the item. */
+  hidden?: Record<string, string>
+  /** Asks "OK or Cancel" before sending. For actions that are hard to undo. */
+  confirm?: string
+  className?: string
+  children?: React.ReactNode
+}
+
+/**
+ * A form for one Server Action: shows the result message, passes field errors to the fields inside it,
+ * and has one submit button. Used for the many small staff and account forms.
+ */
+export function ActionForm({ action, submitLabel, variant, size, hidden, confirm, className, children }: Props): React.JSX.Element {
+  const [state, formAction] = useActionState(action, idleFormState)
+  const errors = (name: string): string[] | undefined => (state.status === 'error' ? state.fieldErrors?.[name] : undefined)
+  return (
+    <ErrorsContext.Provider value={errors}>
+      <form
+        action={formAction}
+        className={cn('flex flex-col gap-sm', className)}
+        noValidate
+        onSubmit={
+          confirm
+            ? (event) => {
+              if (!window.confirm(confirm)) event.preventDefault()
+            }
+            : undefined
+        }
+      >
+        <FormMessage state={state} />
+        {hidden ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />) : null}
+        {children}
+        <SubmitButton variant={variant} size={size} className="self-start">
+          {submitLabel}
+        </SubmitButton>
+      </form>
+    </ErrorsContext.Provider>
+  )
+}
+
+type TextFieldProps = Omit<ComponentProps<typeof TextField>, 'errors'>
+
+/** A text field inside an `ActionForm`: its server errors appear under it. */
+export function FormTextField(props: TextFieldProps): React.JSX.Element {
+  const errors = useContext(ErrorsContext)
+  return <TextField {...props} errors={errors(props.name ?? '')} />
+}
+
+/** A password field inside an `ActionForm`. The rules checklist is only for choosing a new password; set `showRules` on the sign-up and reset forms instead. */
+export function FormPasswordField({ name, label, autoComplete }: { name: string; label: string; autoComplete: 'new-password' | 'current-password' }): React.JSX.Element {
+  const errors = useContext(ErrorsContext)
+  return <TextField name={name} label={label} type="password" autoComplete={autoComplete} isRequired errors={errors(name)} />
+}
+
+type SelectProps = Omit<ComponentProps<typeof Select>, 'errors'>
+
+export function FormSelect(props: SelectProps): React.JSX.Element {
+  const errors = useContext(ErrorsContext)
+  return <Select {...props} errors={errors(props.name)} />
+}

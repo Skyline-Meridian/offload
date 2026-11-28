@@ -11,6 +11,7 @@ import { SectionCard } from '@/components/players/editor/section-card'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { useSection } from '@/hooks/use-section'
+import type { FormState } from '@/lib/form-state'
 import { fieldLabel } from '@/lib/validation/organisation'
 import { useState } from 'react'
 
@@ -22,8 +23,15 @@ const socials: { name: keyof OrganisationEditorData['social']; label: string }[]
   { name: 'youtubeUrl', label: 'YouTube' },
 ]
 
-export function DetailsSection({ data, reference }: { data: OrganisationEditorData; reference: OrganisationEditorReference }): React.JSX.Element {
-  const { state, formAction, errors } = useSection(saveOrganisation)
+type Props = {
+  data: OrganisationEditorData
+  reference: OrganisationEditorReference
+  /** Staff edit through their own action. Files stay as they are, because staff do not upload for an organisation. */
+  staff?: { action: (prev: FormState, formData: FormData) => Promise<FormState> }
+}
+
+export function DetailsSection({ data, reference, staff }: Props): React.JSX.Element {
+  const { state, formAction, errors } = useSection(staff?.action ?? saveOrganisation)
   const [industry, setIndustry] = useState(data.industryId)
   const type = data.type
   const sports = type !== 'BRAND'
@@ -34,7 +42,12 @@ export function DetailsSection({ data, reference }: { data: OrganisationEditorDa
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
         <TextField name="name" label={fieldLabel(type, 'name')} defaultValue={data.name} isRequired errors={errors('name')} />
-        <UploadField name="logoFileId" label="Logo" purpose="ORGANISATION_LOGO" defaultFileId={data.logoFileId} hint="JPEG, PNG, WebP, HEIC or AVIF, up to 2 MB." errors={errors('logoFileId')} />
+        {staff ? <input type="hidden" name="organisationId" value={data.id} /> : null}
+        {staff ? (
+          <input type="hidden" name="logoFileId" value={data.logoFileId} />
+        ) : (
+          <UploadField name="logoFileId" label="Logo" purpose="ORGANISATION_LOGO" defaultFileId={data.logoFileId} hint="JPEG, PNG, WebP, HEIC or AVIF, up to 2 MB." errors={errors('logoFileId')} />
+        )}
         <div className="grid gap-md md:grid-cols-2">
           <TextField name="officialEmail" label="Official email" type="email" defaultValue={data.officialEmail} errors={errors('officialEmail')} />
           <TextField name="officialPhone" label="Official phone" type="tel" defaultValue={data.officialPhone} errors={errors('officialPhone')} />
@@ -83,7 +96,11 @@ export function DetailsSection({ data, reference }: { data: OrganisationEditorDa
         {socials.map((n) => (
           <TextField key={n.name} name={n.name} label={n.label} defaultValue={data.social[n.name]} errors={errors(n.name)} hint="A handle or a link." />
         ))}
-        <UploadField name="documentFileId" label="Verification document" purpose="ORGANISATION_DOCUMENT" defaultFileId={data.documentFileId} hint="PDF or image, up to 10 MB. Only Offload staff can see it." errors={errors('documentFileId')} />
+        {staff ? (
+          <input type="hidden" name="documentFileId" value={data.documentFileId} />
+        ) : (
+          <UploadField name="documentFileId" label="Verification document" purpose="ORGANISATION_DOCUMENT" defaultFileId={data.documentFileId} hint="PDF or image, up to 10 MB. Only Offload staff can see it." errors={errors('documentFileId')} />
+        )}
         <SubmitButton className="self-start">Save</SubmitButton>
       </form>
     </SectionCard>

@@ -45,7 +45,8 @@ export const auth = betterAuth({
       termsAcceptedAt: { type: 'date', required: false, input: false },
       isNewsletterOptedIn: { type: 'boolean', required: false, input: false },
     },
-    changeEmail: { enabled: true },
+    // Email changes go through services/accounts/self.ts, which keeps the pending address and checks the password.
+    changeEmail: { enabled: false },
   },
   session: {
     modelName: 'Session',

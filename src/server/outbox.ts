@@ -17,7 +17,8 @@ export const outboxPayloads = {
     context: z.record(z.string(), z.string()).optional(),
   }),
   'newsletter.subscribe': z.object({ userId: z.uuid() }),
-  'newsletter.unsubscribe': z.object({ userId: z.uuid() }),
+  /** `email` is given when the user row no longer holds the address (a deleted account). */
+  'newsletter.unsubscribe': z.object({ userId: z.uuid(), email: z.email().optional() }),
   'image.process': z.object({ fileId: z.uuid() }),
   'export.user-data': z.object({ userId: z.uuid() }),
   'export.users-csv': z.object({ requestedById: z.uuid(), filters: z.record(z.string(), z.string()) }),

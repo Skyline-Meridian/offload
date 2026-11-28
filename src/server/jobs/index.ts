@@ -5,6 +5,8 @@ import { billingReconciliation } from '@/server/jobs/billing-reconciliation'
 import { billingRetention } from '@/server/jobs/billing-retention'
 import { cleanup } from '@/server/jobs/cleanup'
 import { offerExpiry } from '@/server/jobs/offer-expiry'
+import { staffSummary } from '@/server/jobs/staff-summary'
+import { unverifiedAccounts } from '@/server/jobs/unverified-accounts'
 
 export type Job = () => Promise<Record<string, number | string | boolean>>
 
@@ -12,6 +14,8 @@ export type Job = () => Promise<Record<string, number | string | boolean>>
 export const jobs: Record<string, Job> = {
   cleanup,
   'offer-expiry': offerExpiry,
+  'staff-summary': staffSummary,
+  'unverified-accounts': unverifiedAccounts,
   billing,
   'billing-reconciliation': billingReconciliation,
   'billing-retention': billingRetention,

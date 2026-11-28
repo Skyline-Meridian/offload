@@ -1,0 +1,97 @@
+import { z } from 'zod'
+
+import { pageNumber } from '@/lib/pagination'
+
+type Params = Record<string, string | string[] | undefined>
+
+const first = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value)
+const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined => (allowed as readonly string[]).includes(value ?? '') ? (value as T) : undefined
+const isoDate = (value: string | undefined): string | undefined => (z.iso.date().safeParse(value).success ? value : undefined)
+
+export const userRoles = ['PLAYER', 'MANAGER', 'OFFLOAD_ADMIN', 'ADMINISTRATOR'] as const
+export const userStatuses = ['ACTIVE', 'SUSPENDED', 'DELETED'] as const
+export const documentStatuses = ['NONE', 'AWAITING_REVIEW', 'VERIFIED', 'REJECTED', 'REVOKED'] as const
+export const orgTypes = ['CLUB', 'UNION', 'INSTITUTION', 'BRAND'] as const
+export const orgStatuses = ['DRAFT', 'PENDING', 'PUBLISHED', 'REJECTED', 'UNPUBLISHED', 'BANNED'] as const
+/** NONE: the organisation has no subscription that is not ended. */
+export const subscriptionStatuses = ['NONE', 'TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED', 'ENDED'] as const
+
+export type UserFilters = {
+  q?: string
+  role?: (typeof userRoles)[number]
+  organisationType?: (typeof orgTypes)[number]
+  verification?: (typeof documentStatuses)[number]
+  status?: (typeof userStatuses)[number]
+  country?: string
+  from?: string
+  to?: string
+  page: number
+}
+
+export function parseUserFilters(params: Params): UserFilters {
+  const country = first(params.country)?.toUpperCase()
+  return {
+    q: first(params.q)?.trim().slice(0, 100) || undefined,
+    role: pick(first(params.role), userRoles),
+    organisationType: pick(first(params.organisationType), orgTypes),
+    verification: pick(first(params.verification), documentStatuses),
+    status: pick(first(params.status), userStatuses),
+    country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
+    from: isoDate(first(params.from)),
+    to: isoDate(first(params.to)),
+    page: pageNumber(first(params.page)),
+  }
+}
+
+/** The filters as plain strings, for links and for the export job. */
+export function userFiltersToParams(f: UserFilters): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const key of ['q', 'role', 'organisationType', 'verification', 'status', 'country', 'from', 'to'] as const) {
+    const value = f[key]
+    if (value) out[key] = value
+  }
+  return out
+}
+
+export type OrganisationFilters = {
+  q?: string
+  type?: (typeof orgTypes)[number]
+  status?: (typeof orgStatuses)[number]
+  country?: string
+  subscription?: (typeof subscriptionStatuses)[number]
+  page: number
+}
+
+export function parseOrganisationFilters(params: Params): OrganisationFilters {
+  const country = first(params.country)?.toUpperCase()
+  return {
+    q: first(params.q)?.trim().slice(0, 100) || undefined,
+    type: pick(first(params.type), orgTypes),
+    status: pick(first(params.status), orgStatuses),
+    country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
+    subscription: pick(first(params.subscription), subscriptionStatuses),
+    page: pageNumber(first(params.page)),
+  }
+}
+
+export type AuditFilters = {
+  userId?: string
+  organisationId?: string
+  action?: string
+  from?: string
+  to?: string
+  page: number
+}
+
+export function parseAuditFilters(params: Params): AuditFilters {
+  const uuid = (v: string | undefined): string | undefined => (z.uuid().safeParse(v).success ? v : undefined)
+  const action = first(params.action)?.trim().toLowerCase()
+  return {
+    userId: uuid(first(params.userId)),
+    organisationId: uuid(first(params.organisationId)),
+    action: action && /^[a-z0-9._-]{1,60}$/.test(action) ? action : undefined,
+    from: isoDate(first(params.from)),
+    to: isoDate(first(params.to)),
+    page: pageNumber(first(params.page)),
+  }
+}

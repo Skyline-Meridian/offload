@@ -106,7 +106,7 @@ export async function searchOffers(filters: OfferFilters, cursor?: string): Prom
 // ─── Offer page ─────────────────────────────────────────────────────────
 
 /** A published, unexpired offer. The managers of the organisation may also open it in other states. */
-export async function getOfferPage(id: string, opts: { allowAnyStatusForOrganisationId?: string } = {}): Promise<(OfferPageData & { organisationStatus: string }) | null> {
+export async function getOfferPage(id: string, opts: { allowAnyStatusForOrganisationId?: string; anyStatus?: boolean } = {}): Promise<(OfferPageData & { organisationStatus: string }) | null> {
   const row = await db.offer.findFirst({
     where: { id },
     select: {
@@ -120,7 +120,7 @@ export async function getOfferPage(id: string, opts: { allowAnyStatusForOrganisa
     },
   })
   if (!row) return null
-  const own = opts.allowAnyStatusForOrganisationId === row.organisationId
+  const own = opts.anyStatus === true || opts.allowAnyStatusForOrganisationId === row.organisationId
   const open = row.status === 'PUBLISHED' && row.organisation.status === 'PUBLISHED'
   if (!own && !open) return null
   return {
