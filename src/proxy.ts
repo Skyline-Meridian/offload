@@ -19,7 +19,8 @@ const csp = [
   "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://storage.googleapis.com",
   "font-src 'self' data:",
   `connect-src 'self' ${realtimeOrigin} https://maps.googleapis.com https://api.stripe.com ${glitchtipHost}`.trim(),
-  "frame-src 'self' https://www.google.com https://js.stripe.com https://hooks.stripe.com",
+  // storage.googleapis.com: identity documents in the staff review page are PDFs shown in a frame.
+  "frame-src 'self' https://www.google.com https://js.stripe.com https://hooks.stripe.com https://storage.googleapis.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

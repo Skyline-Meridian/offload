@@ -6,7 +6,7 @@ export const passwordSchema = z
   .string()
   .refine(passwordMeetsRules, 'Your password does not meet the rules below.')
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()

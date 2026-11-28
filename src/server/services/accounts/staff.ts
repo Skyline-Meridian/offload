@@ -1,0 +1,162 @@
+import 'server-only'
+
+import { createHash, randomBytes } from 'node:crypto'
+
+import type { z } from 'zod'
+
+import { DAY } from '@/lib/constants'
+import { DomainError } from '@/lib/errors'
+import { messages } from '@/lib/messages'
+import { routes } from '@/lib/routes'
+import type { staffInviteSchema } from '@/lib/validation/staff'
+import { audit } from '@/server/audit'
+import { hashPassword } from '@/server/auth/passwords'
+import { db, type Tx } from '@/server/db'
+import { sendEmail } from '@/server/email/send'
+import { env } from '@/server/env'
+import { hit } from '@/server/rate-limit'
+import { notifyRealtime } from '@/server/realtime-notify'
+import { assertNotLastAdministrator } from '@/server/services/accounts/guards'
+import { withdrawOpenApplicationsFor } from '@/server/services/applications'
+import { listPlayer, unlistPlayer } from '@/server/services/players/listing'
+import { getSetting } from '@/server/settings'
+
+const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex')
+const INVITE_DAYS = 7
+
+type StaffRole = 'OFFLOAD_ADMIN' | 'ADMINISTRATOR'
+
+async function issueInvite(tx: Tx, user: { id: string; email: string; firstName: string | null }): Promise<void> {
+  await tx.token.deleteMany({ where: { userId: user.id, type: 'STAFF_INVITE', usedAt: null } })
+  const token = randomBytes(32).toString('base64url')
+  await tx.token.create({
+    data: { type: 'STAFF_INVITE', userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + INVITE_DAYS * DAY * 1000) },
+  })
+  await sendEmail(tx, {
+    type: 'auth.staff-invite',
+    to: user.email,
+    userId: user.id,
+    variables: { firstName: user.firstName ?? 'there', link: `${env.APP_URL}${routes.acceptInvite}?token=${token}` },
+  })
+}
+
+/** An Administrator invites a new staff member by email. The link lets them choose a password (ADM-4.2). */
+export async function inviteStaff(actorId: string, input: z.output<typeof staffInviteSchema>): Promise<void> {
+  if (!(await hit('staffInviteUser', actorId)).allowed) throw new DomainError('rate-limited', messages.tooManyRequests)
+  const terms = (await getSetting<string>('terms.version')) ?? '1'
+  await db.$transaction(async (tx) => {
+    if (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
+      throw new DomainError('email-taken', 'A user with this email already exists. Promote them from the users list instead.')
+    }
+    const user = await tx.user.create({
+      data: {
+        email: input.email,
+        name: `${input.firstName} ${input.lastName}`,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        role: input.role,
+        isEmailVerified: false,
+        termsVersion: terms,
+        termsAcceptedAt: new Date(),
+      },
+    })
+    await issueInvite(tx, user)
+    await audit(tx, { action: 'staff.invited', subjectType: 'User', subjectId: user.id, relatedUserIds: [user.id], data: { role: input.role } })
+  })
+}
+
+export async function resendInvite(userId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, email: true, firstName: true, role: true, status: true, account: { select: { id: true } } } })
+    if (!user || (user.role !== 'ADMINISTRATOR' && user.role !== 'OFFLOAD_ADMIN') || user.account) {
+      throw new DomainError('bad-state', 'This invitation cannot be sent again.')
+    }
+    await issueInvite(tx, user)
+    await audit(tx, { action: 'staff.invite-resent', subjectType: 'User', subjectId: userId, relatedUserIds: [userId] })
+  })
+}
+
+export type InviteCheck = { ok: true; firstName: string } | { ok: false }
+
+export async function checkInvite(token: string): Promise<InviteCheck> {
+  const row = await db.token.findUnique({ where: { tokenHash: sha256(token) }, select: { type: true, usedAt: true, expiresAt: true, user: { select: { firstName: true, status: true } } } })
+  if (!row || row.type !== 'STAFF_INVITE' || row.usedAt || row.expiresAt < new Date() || row.user.status !== 'ACTIVE') return { ok: false }
+  return { ok: true, firstName: row.user.firstName ?? '' }
+}
+
+/** Sets the password, marks the email as verified and the invitation as used. Returns the address so the caller can sign in. */
+export async function acceptInvite(token: string, password: string): Promise<string> {
+  const hash = await hashPassword(password)
+  return db.$transaction(async (tx) => {
+    const row = await tx.token.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { select: { id: true, email: true, role: true, status: true } } } })
+    if (!row || row.type !== 'STAFF_INVITE' || row.usedAt || row.expiresAt < new Date() || row.user.status !== 'ACTIVE') {
+      throw new DomainError('bad-invite', 'This invitation is invalid or has expired. Ask an Administrator to send a new one.')
+    }
+    await tx.account.upsert({
+      where: { userId: row.user.id },
+      create: { userId: row.user.id, accountId: row.user.id, providerId: 'credential', password: hash },
+      update: { password: hash },
+    })
+    await tx.user.update({ where: { id: row.user.id }, data: { isEmailVerified: true, emailVerifiedAt: new Date() } })
+    await tx.token.update({ where: { id: row.id }, data: { usedAt: new Date() } })
+    await audit(tx, { action: 'staff.invite-accepted', subjectType: 'User', subjectId: row.user.id, relatedUserIds: [row.user.id] })
+    return row.user.email
+  })
+}
+
+async function endSessions(tx: Tx, userId: string): Promise<void> {
+  await tx.session.deleteMany({ where: { userId } })
+  await notifyRealtime(tx, { type: 'session.revoked', userId })
+}
+
+/** A player or manager becomes staff. Their earlier role is kept so they can return (ADM-4.2). */
+export async function promoteToStaff(userId: string, role: StaffRole): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true, status: true } })
+    if (!user || user.status !== 'ACTIVE') throw new DomainError('not-found', 'This user was not found.')
+    if (user.role !== 'PLAYER' && user.role !== 'MANAGER') throw new DomainError('bad-state', 'This user is already staff.')
+    await tx.user.update({ where: { id: userId }, data: { previousRole: user.role, role } })
+    if (user.role === 'PLAYER') {
+      await unlistPlayer(tx, userId)
+      await withdrawOpenApplicationsFor(tx, userId)
+    }
+    await endSessions(tx, userId)
+    await audit(tx, { action: 'staff.promoted', subjectType: 'User', subjectId: userId, relatedUserIds: [userId], data: { from: user.role, to: role } })
+  })
+}
+
+/** Moves a staff member between the two staff roles. */
+export async function changeStaffRole(userId: string, role: StaffRole): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } })
+    if (user?.role !== 'ADMINISTRATOR' && user?.role !== 'OFFLOAD_ADMIN') throw new DomainError('bad-state', 'This user is not staff.')
+    if (user.role === role) return
+    if (user.role === 'ADMINISTRATOR') await assertNotLastAdministrator(tx, userId)
+    await tx.user.update({ where: { id: userId }, data: { role } })
+    await endSessions(tx, userId)
+    await audit(tx, { action: 'staff.role-changed', subjectType: 'User', subjectId: userId, relatedUserIds: [userId], data: { from: user.role, to: role } })
+  })
+}
+
+/** Returns a staff member to their earlier role, or suspends an account that has none (ADM-4.2). */
+export async function removeFromStaff(userId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true, previousRole: true, documentStatus: true } })
+    if (user?.role !== 'ADMINISTRATOR' && user?.role !== 'OFFLOAD_ADMIN') throw new DomainError('bad-state', 'This user is not staff.')
+    await assertNotLastAdministrator(tx, userId)
+    if (user.previousRole) {
+      await tx.user.update({ where: { id: userId }, data: { role: user.previousRole, previousRole: null } })
+      if (user.previousRole === 'PLAYER' && user.documentStatus === 'VERIFIED') await listPlayer(tx, userId)
+    } else {
+      await tx.user.update({ where: { id: userId }, data: { status: 'SUSPENDED' } })
+    }
+    await endSessions(tx, userId)
+    await audit(tx, {
+      action: 'staff.removed',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      data: { returnedTo: user.previousRole ?? 'suspended' },
+    })
+  })
+}

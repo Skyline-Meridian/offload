@@ -1,0 +1,91 @@
+import 'server-only'
+
+import type { Prisma } from '@/generated/prisma/client'
+import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import type { AuditFilters } from '@/lib/validation/staff-filters'
+import type { AuditRow } from '@/lib/view-models/staff'
+import { db } from '@/server/db'
+
+type EventRow = {
+  id: string
+  createdAt: Date
+  action: string
+  subjectType: string
+  subjectId: string
+  actorKind: 'USER' | 'SYSTEM'
+  actorId: string | null
+  systemActor: string | null
+  data: Prisma.JsonValue | null
+  before: Prisma.JsonValue | null
+  after: Prisma.JsonValue | null
+}
+
+function describe(value: Prisma.JsonValue | null): string {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+  return Object.entries(value)
+    .map(([key, v]) => `${key}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+    .join(', ')
+}
+
+/** Names come from the User row, so a deleted account shows as "Deleted user" (ADM-12.6). */
+async function toRows(events: EventRow[]): Promise<AuditRow[]> {
+  const ids = [...new Set(events.map((e) => e.actorId).filter((id): id is string => Boolean(id)))]
+  const users = ids.length ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, status: true } }) : []
+  const labels = new Map(users.map((u) => [u.id, u.status === 'DELETED' ? 'Deleted user' : [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unnamed']))
+  return events.map((e) => ({
+    id: e.id,
+    createdAt: e.createdAt,
+    action: e.action,
+    subjectType: e.subjectType,
+    subjectId: e.subjectId,
+    actorId: e.actorId,
+    actorLabel: e.actorKind === 'SYSTEM' ? `System (${e.systemActor ?? 'unknown'})` : e.actorId ? (labels.get(e.actorId) ?? 'Deleted user') : 'Unknown',
+    detail: [describe(e.data), e.before ? `before ${describe(e.before)}` : '', e.after ? `after ${describe(e.after)}` : ''].filter(Boolean).join(' · '),
+  }))
+}
+
+const select = {
+  id: true,
+  createdAt: true,
+  action: true,
+  subjectType: true,
+  subjectId: true,
+  actorKind: true,
+  actorId: true,
+  systemActor: true,
+  data: true,
+  before: true,
+  after: true,
+} as const
+
+/** Staff search the audit log by person, organisation, event type and date range (ADM-12.3). */
+export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
+  const and: Prisma.AuditEventWhereInput[] = []
+  if (filters.userId) and.push({ OR: [{ actorId: filters.userId }, { relatedUserIds: { has: filters.userId } }, { subjectType: 'User', subjectId: filters.userId }] })
+  if (filters.organisationId) and.push({ OR: [{ relatedOrgId: filters.organisationId }, { subjectType: 'Organisation', subjectId: filters.organisationId }] })
+  if (filters.action) and.push({ action: { startsWith: filters.action } })
+  if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
+  if (filters.to) and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
+  const where: Prisma.AuditEventWhereInput = and.length ? { AND: and } : {}
+  const [events, total] = await Promise.all([
+    db.auditEvent.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
+      take: STAFF_PAGE_SIZE + 1,
+      select,
+    }),
+    db.auditEvent.count({ where }),
+  ])
+  return { rows: await toRows(events.slice(0, STAFF_PAGE_SIZE)), page: filters.page, hasNext: events.length > STAFF_PAGE_SIZE, total }
+}
+
+/** The timeline on a user or organisation page: events by them, about them or tied to them, newest first. */
+export async function timelineFor(kind: 'user' | 'organisation', id: string): Promise<AuditRow[]> {
+  const where: Prisma.AuditEventWhereInput =
+    kind === 'user'
+      ? { OR: [{ actorId: id }, { relatedUserIds: { has: id } }, { subjectType: 'User', subjectId: id }] }
+      : { OR: [{ relatedOrgId: id }, { subjectType: 'Organisation', subjectId: id }] }
+  const events = await db.auditEvent.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 50, select })
+  return toRows(events)
+}

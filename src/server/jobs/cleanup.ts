@@ -2,8 +2,28 @@ import 'server-only'
 
 import { db } from '@/server/db'
 import { purgeRateLimits } from '@/server/rate-limit'
+import { storage } from '@/server/storage'
 
 const DAY_MS = 86_400_000
+
+/** Data export zips live 7 days; user list CSV files, which hold many email addresses, live 1 day. */
+async function removeOldExports(now: Date): Promise<number> {
+  const old = await db.file.findMany({
+    where: {
+      purpose: 'EXPORT',
+      OR: [
+        { mimeType: 'text/csv', createdAt: { lt: new Date(now.getTime() - DAY_MS) } },
+        { mimeType: { not: 'text/csv' }, createdAt: { lt: new Date(now.getTime() - 7 * DAY_MS) } },
+      ],
+    },
+    select: { id: true, key: true },
+  })
+  for (const file of old) {
+    await storage.remove('content', file.key).catch(() => undefined)
+    await db.file.delete({ where: { id: file.id } }).catch(() => undefined)
+  }
+  return old.length
+}
 
 /** Removes expired sessions, verification tokens, old rate limit counters and uploads that were never finished. */
 export async function cleanup(): Promise<Record<string, number>> {
@@ -19,7 +39,9 @@ export async function cleanup(): Promise<Record<string, number>> {
     }),
     db.outboxMessage.deleteMany({ where: { status: 'SENT', createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
   ])
+  const exports = await removeOldExports(now)
   return {
+    exports,
     sessions: sessions.count,
     verifications: verifications.count,
     tokens: tokens.count,

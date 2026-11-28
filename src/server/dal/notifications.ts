@@ -23,6 +23,8 @@ const labels: Record<string, string> = {
   'verification.manager-pending': 'A manager is waiting for review',
   'verification.player-pending': 'A player is waiting for review',
   'organisation.change-requested': 'An organisation asked for a change',
+  'export.ready': 'Your export is ready to download',
+  'billing.reconciliation': 'Billing needs a look: Stripe and our records differed',
 }
 
 export function notificationLabel(type: string): string {

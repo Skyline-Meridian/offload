@@ -5,7 +5,7 @@ import { DUPLICATE_NAME_THRESHOLD } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
-import { notify, staffUserIds } from '@/server/notify'
+import { notifyStaffPending } from '@/server/services/staff/notify'
 import { uniqueSlug } from '@/server/services/organisations/slug'
 
 export type DuplicateCandidate = { id: string; name: string; city: string | null }
@@ -81,12 +81,7 @@ export async function registerOrganisation(tx: Tx, userId: string, input: NewOrg
     relatedOrgId: organisation.id,
     data: { type: input.type, requestId: request.id },
   })
-  await notify(tx, {
-    userIds: await staffUserIds(tx),
-    type: 'verification.organisation-pending',
-    linkPath: '/dashboard/staff/verification',
-    subjectName: input.name,
-  })
+  await notifyStaffPending(tx, 'organisation', input.name)
   return organisation.id
 }
 
@@ -108,10 +103,5 @@ export async function claimOrganisation(tx: Tx, userId: string, organisationId: 
     relatedUserIds: [userId],
     relatedOrgId: organisationId,
   })
-  await notify(tx, {
-    userIds: await staffUserIds(tx),
-    type: 'verification.claim-pending',
-    linkPath: '/dashboard/staff/verification',
-    subjectName: organisation.name,
-  })
+  await notifyStaffPending(tx, 'claim', organisation.name)
 }

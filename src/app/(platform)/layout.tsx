@@ -22,6 +22,20 @@ async function PaymentBanner(): Promise<React.JSX.Element | null> {
   )
 }
 
+/** Shown on every page until the user accepts the current terms. Using the platform is not restricted (ADM-13.2). */
+async function TermsBanner(): Promise<React.JSX.Element | null> {
+  const viewer = await getViewer()
+  if (!viewer?.mustAcceptTerms) return null
+  return (
+    <Alert variant="info" className="text-center">
+      We&apos;ve updated our terms.{' '}
+      <Link href={routes.acceptTerms} className="text-link">
+        Read and accept
+      </Link>
+    </Alert>
+  )
+}
+
 export default function PlatformLayout({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <Suspense
@@ -31,6 +45,9 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
         </div>
       }
     >
+      <Suspense fallback={null}>
+        <TermsBanner />
+      </Suspense>
       <Suspense fallback={null}>
         <PaymentBanner />
       </Suspense>

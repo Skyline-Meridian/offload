@@ -24,6 +24,10 @@ export const RATE_LIMITS = {
   messagesDay: { limit: 200, windowSeconds: DAY },
   uploadsUser: { limit: 30, windowSeconds: HOUR },
   contactIp: { limit: 5, windowSeconds: HOUR },
+  /** Password checks inside the dashboard: change email, change password, delete account. */
+  accountSensitiveUser: { limit: 5, windowSeconds: HOUR },
+  dataExportUser: { limit: 3, windowSeconds: DAY },
+  staffInviteUser: { limit: 20, windowSeconds: DAY },
 } as const
 
 export type RateLimitName = keyof typeof RATE_LIMITS

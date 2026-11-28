@@ -9,7 +9,7 @@ import type { coachSchema, organisationSchema, pathwaySchema, seasonSchema, trai
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
 import { placeExists } from '@/server/integrations/places'
-import { notify, staffUserIds } from '@/server/notify'
+import { notifyStaffPending } from '@/server/services/staff/notify'
 import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server/sanitize'
 
 /** Name, country, registration number and document change only after staff approve (03 section 8). */
@@ -42,6 +42,8 @@ export async function updateOrganisation(
   organisationId: string,
   type: OrgTypeKey,
   input: z.output<ReturnType<typeof organisationSchema>>,
+  /** Staff edits apply at once, whatever the status, and are audited with the names of the changed fields (ADM-8.2). */
+  options: { asStaff?: boolean } = {},
 ): Promise<{ pendingReview: boolean }> {
   const data = input as OrganisationInput
   const html = sanitizeDescription(data.description)
@@ -56,10 +58,11 @@ export async function updateOrganisation(
     await assertPlace(data.placeId, current.placeId)
     await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
     await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
-    await assertOwnFile(tx, data.logoFileId, userId, 'ORGANISATION_LOGO')
-    await assertOwnFile(tx, data.documentFileId, userId, 'ORGANISATION_DOCUMENT')
+    // A file that is already on the organisation stays valid even when its uploader has left.
+    if (data.logoFileId !== current.logoFileId) await assertOwnFile(tx, data.logoFileId, userId, 'ORGANISATION_LOGO')
+    if (data.documentFileId !== current.documentFileId) await assertOwnFile(tx, data.documentFileId, userId, 'ORGANISATION_DOCUMENT')
 
-    const published = current.status === 'PUBLISHED'
+    const published = !options.asStaff && current.status === 'PUBLISHED'
     const reviewed: Record<string, unknown> = {}
     const incoming: Record<string, unknown> = {
       name: data.name,
@@ -76,39 +79,40 @@ export async function updateOrganisation(
     }
 
     const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
-    await tx.organisation.update({
-      where: { id: organisationId },
-      data: {
-        ...(published ? {} : { name: data.name, country: data.country, registrationNumber: str(data.registrationNumber), documentFileId: str(data.documentFileId) }),
-        description: html || null,
-        logoFileId: str(data.logoFileId),
-        officialEmail: str(data.officialEmail),
-        officialPhone: str(data.officialPhone),
-        website: str(data.website),
-        foundedYear: typeof data.foundedYear === 'number' ? data.foundedYear : null,
-        addressLine1: str(data.addressLine1),
-        addressLine2: str(data.addressLine2),
-        city: str(data.city),
-        region: str(data.region),
-        postcode: str(data.postcode),
-        mapAddress: str(data.mapAddress),
-        placeId: str(data.placeId),
-        facebookUrl: str(data.facebookUrl),
-        instagramUrl: str(data.instagramUrl),
-        linkedinUrl: str(data.linkedinUrl),
-        xUrl: str(data.xUrl),
-        youtubeUrl: str(data.youtubeUrl),
-        trainingGround: str(data.trainingGround),
-        trainingGroundPlaceId: str(data.trainingGround) ? str(data.trainingGroundPlaceId) : null,
-        playingGround: str(data.playingGround),
-        playingGroundPlaceId: str(data.playingGround) ? str(data.playingGroundPlaceId) : null,
-        previousResults: str(data.previousResults),
-        level: str(data.level),
-        institutionKind: type === 'INSTITUTION' ? (data.institutionKind as 'COLLEGE' | 'UNIVERSITY') : null,
-        industryId: type === 'BRAND' ? str(data.industryId) : null,
-        industryOther: type === 'BRAND' && data.industryId === 'other' ? str(data.industryOther) : null,
-      },
-    })
+    const next = {
+      ...(published ? {} : { name: data.name, country: data.country, registrationNumber: str(data.registrationNumber), documentFileId: str(data.documentFileId) }),
+      description: html || null,
+      logoFileId: str(data.logoFileId),
+      officialEmail: str(data.officialEmail),
+      officialPhone: str(data.officialPhone),
+      website: str(data.website),
+      foundedYear: typeof data.foundedYear === 'number' ? data.foundedYear : null,
+      addressLine1: str(data.addressLine1),
+      addressLine2: str(data.addressLine2),
+      city: str(data.city),
+      region: str(data.region),
+      postcode: str(data.postcode),
+      mapAddress: str(data.mapAddress),
+      placeId: str(data.placeId),
+      facebookUrl: str(data.facebookUrl),
+      instagramUrl: str(data.instagramUrl),
+      linkedinUrl: str(data.linkedinUrl),
+      xUrl: str(data.xUrl),
+      youtubeUrl: str(data.youtubeUrl),
+      trainingGround: str(data.trainingGround),
+      trainingGroundPlaceId: str(data.trainingGround) ? str(data.trainingGroundPlaceId) : null,
+      playingGround: str(data.playingGround),
+      playingGroundPlaceId: str(data.playingGround) ? str(data.playingGroundPlaceId) : null,
+      previousResults: str(data.previousResults),
+      level: str(data.level),
+      institutionKind: type === 'INSTITUTION' ? (data.institutionKind as 'COLLEGE' | 'UNIVERSITY') : null,
+      industryId: type === 'BRAND' ? str(data.industryId) : null,
+      industryOther: type === 'BRAND' && data.industryId === 'other' ? str(data.industryOther) : null,
+    }
+    await tx.organisation.update({ where: { id: organisationId }, data: next })
+    const changedFields = Object.entries(next)
+      .filter(([key, value]) => String((current as Record<string, unknown>)[key] ?? '') !== String(value ?? ''))
+      .map(([key]) => key)
 
     if (type === 'CLUB' || type === 'UNION') {
       const leagueIds = [...new Set((data.leagueIds as string[] | undefined) ?? [])]
@@ -144,20 +148,15 @@ export async function updateOrganisation(
       await tx.organisationChangeRequest.create({
         data: { organisationId, requestedById: userId, changes: reviewed as never },
       })
-      await notify(tx, {
-        userIds: await staffUserIds(tx),
-        type: 'organisation.change-requested',
-        linkPath: '/dashboard/staff/verification',
-        subjectName: current.name,
-      })
+      await notifyStaffPending(tx, 'change', current.name)
       pendingReview = true
     }
     await audit(tx, {
-      action: 'organisation.updated',
+      action: options.asStaff ? 'organisation.updated-by-staff' : 'organisation.updated',
       subjectType: 'Organisation',
       subjectId: organisationId,
       relatedOrgId: organisationId,
-      data: { pendingReview },
+      data: options.asStaff ? { changedFields: changedFields.join(',') } : { pendingReview },
     })
     return { pendingReview }
   })
@@ -257,6 +256,6 @@ export async function resubmitOrganisation(userId: string, organisationId: strin
       relatedUserIds: [userId],
       relatedOrgId: organisationId,
     })
-    await notify(tx, { userIds: await staffUserIds(tx), type: 'verification.organisation-pending', linkPath: '/dashboard/staff/verification', subjectName: org.name })
+    await notifyStaffPending(tx, 'organisation', org.name)
   })
 }

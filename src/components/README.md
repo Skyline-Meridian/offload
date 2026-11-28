@@ -108,3 +108,27 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `PricingTable` | Active plans with the buy button and the reason when buying is blocked |
 | `SubscriptionPanel` | Plan, status, dates, invoices and the cancel, switch and portal actions |
 | `RefreshWhile` | Refreshes the page until a condition is met (waiting for the Stripe webhook) |
+
+### dashboard/ (module)
+
+| Component | For |
+|---|---|
+| `DashboardMenu` | The dashboard menu, built on the server from the viewer (`src/lib/dashboard-menu.ts`), with the waiting counts for staff |
+| `StartChecklist` | What a player or manager still has to do (`src/lib/dashboard-start.ts`) |
+| `StatGroup`, `RegistrationsChart` | Staff statistics: titled figures with links, and the weekly registrations chart |
+| `StaffTable` (`Row`, `Cell`) | Plain table for staff lists; the server sorts, filters and pages |
+| `Pager`, `FilterForm`, `TabNav` | Previous/Next with the total, a GET filter bar, tabs that are links |
+| `QueueView`, `VerificationTable` | A verification list with search, sort and "Approve selected" |
+| `ReviewDocuments` | Images inline, PDFs in a sandboxed frame, on the review page |
+| `AuditTable` | Audit events, for the audit log and the timelines |
+| `settings-forms` | The sections of account settings (email, password, sessions, newsletter, export, delete) |
+
+### forms/ added in phase 6
+
+| Component | For |
+|---|---|
+| `ActionForm` (`FormTextField`, `FormSelect`, `FormPasswordField`) | A form for one Server Action with a result message, field errors passed to the fields inside it, one submit button and an optional "are you sure" |
+| `ContactForm` | The public contact form (honeypot, reCAPTCHA `contact`) |
+| `AcceptInviteForm` (auth/) | A staff member sets a password from the invitation link |
+
+`DetailsSection` (organisations/editor) takes an optional `staff` prop, so staff edit an organisation with the same fields; files stay as they are.

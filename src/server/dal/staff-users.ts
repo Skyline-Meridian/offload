@@ -1,0 +1,92 @@
+import 'server-only'
+
+import type { Prisma } from '@/generated/prisma/client'
+import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import type { UserFilters } from '@/lib/validation/staff-filters'
+import type { StaffUserRow } from '@/lib/view-models/staff'
+import { db } from '@/server/db'
+
+type FilterInput = Omit<UserFilters, 'page'>
+
+/** The filter of the users list, also used by the CSV export so both show the same people. */
+export function userWhere(filters: FilterInput): Prisma.UserWhereInput {
+  const and: Prisma.UserWhereInput[] = []
+  if (filters.q) {
+    and.push({
+      OR: [
+        { firstName: { contains: filters.q, mode: 'insensitive' } },
+        { lastName: { contains: filters.q, mode: 'insensitive' } },
+        { email: { contains: filters.q, mode: 'insensitive' } },
+      ],
+    })
+  }
+  if (filters.role) and.push({ role: filters.role })
+  if (filters.status) and.push({ status: filters.status })
+  else and.push({ status: { not: 'DELETED' } })
+  if (filters.verification) and.push({ documentStatus: filters.verification })
+  if (filters.organisationType) and.push({ memberships: { some: { status: { in: ['PENDING', 'ACTIVE'] }, organisation: { type: filters.organisationType } } } })
+  if (filters.country) and.push({ nationalities: { has: filters.country } })
+  if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
+  if (filters.to) and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
+  return { AND: and }
+}
+
+const fullName = (u: { firstName: string | null; lastName: string | null }): string => [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unnamed'
+
+export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffUserRow>> {
+  const where = userWhere(filters)
+  const [rows, total] = await Promise.all([
+    db.user.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
+      take: STAFF_PAGE_SIZE + 1,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+        status: true,
+        documentStatus: true,
+        createdAt: true,
+        memberships: { where: { status: { in: ['PENDING', 'ACTIVE'] } }, take: 1, select: { organisation: { select: { name: true, type: true } } } },
+      },
+    }),
+    db.user.count({ where }),
+  ])
+  return {
+    rows: rows.slice(0, STAFF_PAGE_SIZE).map((u) => ({
+      id: u.id,
+      name: fullName(u),
+      email: u.email,
+      role: u.role,
+      status: u.status,
+      documentStatus: u.documentStatus,
+      organisationName: u.memberships[0]?.organisation.name ?? null,
+      organisationType: u.memberships[0]?.organisation.type ?? null,
+      createdAt: u.createdAt,
+    })),
+    page: filters.page,
+    hasNext: rows.length > STAFF_PAGE_SIZE,
+    total,
+  }
+}
+
+/** One user for the staff page. Message counts only, never message text (ADM-4.6). */
+export async function getStaffUser(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    include: {
+      playerProfile: { select: { id: true, listedAt: true, _count: { select: { applications: true } } } },
+      memberships: { orderBy: { createdAt: 'desc' }, include: { organisation: { select: { id: true, name: true, type: true, status: true } } } },
+      verifications: { orderBy: { submittedAt: 'desc' }, take: 20, select: { id: true, subject: true, status: true, submittedAt: true, decidedAt: true, reason: true } },
+      _count: { select: { messagesSent: true, parties: true } },
+      account: { select: { id: true } },
+    },
+  })
+  if (!user) return null
+  return { ...user, name: fullName(user) }
+}
+
+export type StaffUser = NonNullable<Awaited<ReturnType<typeof getStaffUser>>>
