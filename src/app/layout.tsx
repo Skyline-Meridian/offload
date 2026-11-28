@@ -35,6 +35,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.APP_URL),
   title: { default: `${SITE_NAME} | Women's rugby recruitment`, template: `%s | ${SITE_NAME}` },
   description: "Offload connects women's rugby players with clubs, unions, colleges, universities and brands.",
+  openGraph: { type: 'website', siteName: SITE_NAME, locale: 'en_GB', images: ['/images/home/hero-background.jpeg'] },
+  twitter: { card: 'summary_large_image' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -44,11 +46,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }):
       className={`${barlowSemiCondensed.variable} ${barlowCondensed.variable} ${urbanist.variable} ${barlow.variable}`}
     >
       <body className="flex min-h-screen flex-col">
+        <a href="#content" className="text-button bg-white text-heading sr-only focus:not-sr-only focus:fixed focus:top-0 focus:z-toast focus:px-sm focus:py-xs">
+          Skip to the main content
+        </a>
         <RealtimeProvider>
           <Suspense fallback={<div className="h-3xl" />}>
             <SiteHeader />
           </Suspense>
-          <div className="flex-1">{children}</div>
+          <div id="content" className="flex-1">
+            {children}
+          </div>
           <Suspense fallback={null}>
             <SiteFooter />
           </Suspense>

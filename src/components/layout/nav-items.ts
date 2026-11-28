@@ -33,5 +33,6 @@ export const footerQuickLinks: readonly NavItem[] = [
   { label: 'Terms and Conditions', href: routes.terms },
   { label: 'Privacy Policy', href: routes.privacy },
   { label: 'Refund Policy', href: routes.refundPolicy },
+  { label: 'Cookie Policy', href: routes.cookies },
   { label: 'Contact', href: routes.contact },
 ]

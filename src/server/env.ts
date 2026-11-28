@@ -35,6 +35,8 @@ const schema = z.object({
   GCS_USER_CONTENT_BUCKET: optional,
 
   SMTP2GO_API_KEY: optional,
+  /** While the real templates do not exist: every email uses this one template, whose only variable is `body`. Leave empty in production. */
+  EMAIL_TEST_TEMPLATE_ID: optional,
   SMTP2GO_WEBHOOK_SECRET: optional,
   EMAIL_FROM_ADDRESS: optional,
   EMAIL_FROM_NAME: z.string().default('Offload'),

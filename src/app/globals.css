@@ -395,3 +395,22 @@
     padding-inline-start: var(--spacing-md);
   }
 }
+
+/* Text on a dark photo or a dark block: the text styles keep their size and font and turn white. */
+@utility on-dark {
+  & :is(.text-h1, .text-h2, .text-h3, .text-h4, .text-h5, .text-subtitle, .text-body, .text-label) {
+    color: var(--color-white);
+  }
+
+  & :is(.text-hint) {
+    color: var(--color-border);
+  }
+}
+
+/* Fills the nearest positioned parent. Used for photos behind text. */
+@utility fill-parent {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

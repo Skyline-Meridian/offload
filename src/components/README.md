@@ -132,3 +132,14 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `AcceptInviteForm` (auth/) | A staff member sets a password from the invitation link |
 
 `DetailsSection` (organisations/editor) takes an optional `staff` prop, so staff edit an organisation with the same fields; files stay as they are.
+
+### content/ (module)
+
+| Component | For |
+|---|---|
+| `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
+| `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
+| `ContentTabs` | Keyboard-friendly tabs (benefits, league tables) |
+| `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |
+
+The `on-dark` utility turns the text styles white inside a dark block; `fill-parent` fills a positioned parent.
