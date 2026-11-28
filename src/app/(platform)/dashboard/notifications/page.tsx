@@ -19,7 +19,11 @@ export default async function NotificationsPage(): Promise<React.JSX.Element> {
     <main>
       <PageHeader title="Notifications" />
       <Container size="narrow" className="py-xl">
-        {page.items.length === 0 ? <EmptyState title="No notifications yet" /> : <NotificationList initial={page.items} initialCursor={page.nextCursor} />}
+        {page.items.length === 0 ? (
+          <EmptyState title="No notifications yet" />
+        ) : (
+          <NotificationList initial={page.items} initialCursor={page.nextCursor} />
+        )}
       </Container>
     </main>
   )

@@ -27,7 +27,14 @@ export function applyOutboundMode(mail: OutgoingEmail): OutgoingEmail & { subjec
 /** The test template has one variable, `body`. It gets the email type, the real recipient and every value, one per line. */
 export function testTemplateData(mail: OutgoingEmail): Record<string, string> {
   const lines = Object.entries(mail.variables).map(([name, value]) => `${name}: ${value}`)
-  return { body: [`Email type: ${mail.type}`, `Intended for: ${mail.variables.originalRecipient ?? mail.to}`, '', ...lines].join('\n') }
+  return {
+    body: [
+      `Email type: ${mail.type}`,
+      `Intended for: ${mail.variables.originalRecipient ?? mail.to}`,
+      '',
+      ...lines,
+    ].join('\n'),
+  }
 }
 
 async function sendWithSmtp2go(mail: OutgoingEmail & { subjectPrefix?: string }): Promise<void> {
@@ -47,9 +54,13 @@ async function sendWithSmtp2go(mail: OutgoingEmail & { subjectPrefix?: string })
       custom_headers: mail.replyTo ? [{ header: 'Reply-To', value: mail.replyTo }] : undefined,
     }),
   })
-  const result = (await response.json().catch(() => null)) as { data?: { succeeded?: number; failed?: number; error?: string; error_code?: string } } | null
+  const result = (await response.json().catch(() => null)) as {
+    data?: { succeeded?: number; failed?: number; error?: string; error_code?: string }
+  } | null
   if (!response.ok || (result?.data?.failed ?? 0) > 0 || result?.data?.succeeded === 0) {
-    throw new Error(`SMTP2GO refused the email (status ${response.status}${result?.data?.error_code ? `, ${result.data.error_code}` : ''})`)
+    throw new Error(
+      `SMTP2GO refused the email (status ${response.status}${result?.data?.error_code ? `, ${result.data.error_code}` : ''})`,
+    )
   }
 }
 

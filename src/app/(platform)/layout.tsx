@@ -10,7 +10,8 @@ import { getViewer } from '@/server/dal/viewer'
 /** Shown on every dashboard page to the managers of an organisation whose payment failed and whose grace period is over. */
 async function PaymentBanner(): Promise<React.JSX.Element | null> {
   const viewer = await getViewer()
-  if (!viewer || viewer.role !== 'MANAGER' || viewer.membership?.status !== 'ACTIVE' || !viewer.organisation) return null
+  if (!viewer || viewer.role !== 'MANAGER' || viewer.membership?.status !== 'ACTIVE' || !viewer.organisation)
+    return null
   if (!(await getPaymentBanner(viewer.organisation.id))) return null
   return (
     <Alert variant="error" className="text-center">

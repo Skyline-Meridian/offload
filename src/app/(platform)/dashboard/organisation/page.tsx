@@ -29,7 +29,9 @@ export default async function OrganisationPage(): Promise<React.JSX.Element> {
     return (
       <main>
         <PageHeader title="My organisation" eyebrow="Manager">
-          {membership?.status === 'REJECTED' ? 'Your last request was not approved. You can add or claim another organisation.' : 'Add your organisation or claim one that is already on Offload.'}
+          {membership?.status === 'REJECTED'
+            ? 'Your last request was not approved. You can add or claim another organisation.'
+            : 'Add your organisation or claim one that is already on Offload.'}
         </PageHeader>
         <Container size="narrow" className="py-xl">
           <AddOrClaim countries={countries} industries={industries} />

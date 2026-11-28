@@ -6,7 +6,11 @@ export const messageSchema = z.object({
   /** "U:<userId>" or "O:<organisationId>" */
   target: z.string().regex(/^[UO]:[0-9a-f-]{36}$/i, 'Choose who to message'),
   asOrganisation: z.preprocess((v) => v === 'on' || v === 'true' || v === true, z.boolean()),
-  body: z.string().trim().min(1, 'Write a message').max(MESSAGE_MAX_LENGTH, `Use at most ${MESSAGE_MAX_LENGTH} characters`),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Write a message')
+    .max(MESSAGE_MAX_LENGTH, `Use at most ${MESSAGE_MAX_LENGTH} characters`),
 })
 
 /** The party key of a user or an organisation. */

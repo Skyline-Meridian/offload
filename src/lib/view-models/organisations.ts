@@ -25,7 +25,14 @@ export type OrganisationPageData = {
   officialPhone: string | null
   website: string | null
   foundedYear: number | null
-  address: { line1: string | null; line2: string | null; city: string | null; region: string | null; postcode: string | null; country: string | null }
+  address: {
+    line1: string | null
+    line2: string | null
+    city: string | null
+    region: string | null
+    postcode: string | null
+    country: string | null
+  }
   mapAddress: string | null
   placeId: string | null
   social: { label: string; url: string }[]
@@ -36,7 +43,14 @@ export type OrganisationPageData = {
   institutionKind: 'COLLEGE' | 'UNIVERSITY' | null
   industry: string | null
   leagues: string[]
-  coaches: { id: string; name: string; jobRole: string; photoFileId: string | null; startDate: Date; endDate: Date | null }[]
+  coaches: {
+    id: string
+    name: string
+    jobRole: string
+    photoFileId: string | null
+    startDate: Date
+    endDate: Date | null
+  }[]
   seasons: { id: string; label: string; startDate: Date; endDate: Date }[]
   trainingSessions: { id: string; day: string; startTime: string; endTime: string }[]
   pathways: { id: string; text: string; href: string | null }[]

@@ -46,7 +46,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }):
       className={`${barlowSemiCondensed.variable} ${barlowCondensed.variable} ${urbanist.variable} ${barlow.variable}`}
     >
       <body className="flex min-h-screen flex-col">
-        <a href="#content" className="text-button bg-white text-heading sr-only focus:not-sr-only focus:fixed focus:top-0 focus:z-toast focus:px-sm focus:py-xs">
+        <a
+          href="#content"
+          className="text-button bg-white text-heading sr-only focus:not-sr-only focus:fixed focus:top-0 focus:z-toast focus:px-sm focus:py-xs"
+        >
           Skip to the main content
         </a>
         <RealtimeProvider>

@@ -14,19 +14,29 @@ export async function staffSummary(): Promise<Record<string, number>> {
   if (counts.total === 0) return { sent: 0, waiting: 0 }
 
   const lines: string[] = []
-  for (const [tab, count] of Object.entries(counts.users)) if (count > 0) lines.push(`${userTabs[tab as keyof typeof userTabs].label}: ${count}`)
-  for (const [tab, count] of Object.entries(counts.organisations)) if (count > 0) lines.push(`${organisationTabs[tab as keyof typeof organisationTabs].label}: ${count}`)
+  for (const [tab, count] of Object.entries(counts.users))
+    if (count > 0) lines.push(`${userTabs[tab as keyof typeof userTabs].label}: ${count}`)
+  for (const [tab, count] of Object.entries(counts.organisations))
+    if (count > 0) lines.push(`${organisationTabs[tab as keyof typeof organisationTabs].label}: ${count}`)
   if (counts.changes > 0) lines.push(`Organisation changes: ${counts.changes}`)
-  if (counts.oldestAt) lines.push(`Oldest waiting: ${Math.max(0, Math.floor((Date.now() - counts.oldestAt.getTime()) / DAY_MS))} days`)
+  if (counts.oldestAt)
+    lines.push(`Oldest waiting: ${Math.max(0, Math.floor((Date.now() - counts.oldestAt.getTime()) / DAY_MS))} days`)
 
-  const staff = await db.user.findMany({ where: { role: { in: ['ADMINISTRATOR', 'OFFLOAD_ADMIN'] }, status: 'ACTIVE' }, select: { id: true, email: true, firstName: true } })
+  const staff = await db.user.findMany({
+    where: { role: { in: ['ADMINISTRATOR', 'OFFLOAD_ADMIN'] }, status: 'ACTIVE' },
+    select: { id: true, email: true, firstName: true },
+  })
   for (const member of staff) {
     await db.$transaction((tx) =>
       sendEmail(tx, {
         type: 'staff.summary',
         to: member.email,
         userId: member.id,
-        variables: { firstName: member.firstName ?? 'there', summary: lines.join('\n'), link: `${env.APP_URL}${routes.staff.verifyUsers}` },
+        variables: {
+          firstName: member.firstName ?? 'there',
+          summary: lines.join('\n'),
+          link: `${env.APP_URL}${routes.staff.verifyUsers}`,
+        },
       }),
     )
   }

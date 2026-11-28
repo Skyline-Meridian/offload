@@ -7,14 +7,20 @@ import { checkInvite } from '@/server/services/accounts/staff'
 
 export const metadata: Metadata = { title: 'Accept invitation' }
 
-export default async function AcceptInvitePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+export default async function AcceptInvitePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   const params = await searchParams
   const token = typeof params.token === 'string' ? params.token : ''
   const invite = token ? await checkInvite(token) : { ok: false as const }
   if (!invite.ok) {
     return (
       <AuthPage title="Invitation">
-        <Alert variant="error">This invitation is invalid or has expired. Ask an Administrator to send a new one.</Alert>
+        <Alert variant="error">
+          This invitation is invalid or has expired. Ask an Administrator to send a new one.
+        </Alert>
       </AuthPage>
     )
   }

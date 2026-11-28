@@ -6,7 +6,15 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { nextCookies } from 'better-auth/next-js'
 import { captcha } from 'better-auth/plugins'
 
-import { DAY, HOUR, LOCKOUT_FAILURES, LOCKOUT_MINUTES, MINUTE, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/lib/constants'
+import {
+  DAY,
+  HOUR,
+  LOCKOUT_FAILURES,
+  LOCKOUT_MINUTES,
+  MINUTE,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '@/lib/constants'
 import { messages } from '@/lib/messages'
 import { hashPassword, isWrappedHash, verifyPassword } from '@/server/auth/passwords'
 import { currentRegistration } from '@/server/auth/registration-context'

@@ -3,7 +3,8 @@ import 'server-only'
 import type { OrganisationType } from '@/generated/prisma/client'
 import type { Viewer } from '@/server/dal/viewer'
 
-export type BuyBlock = 'login' | 'not-manager' | 'not-verified' | 'not-published' | 'wrong-type' | 'already-subscribed' | 'retired'
+export type BuyBlock =
+  'login' | 'not-manager' | 'not-verified' | 'not-published' | 'wrong-type' | 'already-subscribed' | 'retired'
 
 export const buyBlockMessages: Record<BuyBlock, string> = {
   login: 'Sign in to subscribe.',

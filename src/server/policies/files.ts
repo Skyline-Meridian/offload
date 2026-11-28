@@ -16,7 +16,10 @@ export async function canReadFile(viewer: Viewer | null, file: FileFacts): Promi
     case 'ORGANISATION_DOCUMENT': {
       if (viewer.permissions.has('verification.review')) return true
       if (!viewer.organisation || viewer.membership?.status !== 'ACTIVE') return false
-      const org = await db.organisation.findUnique({ where: { id: viewer.organisation.id }, select: { documentFileId: true } })
+      const org = await db.organisation.findUnique({
+        where: { id: viewer.organisation.id },
+        select: { documentFileId: true },
+      })
       return org?.documentFileId === file.id
     }
     case 'CV':

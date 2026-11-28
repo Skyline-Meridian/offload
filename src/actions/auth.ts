@@ -11,19 +11,18 @@ import { formToObject, type FormState } from '@/lib/form-state'
 import { registrationOrganisationSchema } from '@/lib/validation/organisation'
 import { messages } from '@/lib/messages'
 import { routes, safeNextPath } from '@/lib/routes'
-import {
-  forgotPasswordSchema,
-  loginSchema,
-  registerSchema,
-  resetPasswordSchema,
-} from '@/lib/validation/auth'
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation/auth'
 import { auth } from '@/server/auth'
 import { getViewer } from '@/server/dal/viewer'
 import { errorInfo, log } from '@/server/log'
 import { hit } from '@/server/rate-limit'
 import { clientIp, withCaptcha } from '@/server/request'
 import { registerUser, type RegistrationExtension } from '@/server/services/auth/register'
-import { claimOrganisation, registerOrganisation, type NewOrganisationInput } from '@/server/services/organisations/register'
+import {
+  claimOrganisation,
+  registerOrganisation,
+  type NewOrganisationInput,
+} from '@/server/services/organisations/register'
 
 function fieldErrors(error: { flatten: () => { fieldErrors: Record<string, string[] | undefined> } }): FormState {
   return { status: 'error', fieldErrors: error.flatten().fieldErrors }
@@ -76,7 +75,8 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
     const type = parsed.data.registerAs
     if (raw.orgMode === 'claim') {
       const organisationId = z.uuid().safeParse(raw.organisationId)
-      if (!organisationId.success) return { status: 'error', fieldErrors: { organisationId: ['Choose an organisation'] } }
+      if (!organisationId.success)
+        return { status: 'error', fieldErrors: { organisationId: ['Choose an organisation'] } }
       extend = (tx, userId) => claimOrganisation(tx, userId, organisationId.data)
     } else {
       const form = formToObject(formData)
@@ -151,7 +151,8 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   try {
     await auth.api.resetPassword({ body: { newPassword: parsed.data.password, token: parsed.data.token } })
   } catch (error) {
-    if (error instanceof APIError) return { status: 'error', message: 'This link is invalid or has expired. Request a new one.' }
+    if (error instanceof APIError)
+      return { status: 'error', message: 'This link is invalid or has expired. Request a new one.' }
     log.error('password reset failed', errorInfo(error))
     return { status: 'error', message: messages.genericError }
   }

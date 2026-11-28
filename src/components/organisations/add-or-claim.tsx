@@ -28,7 +28,13 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
   const claim = useSection(claimExistingOrganisation)
   return (
     <div className="flex flex-col gap-lg">
-      <Select name="type" label="Organisation type" options={typeOptions} placeholder="Choose…" onValueChange={(v) => setType(v as OrgTypeKey | '')} />
+      <Select
+        name="type"
+        label="Organisation type"
+        options={typeOptions}
+        placeholder="Choose…"
+        onValueChange={(v) => setType(v as OrgTypeKey | '')}
+      />
       {type ? (
         <>
           <Card as="section">
@@ -36,7 +42,14 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
             <form action={add.formAction} className="flex flex-col gap-md" noValidate>
               <FormMessage state={add.state} />
               <input type="hidden" name="type" value={type} />
-              <NewOrganisationFields key={type} type={type} countries={countries} industries={industries} allowClaim={false} errors={add.errors} />
+              <NewOrganisationFields
+                key={type}
+                type={type}
+                countries={countries}
+                industries={industries}
+                allowClaim={false}
+                errors={add.errors}
+              />
               <SubmitButton className="self-start">Register organisation</SubmitButton>
             </form>
           </Card>
@@ -44,7 +57,14 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
             <h2 className="text-h4">Claim an existing organisation</h2>
             <form action={claim.formAction} className="flex flex-col gap-md" noValidate>
               <FormMessage state={claim.state} />
-              <OrganisationPicker key={type} name="organisationId" label="Organisation" type={type} errors={claim.errors('organisationId')} hint="You will manage it only after Offload approves your request." />
+              <OrganisationPicker
+                key={type}
+                name="organisationId"
+                label="Organisation"
+                type={type}
+                errors={claim.errors('organisationId')}
+                hint="You will manage it only after Offload approves your request."
+              />
               <SubmitButton className="self-start">Send claim</SubmitButton>
             </form>
           </Card>

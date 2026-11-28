@@ -19,7 +19,14 @@ export function UserAvatar({ fileId, name, size = 'md', className }: Props): Rea
   return (
     <span className={cn('relative inline-block shrink-0 overflow-hidden rounded-full', sizes[size], className)}>
       {fileId ? (
-        <Image src={routes.media(fileId, 'avatar')} alt={name} width={pixels[size]} height={pixels[size]} unoptimized className="size-full object-cover" />
+        <Image
+          src={routes.media(fileId, 'avatar')}
+          alt={name}
+          width={pixels[size]}
+          height={pixels[size]}
+          unoptimized
+          className="size-full object-cover"
+        />
       ) : (
         <PlaceholderImage />
       )}

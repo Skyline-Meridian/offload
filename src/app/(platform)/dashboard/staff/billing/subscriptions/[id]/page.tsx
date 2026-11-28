@@ -27,7 +27,13 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Subscription' }
 
-const statusLabels = { TRIALING: 'Trial', ACTIVE: 'Active', PAST_DUE: 'Payment failed', PAUSED: 'Paused', ENDED: 'Ended' } as const
+const statusLabels = {
+  TRIALING: 'Trial',
+  ACTIVE: 'Active',
+  PAST_DUE: 'Payment failed',
+  PAUSED: 'Paused',
+  ENDED: 'Ended',
+} as const
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -38,7 +44,11 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-export default async function StaffSubscriptionPage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
+export default async function StaffSubscriptionPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<React.JSX.Element> {
   const viewer = await requirePermission('billing.view')
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
@@ -61,7 +71,9 @@ export default async function StaffSubscriptionPage({ params }: { params: Promis
           <Card as="section">
             <div className="flex flex-wrap items-center gap-sm">
               <h2 className="text-h4">Subscription</h2>
-              <Badge variant={sub.status === 'ACTIVE' || sub.status === 'TRIALING' ? 'success' : 'warning'}>{statusLabels[sub.status]}</Badge>
+              <Badge variant={sub.status === 'ACTIVE' || sub.status === 'TRIALING' ? 'success' : 'warning'}>
+                {statusLabels[sub.status]}
+              </Badge>
               {sub.isCancelledAtPeriodEnd ? <Badge variant="warning">ends at period end</Badge> : null}
             </div>
             <dl className="grid gap-sm md:grid-cols-2">
@@ -70,11 +82,21 @@ export default async function StaffSubscriptionPage({ params }: { params: Promis
                   {sub.organisation.name}
                 </Link>
               </Detail>
-              <Detail label="Price">{sub.pricePence === null ? 'Free' : `${formatMoney(sub.pricePence)} per ${sub.plan.interval === 'YEAR' ? 'year' : 'month'}`}</Detail>
+              <Detail label="Price">
+                {sub.pricePence === null
+                  ? 'Free'
+                  : `${formatMoney(sub.pricePence)} per ${sub.plan.interval === 'YEAR' ? 'year' : 'month'}`}
+              </Detail>
               <Detail label="Started">{formatDate(sub.startedAt)}</Detail>
-              <Detail label={isTrial ? 'Trial ends' : 'Next payment or end'}>{sub.currentPeriodEnd ? formatDate(sub.currentPeriodEnd) : ''}</Detail>
-              <Detail label="Discount">{sub.discountCode ? `${sub.discountCode.code} (${sub.discountCode.percentOff}% off)` : ''}</Detail>
-              <Detail label="Ended">{sub.status === 'ENDED' ? `${sub.endedReason?.toLowerCase().replace('_', ' ') ?? ''}` : ''}</Detail>
+              <Detail label={isTrial ? 'Trial ends' : 'Next payment or end'}>
+                {sub.currentPeriodEnd ? formatDate(sub.currentPeriodEnd) : ''}
+              </Detail>
+              <Detail label="Discount">
+                {sub.discountCode ? `${sub.discountCode.code} (${sub.discountCode.percentOff}% off)` : ''}
+              </Detail>
+              <Detail label="Ended">
+                {sub.status === 'ENDED' ? `${sub.endedReason?.toLowerCase().replace('_', ' ') ?? ''}` : ''}
+              </Detail>
             </dl>
           </Card>
 
@@ -106,7 +128,14 @@ export default async function StaffSubscriptionPage({ params }: { params: Promis
                 <ActionForm action={extendTrialAction} submitLabel="Extend the trial" size="sm" hidden={hidden}>
                   <FormTextField name="endsAt" label="New end date" type="date" isRequired />
                 </ActionForm>
-                <ActionForm action={cancelTrialAction} submitLabel="Cancel the trial" variant="ghost" size="sm" hidden={hidden} confirm="Cancel this trial now?" />
+                <ActionForm
+                  action={cancelTrialAction}
+                  submitLabel="Cancel the trial"
+                  variant="ghost"
+                  size="sm"
+                  hidden={hidden}
+                  confirm="Cancel this trial now?"
+                />
               </Card>
             ) : null}
 
@@ -114,37 +143,89 @@ export default async function StaffSubscriptionPage({ params }: { params: Promis
               <Card as="section">
                 <h2 className="text-h4">Subscription actions</h2>
                 <ActionForm action={extendPeriodAction} submitLabel="Extend the period" size="sm" hidden={hidden}>
-                  <FormTextField name="endsAt" label="New end date of this period (the added time is free)" type="date" isRequired />
+                  <FormTextField
+                    name="endsAt"
+                    label="New end date of this period (the added time is free)"
+                    type="date"
+                    isRequired
+                  />
                 </ActionForm>
                 <ActionForm action={changePlanAction} submitLabel="Change plan" size="sm" hidden={hidden}>
-                  <FormSelect name="planId" label="Plan" defaultValue={sub.plan.id} options={sub.planOptions.map((p) => ({ value: p.id, label: p.name }))} />
+                  <FormSelect
+                    name="planId"
+                    label="Plan"
+                    defaultValue={sub.plan.id}
+                    options={sub.planOptions.map((p) => ({ value: p.id, label: p.name }))}
+                  />
                 </ActionForm>
                 {sub.discountOptions.length > 0 ? (
                   <ActionForm action={applyDiscountAction} submitLabel="Apply a discount" size="sm" hidden={hidden}>
-                    <FormSelect name="discountCodeId" label="Code" options={sub.discountOptions.map((d) => ({ value: d.id, label: `${d.code} (${d.percentOff}% off)` }))} />
+                    <FormSelect
+                      name="discountCodeId"
+                      label="Code"
+                      options={sub.discountOptions.map((d) => ({
+                        value: d.id,
+                        label: `${d.code} (${d.percentOff}% off)`,
+                      }))}
+                    />
                   </ActionForm>
                 ) : null}
                 {!sub.isCancelledAtPeriodEnd ? (
-                  <ActionForm action={cancelAtPeriodEndAction} submitLabel="Cancel at the end of the period" variant="ghost" size="sm" hidden={hidden} confirm="Cancel at the end of the period?" />
+                  <ActionForm
+                    action={cancelAtPeriodEndAction}
+                    submitLabel="Cancel at the end of the period"
+                    variant="ghost"
+                    size="sm"
+                    hidden={hidden}
+                    confirm="Cancel at the end of the period?"
+                  />
                 ) : null}
-                <ActionForm action={cancelNowAction} submitLabel="End now" variant="danger" size="sm" hidden={hidden} confirm="End this subscription now? There is no automatic refund." />
+                <ActionForm
+                  action={cancelNowAction}
+                  submitLabel="End now"
+                  variant="danger"
+                  size="sm"
+                  hidden={hidden}
+                  confirm="End this subscription now? There is no automatic refund."
+                />
               </Card>
             ) : null}
 
-            {sub.payments.some((p) => p.status === 'PAID' && p.stripeInvoiceId && p.amountPence > p.amountRefundedPence) ? (
+            {sub.payments.some(
+              (p) => p.status === 'PAID' && p.stripeInvoiceId && p.amountPence > p.amountRefundedPence,
+            ) ? (
               <Card as="section">
                 <h2 className="text-h4">Refund</h2>
-                <p className="text-hint">Choose the amount case by case. It goes back to the original payment method.</p>
+                <p className="text-hint">
+                  Choose the amount case by case. It goes back to the original payment method.
+                </p>
                 {sub.payments
                   .filter((p) => p.status === 'PAID' && p.stripeInvoiceId && p.amountPence > p.amountRefundedPence)
                   .map((p) => (
-                    <ActionForm key={p.id} action={refundAction} submitLabel="Refund" variant="ghost" size="sm" hidden={{ ...hidden, paymentId: p.id }} confirm="Send this refund?">
+                    <ActionForm
+                      key={p.id}
+                      action={refundAction}
+                      submitLabel="Refund"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ ...hidden, paymentId: p.id }}
+                      confirm="Send this refund?"
+                    >
                       <p className="text-label">
                         Payment of {formatMoney(p.amountPence)} on {formatDate(p.paidAt ?? p.createdAt)}
                       </p>
-                      <FormTextField name="amount" label="Amount in pounds" defaultValue={((p.amountPence - p.amountRefundedPence) / 100).toFixed(2)} isRequired />
+                      <FormTextField
+                        name="amount"
+                        label="Amount in pounds"
+                        defaultValue={((p.amountPence - p.amountRefundedPence) / 100).toFixed(2)}
+                        isRequired
+                      />
                       <FormTextField name="reason" label="Reason" isRequired />
-                      {live ? <Checkbox name="cancelAfter">If this refunds the whole payment, also end the subscription now</Checkbox> : null}
+                      {live ? (
+                        <Checkbox name="cancelAfter">
+                          If this refunds the whole payment, also end the subscription now
+                        </Checkbox>
+                      ) : null}
                     </ActionForm>
                   ))}
               </Card>

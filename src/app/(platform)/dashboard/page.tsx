@@ -32,8 +32,16 @@ async function StaffStart(): Promise<React.JSX.Element> {
           title="Billing"
           stats={[
             { label: 'Monthly recurring revenue', value: formatMoney(billing.mrrPence), href: routes.staff.billing },
-            { label: 'Failed payments in the last 30 days', value: billing.failedLast30, href: `${routes.staff.billing}?status=PAST_DUE` },
-            { label: 'Renewals in the next 30 days', value: billing.renewalsNext30, href: `${routes.staff.billing}?status=ACTIVE` },
+            {
+              label: 'Failed payments in the last 30 days',
+              value: billing.failedLast30,
+              href: `${routes.staff.billing}?status=PAST_DUE`,
+            },
+            {
+              label: 'Renewals in the next 30 days',
+              value: billing.renewalsNext30,
+              href: `${routes.staff.billing}?status=ACTIVE`,
+            },
             ...billing.perPlan.map((p) => ({ label: p.plan, value: p.count, href: routes.staff.billing })),
           ]}
         />
@@ -60,11 +68,17 @@ async function MemberStart({ viewer }: { viewer: Viewer }): Promise<React.JSX.El
   })
   return (
     <main>
-      <PageHeader title={`Welcome, ${viewer.user.firstName ?? 'there'}`} eyebrow={viewer.role === 'PLAYER' ? 'Player' : 'Manager'} />
+      <PageHeader
+        title={`Welcome, ${viewer.user.firstName ?? 'there'}`}
+        eyebrow={viewer.role === 'PLAYER' ? 'Player' : 'Manager'}
+      />
       <Container size="narrow" className="flex flex-col gap-lg py-xl">
         {!viewer.user.isEmailVerified ? (
           <Alert variant="warning">
-            <p className="text-body">Please verify your email. Until you do, you cannot send documents for review, appear in directories, send messages or apply to offers.</p>
+            <p className="text-body">
+              Please verify your email. Until you do, you cannot send documents for review, appear in directories, send
+              messages or apply to offers.
+            </p>
             <ResendVerification />
           </Alert>
         ) : null}

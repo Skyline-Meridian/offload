@@ -27,14 +27,20 @@ export default async function SubscriptionPage(): Promise<React.JSX.Element> {
       <main>
         <PageHeader title="Subscription" eyebrow="Manager" />
         <Container size="narrow" className="py-xl">
-          <Alert variant="warning">You can manage the subscription once your account and organisation are approved.</Alert>
+          <Alert variant="warning">
+            You can manage the subscription once your account and organisation are approved.
+          </Alert>
         </Container>
       </main>
     )
   }
 
   const organisationId = viewer.organisation.id
-  const [data, plans, paid] = await Promise.all([getSubscriptionPage(organisationId), listActivePlans(), hasPaidSubscription(organisationId)])
+  const [data, plans, paid] = await Promise.all([
+    getSubscriptionPage(organisationId),
+    listActivePlans(),
+    hasPaidSubscription(organisationId),
+  ])
   const buyable = plans.filter((p) => p.organisationType === viewer.organisation.type)
   const states: Record<string, BuyState> = {}
   for (const plan of buyable) {
@@ -49,14 +55,17 @@ export default async function SubscriptionPage(): Promise<React.JSX.Element> {
         {data.trial ? (
           <Alert variant="info">
             Free trial of {data.trial.planName}
-            {data.trial.endsAt ? ` until ${formatDate(data.trial.endsAt)}` : ''}. Subscribe below and your paid plan starts when the trial ends.
+            {data.trial.endsAt ? ` until ${formatDate(data.trial.endsAt)}` : ''}. Subscribe below and your paid plan
+            starts when the trial ends.
           </Alert>
         ) : null}
         {data.subscription ? (
           <SubscriptionPanel subscription={data.subscription} details={data.details} />
         ) : (
           <>
-            <EmptyState title="Not currently subscribed">Choose a plan to see players and manage offers and applications.</EmptyState>
+            <EmptyState title="Not currently subscribed">
+              Choose a plan to see players and manage offers and applications.
+            </EmptyState>
             {buyable.length > 0 ? <PricingTable plans={buyable} states={states} /> : null}
           </>
         )}
@@ -70,13 +79,19 @@ export default async function SubscriptionPage(): Promise<React.JSX.Element> {
           ) : (
             <ul className="flex flex-col">
               {data.payments.map((p) => (
-                <li key={p.id} className="border-border flex flex-wrap items-center justify-between gap-sm border-b py-xs">
+                <li
+                  key={p.id}
+                  className="border-border flex flex-wrap items-center justify-between gap-sm border-b py-xs"
+                >
                   <span className="text-body">
-                    {p.invoiceNumber ?? 'Invoice'} · {formatDate(p.paidAt ?? p.createdAt)} · {formatMoney(p.amountPence)}
+                    {p.invoiceNumber ?? 'Invoice'} · {formatDate(p.paidAt ?? p.createdAt)} ·{' '}
+                    {formatMoney(p.amountPence)}
                     {p.amountRefundedPence > 0 ? ` (${formatMoney(p.amountRefundedPence)} refunded)` : ''}
                   </span>
                   <span className="flex items-center gap-sm">
-                    <Badge variant={p.status === 'PAID' ? 'success' : p.status === 'FAILED' ? 'error' : 'neutral'}>{p.status.toLowerCase()}</Badge>
+                    <Badge variant={p.status === 'PAID' ? 'success' : p.status === 'FAILED' ? 'error' : 'neutral'}>
+                      {p.status.toLowerCase()}
+                    </Badge>
                     {p.status === 'PAID' ? (
                       <Link href={`/billing/invoices/${p.id}`} className="text-link" prefetch={false}>
                         Download PDF

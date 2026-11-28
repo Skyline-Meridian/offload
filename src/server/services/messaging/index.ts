@@ -17,7 +17,11 @@ import { env } from '@/server/env'
 
 type Party = { kind: 'U' | 'O'; id: string }
 
-function partyRow(party: Party): { kind: 'USER' | 'ORGANISATION'; userId: string | null; organisationId: string | null } {
+function partyRow(party: Party): {
+  kind: 'USER' | 'ORGANISATION'
+  userId: string | null
+  organisationId: string | null
+} {
   return party.kind === 'U'
     ? { kind: 'USER', userId: party.id, organisationId: null }
     : { kind: 'ORGANISATION', userId: null, organisationId: party.id }
@@ -42,7 +46,10 @@ export async function findOrCreateConversation(tx: Tx, a: Party, b: Party): Prom
 /** Who gets told about a message to this party: the user, or every active manager of the organisation. */
 async function recipientsOf(tx: Tx, party: Party): Promise<{ id: string; email: string; firstName: string | null }[]> {
   if (party.kind === 'U') {
-    const user = await tx.user.findFirst({ where: { id: party.id, status: 'ACTIVE' }, select: { id: true, email: true, firstName: true } })
+    const user = await tx.user.findFirst({
+      where: { id: party.id, status: 'ACTIVE' },
+      select: { id: true, email: true, firstName: true },
+    })
     return user ? [user] : []
   }
   const members = await tx.organisationMember.findMany({
@@ -79,7 +86,10 @@ export async function sendMessage(
 
   return db.$transaction(async (tx) => {
     if (target.kind === 'O') {
-      const org = await tx.organisation.findFirst({ where: { id: target.id, status: 'PUBLISHED', deletedAt: null }, select: { id: true } })
+      const org = await tx.organisation.findFirst({
+        where: { id: target.id, status: 'PUBLISHED', deletedAt: null },
+        select: { id: true },
+      })
       if (!org) throw new DomainError('not-found', 'This organisation is not available.')
     }
     const recipients = await recipientsOf(tx, target)
@@ -96,19 +106,30 @@ export async function sendMessage(
     })
     const targetRow = partyRow(target)
     await tx.conversationParty.updateMany({
-      where: { conversationId, kind: targetRow.kind, userId: targetRow.userId, organisationId: targetRow.organisationId },
+      where: {
+        conversationId,
+        kind: targetRow.kind,
+        userId: targetRow.userId,
+        organisationId: targetRow.organisationId,
+      },
       data: { unreadCount: { increment: 1 } },
     })
     // The sender has read everything up to their own message.
     const senderRow = partyRow(senderParty)
     await tx.conversationParty.updateMany({
-      where: { conversationId, kind: senderRow.kind, userId: senderRow.userId, organisationId: senderRow.organisationId },
+      where: {
+        conversationId,
+        kind: senderRow.kind,
+        userId: senderRow.userId,
+        organisationId: senderRow.organisationId,
+      },
       data: { unreadCount: 0, lastReadAt: message.createdAt },
     })
     await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: message.createdAt } })
 
     const senderName = input.asOrganisation
-      ? (await tx.organisation.findUniqueOrThrow({ where: { id: viewer.organisation!.id }, select: { name: true } })).name
+      ? (await tx.organisation.findUniqueOrThrow({ where: { id: viewer.organisation!.id }, select: { name: true } }))
+          .name
       : `${viewer.user.firstName ?? ''} ${viewer.user.lastName ?? ''}`.trim() || 'Someone'
     await notify(tx, {
       userIds: recipients.map((r) => r.id),
@@ -148,7 +169,13 @@ export async function markRead(viewer: Viewer, conversationId: string, party: st
   const row = partyRow(parsed)
   await db.$transaction(async (tx) => {
     const result = await tx.conversationParty.updateMany({
-      where: { conversationId, kind: row.kind, userId: row.userId, organisationId: row.organisationId, unreadCount: { gt: 0 } },
+      where: {
+        conversationId,
+        kind: row.kind,
+        userId: row.userId,
+        organisationId: row.organisationId,
+        unreadCount: { gt: 0 },
+      },
       data: { unreadCount: 0, lastReadAt: new Date() },
     })
     if (result.count > 0) {

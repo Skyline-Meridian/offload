@@ -17,7 +17,6 @@ import { assertNotLastVerifiedManager } from '@/server/services/organisations/me
 import { uniqueSlug } from '@/server/services/organisations/slug'
 import { listPlayer, unlistPlayer } from '@/server/services/players/listing'
 
-
 type Outcome = 'approved' | 'not approved' | 'withdrawn'
 
 /** One email and one in-app notification to a person about a decision. The reason is the staff member's text. */
@@ -28,7 +27,10 @@ async function tell(
 ): Promise<void> {
   if (userIds.length === 0) return
   await notify(tx, { userIds, type: input.notificationType, linkPath: input.linkPath, subjectName: input.subjectName })
-  const users = await tx.user.findMany({ where: { id: { in: userIds }, status: 'ACTIVE' }, select: { id: true, email: true, firstName: true } })
+  const users = await tx.user.findMany({
+    where: { id: { in: userIds }, status: 'ACTIVE' },
+    select: { id: true, email: true, firstName: true },
+  })
   for (const user of users) {
     await sendEmail(tx, {
       type: 'verification.decided',
@@ -48,9 +50,13 @@ async function tell(
 async function loadPending(tx: Tx, requestId: string, subject: 'PLAYER' | 'MANAGER' | 'ORGANISATION' | null) {
   const request = await tx.verificationRequest.findUnique({
     where: { id: requestId },
-    include: { organisation: { select: { id: true, name: true, status: true, type: true } }, user: { select: { id: true, firstName: true, lastName: true, role: true } } },
+    include: {
+      organisation: { select: { id: true, name: true, status: true, type: true } },
+      user: { select: { id: true, firstName: true, lastName: true, role: true } },
+    },
   })
-  if (!request || (subject && request.subject !== subject)) throw new DomainError('not-found', 'This request was not found.')
+  if (!request || (subject && request.subject !== subject))
+    throw new DomainError('not-found', 'This request was not found.')
   if (request.status !== 'PENDING') throw new DomainError('already-decided', 'This request has already been decided.')
   return request
 }
@@ -64,11 +70,28 @@ export async function approvePlayer(staffId: string, requestId: string): Promise
     const request = await loadPending(tx, requestId, 'PLAYER')
     if (!request.userId) throw new DomainError('not-found', 'This request was not found.')
     const now = new Date()
-    await tx.verificationRequest.update({ where: { id: requestId }, data: { status: 'APPROVED', decidedAt: now, decidedById: staffId } })
-    await tx.user.update({ where: { id: request.userId }, data: { documentStatus: 'VERIFIED', documentDecidedAt: now, documentDecidedById: staffId } })
+    await tx.verificationRequest.update({
+      where: { id: requestId },
+      data: { status: 'APPROVED', decidedAt: now, decidedById: staffId },
+    })
+    await tx.user.update({
+      where: { id: request.userId },
+      data: { documentStatus: 'VERIFIED', documentDecidedAt: now, documentDecidedById: staffId },
+    })
     await listPlayer(tx, request.userId)
-    await tell(tx, [request.userId], { notificationType: 'verification.approved', subjectName: 'Your identity', outcome: 'approved', linkPath: routes.profile })
-    await audit(tx, { action: 'verification.approved', subjectType: 'VerificationRequest', subjectId: requestId, relatedUserIds: [request.userId], data: { subject: 'PLAYER' } })
+    await tell(tx, [request.userId], {
+      notificationType: 'verification.approved',
+      subjectName: 'Your identity',
+      outcome: 'approved',
+      linkPath: routes.profile,
+    })
+    await audit(tx, {
+      action: 'verification.approved',
+      subjectType: 'VerificationRequest',
+      subjectId: requestId,
+      relatedUserIds: [request.userId],
+      data: { subject: 'PLAYER' },
+    })
   })
 }
 
@@ -78,14 +101,26 @@ export async function approveManager(staffId: string, requestId: string): Promis
     if (!request.userId) throw new DomainError('not-found', 'This request was not found.')
     const now = new Date()
     if (request.membershipId) {
-      const member = await tx.organisationMember.findUnique({ where: { id: request.membershipId }, select: { status: true } })
+      const member = await tx.organisationMember.findUnique({
+        where: { id: request.membershipId },
+        select: { status: true },
+      })
       if (member && member.status !== 'PENDING' && member.status !== 'ACTIVE') {
         throw new DomainError('bad-membership', 'This manager no longer has a pending link to the organisation.')
       }
-      await tx.organisationMember.update({ where: { id: request.membershipId }, data: { status: 'ACTIVE', decidedAt: now, decidedById: staffId, reason: null } })
+      await tx.organisationMember.update({
+        where: { id: request.membershipId },
+        data: { status: 'ACTIVE', decidedAt: now, decidedById: staffId, reason: null },
+      })
     }
-    await tx.verificationRequest.update({ where: { id: requestId }, data: { status: 'APPROVED', decidedAt: now, decidedById: staffId } })
-    await tx.user.update({ where: { id: request.userId }, data: { documentStatus: 'VERIFIED', documentDecidedAt: now, documentDecidedById: staffId } })
+    await tx.verificationRequest.update({
+      where: { id: requestId },
+      data: { status: 'APPROVED', decidedAt: now, decidedById: staffId },
+    })
+    await tx.user.update({
+      where: { id: request.userId },
+      data: { documentStatus: 'VERIFIED', documentDecidedAt: now, documentDecidedById: staffId },
+    })
     await notifyRealtime(tx, { type: 'membership.changed', userId: request.userId })
     await tell(tx, [request.userId], {
       notificationType: 'verification.approved',
@@ -109,18 +144,32 @@ export async function approveOrganisation(staffId: string, requestId: string): P
     const request = await loadPending(tx, requestId, 'ORGANISATION')
     if (!request.organisation) throw new DomainError('not-found', 'This request was not found.')
     const now = new Date()
-    await tx.verificationRequest.update({ where: { id: requestId }, data: { status: 'APPROVED', decidedAt: now, decidedById: staffId } })
+    await tx.verificationRequest.update({
+      where: { id: requestId },
+      data: { status: 'APPROVED', decidedAt: now, decidedById: staffId },
+    })
     await tx.organisation.update({
       where: { id: request.organisation.id },
       data: { status: 'PUBLISHED', publishedAt: now, statusReason: null, statusChangedById: staffId },
     })
-    const members = await tx.organisationMember.findMany({ where: { organisationId: request.organisation.id, status: { in: ['PENDING', 'ACTIVE'] }, user: { status: 'ACTIVE' } }, select: { userId: true } })
-    await tell(tx, members.map((m) => m.userId), {
-      notificationType: 'organisation.approved',
-      subjectName: request.organisation.name,
-      outcome: 'approved',
-      linkPath: routes.myOrganisation,
+    const members = await tx.organisationMember.findMany({
+      where: {
+        organisationId: request.organisation.id,
+        status: { in: ['PENDING', 'ACTIVE'] },
+        user: { status: 'ACTIVE' },
+      },
+      select: { userId: true },
     })
+    await tell(
+      tx,
+      members.map((m) => m.userId),
+      {
+        notificationType: 'organisation.approved',
+        subjectName: request.organisation.name,
+        outcome: 'approved',
+        linkPath: routes.myOrganisation,
+      },
+    )
     await audit(tx, {
       action: 'verification.approved',
       subjectType: 'VerificationRequest',
@@ -139,27 +188,51 @@ export async function reject(staffId: string, requestId: string, reason: string)
   const organisationId = await db.$transaction(async (tx) => {
     const request = await loadPending(tx, requestId, null)
     const now = new Date()
-    await tx.verificationRequest.update({ where: { id: requestId }, data: { status: 'REJECTED', decidedAt: now, decidedById: staffId, reason: text } })
+    await tx.verificationRequest.update({
+      where: { id: requestId },
+      data: { status: 'REJECTED', decidedAt: now, decidedById: staffId, reason: text },
+    })
 
     if (request.subject === 'ORGANISATION' && request.organisation) {
-      await tx.organisation.update({ where: { id: request.organisation.id }, data: { status: 'REJECTED', statusReason: text, statusChangedById: staffId } })
-      const members = await tx.organisationMember.findMany({ where: { organisationId: request.organisation.id, status: { in: ['PENDING', 'ACTIVE'] }, user: { status: 'ACTIVE' } }, select: { userId: true } })
-      await tell(tx, members.map((m) => m.userId), {
-        notificationType: 'organisation.rejected',
-        subjectName: request.organisation.name,
-        outcome: 'not approved',
-        reason: text,
-        linkPath: routes.myOrganisation,
+      await tx.organisation.update({
+        where: { id: request.organisation.id },
+        data: { status: 'REJECTED', statusReason: text, statusChangedById: staffId },
       })
+      const members = await tx.organisationMember.findMany({
+        where: {
+          organisationId: request.organisation.id,
+          status: { in: ['PENDING', 'ACTIVE'] },
+          user: { status: 'ACTIVE' },
+        },
+        select: { userId: true },
+      })
+      await tell(
+        tx,
+        members.map((m) => m.userId),
+        {
+          notificationType: 'organisation.rejected',
+          subjectName: request.organisation.name,
+          outcome: 'not approved',
+          reason: text,
+          linkPath: routes.myOrganisation,
+        },
+      )
     } else if (request.userId) {
-      await tx.user.update({ where: { id: request.userId }, data: { documentStatus: 'REJECTED', documentDecidedAt: now, documentDecidedById: staffId } })
+      await tx.user.update({
+        where: { id: request.userId },
+        data: { documentStatus: 'REJECTED', documentDecidedAt: now, documentDecidedById: staffId },
+      })
       if (request.subject === 'MANAGER' && request.isClaim && request.membershipId) {
-        await tx.organisationMember.update({ where: { id: request.membershipId }, data: { status: 'REJECTED', decidedAt: now, decidedById: staffId, reason: text } })
+        await tx.organisationMember.update({
+          where: { id: request.membershipId },
+          data: { status: 'REJECTED', decidedAt: now, decidedById: staffId, reason: text },
+        })
         await notifyRealtime(tx, { type: 'membership.changed', userId: request.userId })
       }
       await tell(tx, [request.userId], {
         notificationType: 'verification.rejected',
-        subjectName: request.subject === 'MANAGER' ? (request.organisation?.name ?? 'Your identity') : personName(request.user),
+        subjectName:
+          request.subject === 'MANAGER' ? (request.organisation?.name ?? 'Your identity') : personName(request.user),
         outcome: 'not approved',
         reason: text,
         linkPath: request.subject === 'MANAGER' ? routes.myOrganisation : routes.profile,
@@ -182,31 +255,58 @@ export async function reject(staffId: string, requestId: string, reason: string)
 export async function revokeUser(staffId: string, userId: string, reason: string): Promise<void> {
   const text = reasonSchema.parse(reason)
   await db.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, role: true, documentStatus: true } })
-    if (!user || (user.role !== 'PLAYER' && user.role !== 'MANAGER')) throw new DomainError('not-found', 'This user was not found.')
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, documentStatus: true },
+    })
+    if (!user || (user.role !== 'PLAYER' && user.role !== 'MANAGER'))
+      throw new DomainError('not-found', 'This user was not found.')
     if (user.documentStatus !== 'VERIFIED') throw new DomainError('bad-state', 'This user is not verified.')
 
     let organisationId: string | null = null
     if (user.role === 'MANAGER') {
-      const member = await tx.organisationMember.findFirst({ where: { userId, status: 'ACTIVE' }, select: { id: true, organisationId: true } })
+      const member = await tx.organisationMember.findFirst({
+        where: { userId, status: 'ACTIVE' },
+        select: { id: true, organisationId: true },
+      })
       if (member) {
         await assertNotLastVerifiedManager(tx, member.organisationId, userId)
-        await tx.organisationMember.update({ where: { id: member.id }, data: { status: 'REMOVED', decidedAt: new Date(), decidedById: staffId, reason: text } })
+        await tx.organisationMember.update({
+          where: { id: member.id },
+          data: { status: 'REMOVED', decidedAt: new Date(), decidedById: staffId, reason: text },
+        })
         organisationId = member.organisationId
       }
     } else {
       await unlistPlayer(tx, userId)
     }
-    await tx.user.update({ where: { id: userId }, data: { documentStatus: 'REVOKED', documentDecidedAt: new Date(), documentDecidedById: staffId } })
+    await tx.user.update({
+      where: { id: userId },
+      data: { documentStatus: 'REVOKED', documentDecidedAt: new Date(), documentDecidedById: staffId },
+    })
     const latest = await tx.verificationRequest.findFirst({
       where: { userId, subject: user.role === 'PLAYER' ? 'PLAYER' : 'MANAGER', status: 'APPROVED' },
       orderBy: { decidedAt: 'desc' },
       select: { id: true },
     })
-    if (latest) await tx.verificationRequest.update({ where: { id: latest.id }, data: { status: 'REVOKED', reason: text } })
+    if (latest)
+      await tx.verificationRequest.update({ where: { id: latest.id }, data: { status: 'REVOKED', reason: text } })
     await notifyRealtime(tx, { type: 'membership.changed', userId })
-    await tell(tx, [userId], { notificationType: 'verification.rejected', subjectName: 'Your identity', outcome: 'withdrawn', reason: text, linkPath: routes.verification })
-    await audit(tx, { action: 'verification.revoked', subjectType: 'User', subjectId: userId, relatedUserIds: [userId], relatedOrgId: organisationId, data: { reason: text } })
+    await tell(tx, [userId], {
+      notificationType: 'verification.rejected',
+      subjectName: 'Your identity',
+      outcome: 'withdrawn',
+      reason: text,
+      linkPath: routes.verification,
+    })
+    await audit(tx, {
+      action: 'verification.revoked',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      relatedOrgId: organisationId,
+      data: { reason: text },
+    })
   })
 }
 
@@ -218,15 +318,26 @@ const changeSchema = z.object({
 })
 
 /** Applies or discards a change request of an organisation (03 section 8). A new name gets a new address; the old one redirects. */
-export async function decideChange(staffId: string, changeRequestId: string, approve: boolean, reason?: string): Promise<void> {
+export async function decideChange(
+  staffId: string,
+  changeRequestId: string,
+  approve: boolean,
+  reason?: string,
+): Promise<void> {
   const text = approve ? undefined : reasonSchema.parse(reason ?? '')
   const organisationId = await db.$transaction(async (tx) => {
-    const change = await tx.organisationChangeRequest.findUnique({ where: { id: changeRequestId }, include: { organisation: true } })
+    const change = await tx.organisationChangeRequest.findUnique({
+      where: { id: changeRequestId },
+      include: { organisation: true },
+    })
     if (!change) throw new DomainError('not-found', 'This change was not found.')
     if (change.status !== 'PENDING') throw new DomainError('already-decided', 'This change has already been decided.')
     const now = new Date()
     const org = change.organisation
-    const managers = await tx.organisationMember.findMany({ where: { organisationId: org.id, status: 'ACTIVE', user: { status: 'ACTIVE' } }, select: { userId: true } })
+    const managers = await tx.organisationMember.findMany({
+      where: { organisationId: org.id, status: 'ACTIVE', user: { status: 'ACTIVE' } },
+      select: { userId: true },
+    })
 
     if (approve) {
       const values = changeSchema.parse(change.changes)
@@ -236,7 +347,11 @@ export async function decideChange(staffId: string, changeRequestId: string, app
         const slug = await uniqueSlug(tx, org.type, values.name, org.id)
         if (slug !== org.slug) {
           data.slug = slug
-          await tx.organisationSlugRedirect.upsert({ where: { oldSlug: org.slug }, create: { oldSlug: org.slug, organisationId: org.id }, update: { organisationId: org.id } })
+          await tx.organisationSlugRedirect.upsert({
+            where: { oldSlug: org.slug },
+            create: { oldSlug: org.slug, organisationId: org.id },
+            update: { organisationId: org.id },
+          })
         }
       }
       if (values.country !== undefined) data.country = values.country
@@ -248,13 +363,17 @@ export async function decideChange(staffId: string, changeRequestId: string, app
       where: { id: changeRequestId },
       data: { status: approve ? 'APPROVED' : 'REJECTED', decidedAt: now, decidedById: staffId, reason: text ?? null },
     })
-    await tell(tx, managers.map((m) => m.userId), {
-      notificationType: approve ? 'verification.approved' : 'verification.rejected',
-      subjectName: org.name,
-      outcome: approve ? 'approved' : 'not approved',
-      reason: text,
-      linkPath: routes.myOrganisation,
-    })
+    await tell(
+      tx,
+      managers.map((m) => m.userId),
+      {
+        notificationType: approve ? 'verification.approved' : 'verification.rejected',
+        subjectName: org.name,
+        outcome: approve ? 'approved' : 'not approved',
+        reason: text,
+        linkPath: routes.myOrganisation,
+      },
+    )
     await audit(tx, {
       action: approve ? 'organisation.change-approved' : 'organisation.change-rejected',
       subjectType: 'OrganisationChangeRequest',

@@ -8,7 +8,12 @@ import { DomainError } from '@/lib/errors'
 import { type FormState } from '@/lib/form-state'
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
-import { acceptInviteSchema, changeEmailSchema, changePasswordSchema, deleteAccountSchema } from '@/lib/validation/staff'
+import {
+  acceptInviteSchema,
+  changeEmailSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+} from '@/lib/validation/staff'
 import { auth } from '@/server/auth'
 import { getViewer } from '@/server/dal/viewer'
 import { errorInfo, log } from '@/server/log'
@@ -31,7 +36,10 @@ import { getSetting } from '@/server/settings'
 export async function changeEmail(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = parseForm(changeEmailSchema, formData)
   if (!parsed.ok) return parsed.state
-  return runUser((viewer) => requestEmailChange(viewer.user.id, parsed.data.email, parsed.data.password), 'We have sent a link to the new address. Your email changes when you use it.')
+  return runUser(
+    (viewer) => requestEmailChange(viewer.user.id, parsed.data.email, parsed.data.password),
+    'We have sent a link to the new address. Your email changes when you use it.',
+  )
 }
 
 export async function resendChangeEmail(): Promise<FormState> {
@@ -47,7 +55,11 @@ export async function confirmEmailChangeAction(_prev: FormState, formData: FormD
   const token = z.string().min(20).max(200).safeParse(formData.get('token'))
   if (!token.success) return { status: 'error', message: 'This link is not valid.' }
   const result = await confirmEmailChange(token.data)
-  if (result === 'invalid') return { status: 'error', message: 'This link is invalid or has expired. Start the change again from your account settings.' }
+  if (result === 'invalid')
+    return {
+      status: 'error',
+      message: 'This link is invalid or has expired. Start the change again from your account settings.',
+    }
   return { status: 'ok', message: 'Your email address has been changed.' }
 }
 
@@ -59,7 +71,11 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
     await assertOwnPassword(viewer.user.id, parsed.data.currentPassword)
     try {
       await auth.api.changePassword({
-        body: { currentPassword: parsed.data.currentPassword, newPassword: parsed.data.password, revokeOtherSessions: true },
+        body: {
+          currentPassword: parsed.data.currentPassword,
+          newPassword: parsed.data.password,
+          revokeOtherSessions: true,
+        },
         headers: await headers(),
       })
     } catch (error) {
@@ -78,7 +94,10 @@ export async function signOutEverywhere(): Promise<void> {
 
 export async function setNewsletterAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const optedIn = formData.get('isNewsletterOptedIn') === 'on'
-  return runUser((viewer) => setNewsletter(viewer.user.id, optedIn), optedIn ? 'You are subscribed to the newsletter.' : 'You are unsubscribed from the newsletter.')
+  return runUser(
+    (viewer) => setNewsletter(viewer.user.id, optedIn),
+    optedIn ? 'You are subscribed to the newsletter.' : 'You are unsubscribed from the newsletter.',
+  )
 }
 
 export async function requestExport(): Promise<FormState> {

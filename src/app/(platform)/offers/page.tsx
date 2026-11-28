@@ -36,7 +36,11 @@ export default async function OffersPage({
         {page.offers.length === 0 ? (
           <EmptyState title="No offers found">Try changing your filters.</EmptyState>
         ) : (
-          <OfferDirectory initial={page.offers} initialCursor={page.nextCursor} params={Object.fromEntries(offerFiltersToParams(filters))} />
+          <OfferDirectory
+            initial={page.offers}
+            initialCursor={page.nextCursor}
+            params={Object.fromEntries(offerFiltersToParams(filters))}
+          />
         )}
       </Container>
     </main>

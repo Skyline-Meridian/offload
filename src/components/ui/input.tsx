@@ -27,7 +27,16 @@ type Props = Omit<AriaTextFieldProps, 'className' | 'children'> & {
 }
 
 /** A labelled text field. The label, hint and error are linked to the control for screen readers. */
-export function TextField({ label, hint, errors, placeholder, multiline, rows, className, ...rest }: Props): React.JSX.Element {
+export function TextField({
+  label,
+  hint,
+  errors,
+  placeholder,
+  multiline,
+  rows,
+  className,
+  ...rest
+}: Props): React.JSX.Element {
   const invalid = Boolean(errors && errors.length > 0)
   return (
     <AriaTextField className={cn('flex flex-col gap-2xs', className)} isInvalid={invalid || rest.isInvalid} {...rest}>

@@ -22,7 +22,17 @@ export function VerificationTable({ rows, caption }: { rows: QueueRow[]; caption
   return (
     <form action={formAction} className="flex flex-col gap-sm">
       <FormMessage state={state} />
-      <StaffTable caption={caption} head={['Select', 'Name', isOrganisations ? 'Type' : 'Email', isOrganisations ? 'Possible duplicate' : 'Organisation', 'Submitted', 'Review']}>
+      <StaffTable
+        caption={caption}
+        head={[
+          'Select',
+          'Name',
+          isOrganisations ? 'Type' : 'Email',
+          isOrganisations ? 'Possible duplicate' : 'Organisation',
+          'Submitted',
+          'Review',
+        ]}
+      >
         {rows.map((row) => (
           <Row key={row.id}>
             <Cell>
@@ -31,7 +41,13 @@ export function VerificationTable({ rows, caption }: { rows: QueueRow[]; caption
               </Checkbox>
             </Cell>
             <Cell>{row.name}</Cell>
-            <Cell>{isOrganisations ? (row.organisationType ? ORG_TYPE_LABELS[row.organisationType as OrgTypeKey] : '') : row.email}</Cell>
+            <Cell>
+              {isOrganisations
+                ? row.organisationType
+                  ? ORG_TYPE_LABELS[row.organisationType as OrgTypeKey]
+                  : ''
+                : row.email}
+            </Cell>
             <Cell>
               {isOrganisations ? (
                 row.duplicateName ? (

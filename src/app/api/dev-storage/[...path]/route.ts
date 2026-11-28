@@ -34,8 +34,14 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
   if (!target) return new Response(null, { status: 404 })
   try {
     const data = await readLocalObject(target.bucket, target.key)
-    const type = target.key.endsWith('.webp') ? 'image/webp' : target.key.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'
-    return new Response(new Uint8Array(data), { headers: { 'Content-Type': type, 'Cache-Control': 'private, no-store' } })
+    const type = target.key.endsWith('.webp')
+      ? 'image/webp'
+      : target.key.endsWith('.pdf')
+        ? 'application/pdf'
+        : 'application/octet-stream'
+    return new Response(new Uint8Array(data), {
+      headers: { 'Content-Type': type, 'Cache-Control': 'private, no-store' },
+    })
   } catch {
     return new Response(null, { status: 404 })
   }

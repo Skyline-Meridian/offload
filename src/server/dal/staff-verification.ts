@@ -48,7 +48,13 @@ export async function getPendingCounts(): Promise<PendingCounts> {
   ])
   const dates = [oldestRequest._min.submittedAt, oldestChange._min.createdAt].filter((d): d is Date => d !== null)
   const oldestAt = dates.length ? new Date(Math.min(...dates.map((d) => d.getTime()))) : null
-  const users: Record<UserTab, number> = { players: 0, 'club-managers': 0, 'union-managers': 0, 'college-university-managers': 0, 'brand-managers': 0 }
+  const users: Record<UserTab, number> = {
+    players: 0,
+    'club-managers': 0,
+    'union-managers': 0,
+    'college-university-managers': 0,
+    'brand-managers': 0,
+  }
   const organisations: Record<OrganisationTab, number> = { clubs: 0, unions: 0, 'colleges-universities': 0, brands: 0 }
   for (const g of groups) {
     if (g.subject === 'PLAYER') users.players += g.count
@@ -60,13 +66,21 @@ export async function getPendingCounts(): Promise<PendingCounts> {
       if (tab) organisations[tab] += g.count
     }
   }
-  const total = Object.values(users).reduce((a, b) => a + b, 0) + Object.values(organisations).reduce((a, b) => a + b, 0) + changes
+  const total =
+    Object.values(users).reduce((a, b) => a + b, 0) + Object.values(organisations).reduce((a, b) => a + b, 0) + changes
   return { users, organisations, changes, total, oldestAt }
 }
 
-type QueueQuery = { subject: 'PLAYER' | 'MANAGER' | 'ORGANISATION'; organisationType: OrganisationType | null; q: string; sort: QueueSort; page: number }
+type QueueQuery = {
+  subject: 'PLAYER' | 'MANAGER' | 'ORGANISATION'
+  organisationType: OrganisationType | null
+  q: string
+  sort: QueueSort
+  page: number
+}
 
-const fullName = (u: { firstName: string | null; lastName: string | null } | null): string => [u?.firstName, u?.lastName].filter(Boolean).join(' ') || 'Unnamed'
+const fullName = (u: { firstName: string | null; lastName: string | null } | null): string =>
+  [u?.firstName, u?.lastName].filter(Boolean).join(' ') || 'Unnamed'
 
 /** The pending requests of one list: oldest first by default, searchable by name or email (ADM-6.1). */
 export async function listVerificationQueue(query: QueueQuery): Promise<Paged<QueueRow>> {
@@ -77,16 +91,27 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
     ...(query.organisationType ? { organisation: { type: query.organisationType } } : {}),
     ...(search
       ? {
-        OR: [
-          { user: { OR: [{ firstName: { contains: search, mode: 'insensitive' } }, { lastName: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }] } },
-          { organisation: { name: { contains: search, mode: 'insensitive' } } },
-        ],
-      }
+          OR: [
+            {
+              user: {
+                OR: [
+                  { firstName: { contains: search, mode: 'insensitive' } },
+                  { lastName: { contains: search, mode: 'insensitive' } },
+                  { email: { contains: search, mode: 'insensitive' } },
+                ],
+              },
+            },
+            { organisation: { name: { contains: search, mode: 'insensitive' } } },
+          ],
+        }
       : {}),
   }
   const orderBy: Prisma.VerificationRequestOrderByWithRelationInput[] =
     query.sort === 'name'
-      ? [query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } }, { id: 'asc' }]
+      ? [
+          query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } },
+          { id: 'asc' },
+        ]
       : [{ submittedAt: query.sort === 'newest' ? 'desc' : 'asc' }, { id: 'asc' }]
 
   const [rows, total] = await Promise.all([
@@ -109,7 +134,9 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
   ])
   const page = rows.slice(0, STAFF_PAGE_SIZE)
   const duplicateIds = page.map((r) => r.possibleDuplicateOfId).filter((id): id is string => Boolean(id))
-  const duplicates = duplicateIds.length ? await db.organisation.findMany({ where: { id: { in: duplicateIds } }, select: { id: true, name: true } }) : []
+  const duplicates = duplicateIds.length
+    ? await db.organisation.findMany({ where: { id: { in: duplicateIds } }, select: { id: true, name: true } })
+    : []
   const duplicateName = new Map(duplicates.map((d) => [d.id, d.name]))
   return {
     rows: page.map((r) => ({
@@ -121,7 +148,9 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
       organisationType: r.organisation?.type ?? null,
       isClaim: r.isClaim,
       submittedAt: r.submittedAt,
-      duplicateName: r.possibleDuplicateOfId ? (duplicateName.get(r.possibleDuplicateOfId) ?? 'Another organisation') : null,
+      duplicateName: r.possibleDuplicateOfId
+        ? (duplicateName.get(r.possibleDuplicateOfId) ?? 'Another organisation')
+        : null,
       duplicateId: r.possibleDuplicateOfId,
     })),
     page: query.page,
@@ -130,7 +159,12 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
   }
 }
 
-const changeLabels: Record<string, string> = { name: 'Name', country: 'Country', registrationNumber: 'Registration number', documentFileId: 'Document' }
+const changeLabels: Record<string, string> = {
+  name: 'Name',
+  country: 'Country',
+  registrationNumber: 'Registration number',
+  documentFileId: 'Document',
+}
 
 /** Pending organisation changes with the current and the requested values side by side. */
 export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>> {
@@ -141,7 +175,11 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       skip: (page - 1) * STAFF_PAGE_SIZE,
       take: STAFF_PAGE_SIZE + 1,
-      include: { organisation: { select: { id: true, name: true, country: true, registrationNumber: true, documentFileId: true } } },
+      include: {
+        organisation: {
+          select: { id: true, name: true, country: true, registrationNumber: true, documentFileId: true },
+        },
+      },
     }),
     db.organisationChangeRequest.count({ where }),
   ])
@@ -156,7 +194,8 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
         requestedAt: r.createdAt,
         changes: Object.entries(changes).map(([key, value]) => ({
           label: changeLabels[key] ?? key,
-          before: key === 'documentFileId' ? (current[key] ? 'Current document' : 'None') : String(current[key] ?? 'None'),
+          before:
+            key === 'documentFileId' ? (current[key] ? 'Current document' : 'None') : String(current[key] ?? 'None'),
           after: key === 'documentFileId' ? (value ? 'New document' : 'None') : String(value ?? 'None'),
         })),
       }
@@ -172,7 +211,19 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
   const request = await db.verificationRequest.findUnique({
     where: { id: requestId },
     include: {
-      user: { select: { id: true, firstName: true, lastName: true, email: true, role: true, documentStatus: true, isEmailVerified: true, dateOfBirth: true, nationalities: true } },
+      user: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          role: true,
+          documentStatus: true,
+          isEmailVerified: true,
+          dateOfBirth: true,
+          nationalities: true,
+        },
+      },
       organisation: {
         select: {
           id: true,
@@ -184,7 +235,10 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
           website: true,
           city: true,
           documentFileId: true,
-          members: { where: { status: { in: ['PENDING', 'ACTIVE'] } }, select: { user: { select: { firstName: true, lastName: true } } } },
+          members: {
+            where: { status: { in: ['PENDING', 'ACTIVE'] } },
+            select: { user: { select: { firstName: true, lastName: true } } },
+          },
         },
       },
       documents: { select: { file: { select: { id: true, mimeType: true, purpose: true } } } },
@@ -198,8 +252,15 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
     label: d.file.purpose === 'IDENTITY_DOCUMENT' ? 'Identity document' : 'Organisation document',
   }))
   // An organisation's document may be attached to the organisation only, not to the request.
-  if (request.subject === 'ORGANISATION' && request.organisation?.documentFileId && !documents.some((d) => d.fileId === request.organisation?.documentFileId)) {
-    const file = await db.file.findUnique({ where: { id: request.organisation.documentFileId }, select: { id: true, mimeType: true } })
+  if (
+    request.subject === 'ORGANISATION' &&
+    request.organisation?.documentFileId &&
+    !documents.some((d) => d.fileId === request.organisation?.documentFileId)
+  ) {
+    const file = await db.file.findUnique({
+      where: { id: request.organisation.documentFileId },
+      select: { id: true, mimeType: true },
+    })
     if (file) documents.push({ fileId: file.id, mimeType: file.mimeType, label: 'Organisation document' })
   }
 
@@ -214,7 +275,10 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
     select: { id: true, status: true, decidedAt: true, reason: true, subject: true },
   })
   const duplicate = request.possibleDuplicateOfId
-    ? await db.organisation.findUnique({ where: { id: request.possibleDuplicateOfId }, select: { id: true, name: true, city: true } })
+    ? await db.organisation.findUnique({
+        where: { id: request.possibleDuplicateOfId },
+        select: { id: true, name: true, city: true },
+      })
     : null
 
   return {
@@ -225,28 +289,28 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
     isClaim: request.isClaim,
     person: request.user
       ? {
-        id: request.user.id,
-        name: fullName(request.user),
-        email: request.user.email,
-        role: request.user.role,
-        documentStatus: request.user.documentStatus,
-        isEmailVerified: request.user.isEmailVerified,
-        dateOfBirth: request.user.dateOfBirth,
-        nationalities: request.user.nationalities,
-      }
+          id: request.user.id,
+          name: fullName(request.user),
+          email: request.user.email,
+          role: request.user.role,
+          documentStatus: request.user.documentStatus,
+          isEmailVerified: request.user.isEmailVerified,
+          dateOfBirth: request.user.dateOfBirth,
+          nationalities: request.user.nationalities,
+        }
       : null,
     organisation: request.organisation
       ? {
-        id: request.organisation.id,
-        name: request.organisation.name,
-        type: request.organisation.type,
-        status: request.organisation.status,
-        country: request.organisation.country,
-        registrationNumber: request.organisation.registrationNumber,
-        website: request.organisation.website,
-        city: request.organisation.city,
-        managers: request.organisation.members.map((m) => fullName(m.user)),
-      }
+          id: request.organisation.id,
+          name: request.organisation.name,
+          type: request.organisation.type,
+          status: request.organisation.status,
+          country: request.organisation.country,
+          registrationNumber: request.organisation.registrationNumber,
+          website: request.organisation.website,
+          city: request.organisation.city,
+          managers: request.organisation.members.map((m) => fullName(m.user)),
+        }
       : null,
     duplicate,
     documents,

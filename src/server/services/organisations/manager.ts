@@ -16,7 +16,10 @@ export async function updateManagerIdentity(userId: string, input: z.output<type
       throw new DomainError('bad-reference', 'One of the chosen countries is not available.')
     }
     if (input.profilePictureId) {
-      const file = await tx.file.findUnique({ where: { id: input.profilePictureId }, select: { ownerId: true, purpose: true, status: true } })
+      const file = await tx.file.findUnique({
+        where: { id: input.profilePictureId },
+        select: { ownerId: true, purpose: true, status: true },
+      })
       if (!file || file.ownerId !== userId || file.purpose !== 'PROFILE_PICTURE' || file.status !== 'READY') {
         throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
       }
@@ -40,16 +43,23 @@ export async function updateManagerIdentity(userId: string, input: z.output<type
 /** GEN-3.8: a manager sends an identity document. It goes with the current membership. */
 export async function submitManagerDocument(userId: string, fileId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { isEmailVerified: true, documentStatus: true, firstName: true } })
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { isEmailVerified: true, documentStatus: true, firstName: true },
+    })
     if (!user) throw new DomainError('not-found', 'User not found.')
     if (!user.isEmailVerified) throw new DomainError('email-unverified', 'Verify your email first.')
-    if (user.documentStatus === 'VERIFIED') throw new DomainError('already-verified', 'Your identity is already verified.')
+    if (user.documentStatus === 'VERIFIED')
+      throw new DomainError('already-verified', 'Your identity is already verified.')
     const member = await tx.organisationMember.findFirst({
       where: { userId, status: { in: ['PENDING', 'ACTIVE'] } },
       select: { id: true, organisationId: true, source: true, organisation: { select: { name: true } } },
     })
     if (!member) throw new DomainError('no-membership', 'Add or claim an organisation first.')
-    const file = await tx.file.findUnique({ where: { id: fileId }, select: { ownerId: true, purpose: true, status: true } })
+    const file = await tx.file.findUnique({
+      where: { id: fileId },
+      select: { ownerId: true, purpose: true, status: true },
+    })
     if (!file || file.ownerId !== userId || file.purpose !== 'IDENTITY_DOCUMENT' || file.status !== 'READY') {
       throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
     }

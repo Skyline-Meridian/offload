@@ -26,7 +26,10 @@ export function LegalPage({ document }: { document: LegalDocument }): React.JSX.
           }
           const List = block.type === 'numbers' ? 'ol' : 'ul'
           return (
-            <List key={index} className={block.type === 'numbers' ? 'text-body list-decimal pl-lg' : 'text-body list-disc pl-lg'}>
+            <List
+              key={index}
+              className={block.type === 'numbers' ? 'text-body list-decimal pl-lg' : 'text-body list-disc pl-lg'}
+            >
               {block.items.map((item) => (
                 <li key={item}>
                   <InlineText text={item} />

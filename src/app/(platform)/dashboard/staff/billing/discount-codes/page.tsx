@@ -13,7 +13,11 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Discount codes' }
 
-const durationLabels = { ONCE: 'First payment only', REPEATING: 'For some months', FOREVER: 'For as long as they subscribe' } as const
+const durationLabels = {
+  ONCE: 'First payment only',
+  REPEATING: 'For some months',
+  FOREVER: 'For as long as they subscribe',
+} as const
 
 export default async function DiscountCodesPage(): Promise<React.JSX.Element> {
   const viewer = await requirePermission('billing.view')
@@ -27,11 +31,26 @@ export default async function DiscountCodesPage(): Promise<React.JSX.Element> {
           <Card as="section">
             <h2 className="text-h4">New code</h2>
             <ActionForm action={createDiscountAction} submitLabel="Create the code">
-              <FormTextField name="code" label="Code" isRequired hint="Letters, numbers, hyphens and underscores. Shown in capitals." />
+              <FormTextField
+                name="code"
+                label="Code"
+                isRequired
+                hint="Letters, numbers, hyphens and underscores. Shown in capitals."
+              />
               <FormTextField name="percentOff" label="Percent off" type="number" isRequired />
-              <FormSelect name="duration" label="How long it lasts" options={Object.entries(durationLabels).map(([value, label]) => ({ value, label }))} />
+              <FormSelect
+                name="duration"
+                label="How long it lasts"
+                options={Object.entries(durationLabels).map(([value, label]) => ({ value, label }))}
+              />
               <FormTextField name="durationMonths" label="Months (when it lasts for some months)" type="number" />
-              <Select name="planIds" label="Plans" multiple options={plans.map((p) => ({ value: p.id, label: p.name }))} hint="Choose none for every plan. Hold Ctrl (Cmd on a Mac) to choose several." />
+              <Select
+                name="planIds"
+                label="Plans"
+                multiple
+                options={plans.map((p) => ({ value: p.id, label: p.name }))}
+                hint="Choose none for every plan. Hold Ctrl (Cmd on a Mac) to choose several."
+              />
               <FormTextField name="expiresAt" label="Last day it can be used (optional)" type="date" />
               <FormTextField name="maxRedemptions" label="Most times it can be used (optional)" type="number" />
             </ActionForm>
@@ -54,11 +73,34 @@ export default async function DiscountCodesPage(): Promise<React.JSX.Element> {
                 </p>
                 {canManage && code.isActive ? (
                   <>
-                    <ActionForm action={changeDiscountLimitsAction} submitLabel="Change limits" variant="ghost" size="sm" hidden={{ discountId: code.id }}>
-                      <FormTextField name="expiresAt" label="Last day it can be used" type="date" defaultValue={toDateInputValue(code.expiresAt)} />
-                      <FormTextField name="maxRedemptions" label="Most times it can be used" type="number" defaultValue={code.maxRedemptions?.toString() ?? ''} />
+                    <ActionForm
+                      action={changeDiscountLimitsAction}
+                      submitLabel="Change limits"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ discountId: code.id }}
+                    >
+                      <FormTextField
+                        name="expiresAt"
+                        label="Last day it can be used"
+                        type="date"
+                        defaultValue={toDateInputValue(code.expiresAt)}
+                      />
+                      <FormTextField
+                        name="maxRedemptions"
+                        label="Most times it can be used"
+                        type="number"
+                        defaultValue={code.maxRedemptions?.toString() ?? ''}
+                      />
                     </ActionForm>
-                    <ActionForm action={expireDiscountAction} submitLabel="Expire the code" variant="ghost" size="sm" hidden={{ discountId: code.id }} confirm="Expire this code?" />
+                    <ActionForm
+                      action={expireDiscountAction}
+                      submitLabel="Expire the code"
+                      variant="ghost"
+                      size="sm"
+                      hidden={{ discountId: code.id }}
+                      confirm="Expire this code?"
+                    />
                   </>
                 ) : null}
               </Card>

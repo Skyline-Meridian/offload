@@ -39,7 +39,10 @@ const handlers: { [T in OutboxType]?: Handler<T> } = {
     })
   },
   'newsletter.subscribe': async ({ userId }) => {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, firstName: true, isNewsletterOptedIn: true } })
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { email: true, firstName: true, isNewsletterOptedIn: true },
+    })
     if (user?.isNewsletterOptedIn) await subscribeToNewsletter(user.email, user.firstName)
   },
   'newsletter.unsubscribe': async ({ userId, email }) => {
@@ -51,7 +54,7 @@ const handlers: { [T in OutboxType]?: Handler<T> } = {
 
 /** Registers a handler from another module (files, exports), so this file does not import everything. */
 export function registerHandler<T extends OutboxType>(type: T, handler: Handler<T>): void {
-  ; (handlers as Record<string, Handler<OutboxType>>)[type] = handler as unknown as Handler<OutboxType>
+  ;(handlers as Record<string, Handler<OutboxType>>)[type] = handler as unknown as Handler<OutboxType>
 }
 
 export async function runHandler(type: string, payload: unknown): Promise<void> {

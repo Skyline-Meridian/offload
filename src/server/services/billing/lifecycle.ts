@@ -15,8 +15,11 @@ async function currentPaid(tx: Tx, organisationId: string) {
     where: { organisationId, kind: 'PAID', status: { not: 'ENDED' } },
     include: { plan: true },
   })
-  if (!subscription?.stripeSubscriptionId) throw new DomainError('no-subscription', 'There is no subscription to change.')
-  const planPrice = subscription.planPriceId ? await tx.planPrice.findUnique({ where: { id: subscription.planPriceId } }) : null
+  if (!subscription?.stripeSubscriptionId)
+    throw new DomainError('no-subscription', 'There is no subscription to change.')
+  const planPrice = subscription.planPriceId
+    ? await tx.planPrice.findUnique({ where: { id: subscription.planPriceId } })
+    : null
   return { ...subscription, stripeSubscriptionId: subscription.stripeSubscriptionId, planPrice }
 }
 
@@ -38,12 +41,30 @@ export async function cancelAtPeriodEnd(userId: string, organisationId: string):
   await db.$transaction(async (tx) => {
     await lockBilling(tx, organisationId)
     const sub = await currentPaid(tx, organisationId)
-    if (sub.status === 'PAUSED') throw new DomainError('paused', 'A paused subscription cannot be cancelled. Contact Offload.')
+    if (sub.status === 'PAUSED')
+      throw new DomainError('paused', 'A paused subscription cannot be cancelled. Contact Offload.')
     await releaseSchedule(sub.stripeScheduleId)
-    await getStripe().subscriptions.update(sub.stripeSubscriptionId, { cancel_at_period_end: true }, { idempotencyKey: `cancel:${sub.id}:${sub.currentPeriodEnd?.getTime()}` })
-    await tx.subscription.update({ where: { id: sub.id }, data: { isCancelledAtPeriodEnd: true, scheduledPlanId: null, stripeScheduleId: null } })
-    await audit(tx, { action: 'billing.subscription.cancel', subjectType: 'Subscription', subjectId: sub.id, relatedUserIds: [userId], relatedOrgId: organisationId })
-    await notifyManagers(tx, organisationId, 'billing.cancelled', { planName: sub.plan.name, date: sub.currentPeriodEnd, notificationType: 'billing.cancelled' })
+    await getStripe().subscriptions.update(
+      sub.stripeSubscriptionId,
+      { cancel_at_period_end: true },
+      { idempotencyKey: `cancel:${sub.id}:${sub.currentPeriodEnd?.getTime()}` },
+    )
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { isCancelledAtPeriodEnd: true, scheduledPlanId: null, stripeScheduleId: null },
+    })
+    await audit(tx, {
+      action: 'billing.subscription.cancel',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedUserIds: [userId],
+      relatedOrgId: organisationId,
+    })
+    await notifyManagers(tx, organisationId, 'billing.cancelled', {
+      planName: sub.plan.name,
+      date: sub.currentPeriodEnd,
+      notificationType: 'billing.cancelled',
+    })
   })
 }
 
@@ -52,9 +73,19 @@ export async function undoCancel(userId: string, organisationId: string): Promis
     await lockBilling(tx, organisationId)
     const sub = await currentPaid(tx, organisationId)
     if (!sub.isCancelledAtPeriodEnd) return
-    await getStripe().subscriptions.update(sub.stripeSubscriptionId, { cancel_at_period_end: false }, { idempotencyKey: `undo-cancel:${sub.id}:${Date.now() / 60000 | 0}` })
+    await getStripe().subscriptions.update(
+      sub.stripeSubscriptionId,
+      { cancel_at_period_end: false },
+      { idempotencyKey: `undo-cancel:${sub.id}:${(Date.now() / 60000) | 0}` },
+    )
     await tx.subscription.update({ where: { id: sub.id }, data: { isCancelledAtPeriodEnd: false } })
-    await audit(tx, { action: 'billing.subscription.undo-cancel', subjectType: 'Subscription', subjectId: sub.id, relatedUserIds: [userId], relatedOrgId: organisationId })
+    await audit(tx, {
+      action: 'billing.subscription.undo-cancel',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedUserIds: [userId],
+      relatedOrgId: organisationId,
+    })
   })
 }
 
@@ -65,7 +96,11 @@ export async function otherIntervalPlan(tx: Tx, planId: string) {
   const current = await tx.plan.findUnique({ where: { id: planId } })
   if (!current) return null
   return tx.plan.findFirst({
-    where: { organisationType: current.organisationType, interval: current.interval === 'MONTH' ? 'YEAR' : 'MONTH', isActive: true },
+    where: {
+      organisationType: current.organisationType,
+      interval: current.interval === 'MONTH' ? 'YEAR' : 'MONTH',
+      isActive: true,
+    },
     include: { prices: true },
   })
 }
@@ -88,7 +123,10 @@ async function createSwitchSchedule(
     phases: [
       { items: [{ price: currentStripePriceId, quantity: 1 }], start_date: start, end_date: unix(periodEnd) },
       // One period at the new price, then the schedule is released and the subscription carries on by itself.
-      { items: [{ price: newStripePriceId, quantity: 1 }], duration: { interval: newInterval === 'MONTH' ? 'month' : 'year', interval_count: 1 } },
+      {
+        items: [{ price: newStripePriceId, quantity: 1 }],
+        duration: { interval: newInterval === 'MONTH' ? 'month' : 'year', interval_count: 1 },
+      },
     ] satisfies Stripe.SubscriptionScheduleUpdateParams.Phase[],
   })
   return schedule.id
@@ -99,15 +137,33 @@ export async function schedulePlanSwitch(userId: string, organisationId: string,
     await lockBilling(tx, organisationId)
     const sub = await currentPaid(tx, organisationId)
     if (sub.status === 'PAUSED') throw new DomainError('paused', 'A paused subscription cannot be changed.')
-    if (!sub.currentPeriodEnd || !sub.planPrice) throw new DomainError('no-subscription', 'There is no subscription to change.')
+    if (!sub.currentPeriodEnd || !sub.planPrice)
+      throw new DomainError('no-subscription', 'There is no subscription to change.')
     const target = await otherIntervalPlan(tx, sub.planId)
-    if (!target || target.id !== targetPlanId) throw new DomainError('bad-plan', 'You can only switch between monthly and annual billing.')
+    if (!target || target.id !== targetPlanId)
+      throw new DomainError('bad-plan', 'You can only switch between monthly and annual billing.')
     const newPrice = target.prices.find((p) => p.id === target.currentPriceId)
     if (!newPrice) throw new DomainError('bad-plan', 'This plan is not available.')
     await releaseSchedule(sub.stripeScheduleId)
-    const scheduleId = await createSwitchSchedule(sub.stripeSubscriptionId, sub.planPrice.stripePriceId, newPrice.stripePriceId, target.interval, sub.currentPeriodEnd)
-    await tx.subscription.update({ where: { id: sub.id }, data: { scheduledPlanId: target.id, stripeScheduleId: scheduleId } })
-    await audit(tx, { action: 'billing.subscription.switch-plan', subjectType: 'Subscription', subjectId: sub.id, relatedUserIds: [userId], relatedOrgId: organisationId, data: { toPlan: target.id } })
+    const scheduleId = await createSwitchSchedule(
+      sub.stripeSubscriptionId,
+      sub.planPrice.stripePriceId,
+      newPrice.stripePriceId,
+      target.interval,
+      sub.currentPeriodEnd,
+    )
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { scheduledPlanId: target.id, stripeScheduleId: scheduleId },
+    })
+    await audit(tx, {
+      action: 'billing.subscription.switch-plan',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedUserIds: [userId],
+      relatedOrgId: organisationId,
+      data: { toPlan: target.id },
+    })
   })
 }
 
@@ -117,7 +173,13 @@ export async function cancelPlanSwitch(userId: string, organisationId: string): 
     const sub = await currentPaid(tx, organisationId)
     await releaseSchedule(sub.stripeScheduleId)
     await tx.subscription.update({ where: { id: sub.id }, data: { scheduledPlanId: null, stripeScheduleId: null } })
-    await audit(tx, { action: 'billing.subscription.cancel-switch', subjectType: 'Subscription', subjectId: sub.id, relatedUserIds: [userId], relatedOrgId: organisationId })
+    await audit(tx, {
+      action: 'billing.subscription.cancel-switch',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedUserIds: [userId],
+      relatedOrgId: organisationId,
+    })
   })
 }
 
@@ -128,32 +190,57 @@ export async function cancelPlanSwitch(userId: string, organisationId: string): 
  * unpublish fails. A paid or trial subscription that is running is paused; nothing else is touched.
  */
 export async function pauseForOrganisation(tx: Tx, organisationId: string): Promise<void> {
-  const subscriptions = await tx.subscription.findMany({ where: { organisationId, status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE'] } }, include: { plan: true } })
+  const subscriptions = await tx.subscription.findMany({
+    where: { organisationId, status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE'] } },
+    include: { plan: true },
+  })
   const now = new Date()
   for (const sub of subscriptions) {
     if (sub.kind === 'PAID' && sub.stripeSubscriptionId) await lockBilling(tx, organisationId)
-    const remaining = sub.status === 'PAST_DUE' || !sub.currentPeriodEnd ? 0 : Math.max(0, Math.floor((sub.currentPeriodEnd.getTime() - now.getTime()) / 1000))
+    const remaining =
+      sub.status === 'PAST_DUE' || !sub.currentPeriodEnd
+        ? 0
+        : Math.max(0, Math.floor((sub.currentPeriodEnd.getTime() - now.getTime()) / 1000))
     if (sub.kind === 'PAID' && sub.stripeSubscriptionId) {
       await releaseSchedule(sub.stripeScheduleId)
-      await getStripe().subscriptions.update(sub.stripeSubscriptionId, { pause_collection: { behavior: 'void' } }, { idempotencyKey: `pause:${sub.id}:${now.getTime() / 60000 | 0}` })
+      await getStripe().subscriptions.update(
+        sub.stripeSubscriptionId,
+        { pause_collection: { behavior: 'void' } },
+        { idempotencyKey: `pause:${sub.id}:${(now.getTime() / 60000) | 0}` },
+      )
     }
     await tx.subscription.update({
       where: { id: sub.id },
       data: { status: 'PAUSED', pausedAt: now, pausedRemainingSeconds: remaining, stripeScheduleId: null },
     })
-    await audit(tx, { action: 'billing.subscription.pause', subjectType: 'Subscription', subjectId: sub.id, relatedOrgId: organisationId, data: { remaining } })
-    await notifyManagers(tx, organisationId, 'billing.paused', { planName: sub.plan.name, notificationType: 'billing.paused' })
+    await audit(tx, {
+      action: 'billing.subscription.pause',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedOrgId: organisationId,
+      data: { remaining },
+    })
+    await notifyManagers(tx, organisationId, 'billing.paused', {
+      planName: sub.plan.name,
+      notificationType: 'billing.paused',
+    })
   }
 }
 
 export async function resumeForOrganisation(tx: Tx, organisationId: string): Promise<void> {
-  const subscriptions = await tx.subscription.findMany({ where: { organisationId, status: 'PAUSED' }, include: { plan: true } })
+  const subscriptions = await tx.subscription.findMany({
+    where: { organisationId, status: 'PAUSED' },
+    include: { plan: true },
+  })
   const now = new Date()
   for (const sub of subscriptions) {
     const remaining = sub.pausedRemainingSeconds ?? 0
     const resumedEnd = new Date(now.getTime() + remaining * 1000)
     if (sub.kind === 'TRIAL') {
-      await tx.subscription.update({ where: { id: sub.id }, data: { status: 'TRIALING', currentPeriodEnd: resumedEnd, pausedAt: null, pausedRemainingSeconds: null } })
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { status: 'TRIALING', currentPeriodEnd: resumedEnd, pausedAt: null, pausedRemainingSeconds: null },
+      })
     } else if (sub.stripeSubscriptionId) {
       await lockBilling(tx, organisationId)
       const stripe = getStripe()
@@ -161,15 +248,25 @@ export async function resumeForOrganisation(tx: Tx, organisationId: string): Pro
         await stripe.subscriptions.update(
           sub.stripeSubscriptionId,
           { trial_end: unix(resumedEnd), proration_behavior: 'none', pause_collection: '' },
-          { idempotencyKey: `resume:${sub.id}:${now.getTime() / 60000 | 0}` },
+          { idempotencyKey: `resume:${sub.id}:${(now.getTime() / 60000) | 0}` },
         )
       } else {
         // No free time left: charge at once and start a new period today.
         const params: Stripe.SubscriptionUpdateParams = { billing_cycle_anchor: { type: 'now' }, pause_collection: '' }
-        await stripe.subscriptions.update(sub.stripeSubscriptionId, params, { idempotencyKey: `resume:${sub.id}:${now.getTime() / 60000 | 0}` })
+        await stripe.subscriptions.update(sub.stripeSubscriptionId, params, {
+          idempotencyKey: `resume:${sub.id}:${(now.getTime() / 60000) | 0}`,
+        })
       }
       // The status comes from the sync that follows; mark it live meanwhile so access returns at once.
-      await tx.subscription.update({ where: { id: sub.id }, data: { status: remaining > 0 ? 'TRIALING' : 'ACTIVE', currentPeriodEnd: resumedEnd, pausedAt: null, pausedRemainingSeconds: null } })
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: {
+          status: remaining > 0 ? 'TRIALING' : 'ACTIVE',
+          currentPeriodEnd: resumedEnd,
+          pausedAt: null,
+          pausedRemainingSeconds: null,
+        },
+      })
       // Re-create a plan switch that was waiting
       if (sub.scheduledPlanId && sub.planPriceId) {
         const [target, current] = await Promise.all([
@@ -178,18 +275,37 @@ export async function resumeForOrganisation(tx: Tx, organisationId: string): Pro
         ])
         const price = target?.prices.find((p) => p.id === target.currentPriceId)
         if (target && price && current) {
-          const scheduleId = await createSwitchSchedule(sub.stripeSubscriptionId, current.stripePriceId, price.stripePriceId, target.interval, resumedEnd)
+          const scheduleId = await createSwitchSchedule(
+            sub.stripeSubscriptionId,
+            current.stripePriceId,
+            price.stripePriceId,
+            target.interval,
+            resumedEnd,
+          )
           await tx.subscription.update({ where: { id: sub.id }, data: { stripeScheduleId: scheduleId } })
         }
       }
     }
-    await audit(tx, { action: 'billing.subscription.resume', subjectType: 'Subscription', subjectId: sub.id, relatedOrgId: organisationId })
-    await notifyManagers(tx, organisationId, 'billing.resumed', { planName: sub.plan.name, date: resumedEnd, notificationType: 'billing.resumed' })
+    await audit(tx, {
+      action: 'billing.subscription.resume',
+      subjectType: 'Subscription',
+      subjectId: sub.id,
+      relatedOrgId: organisationId,
+    })
+    await notifyManagers(tx, organisationId, 'billing.resumed', {
+      planName: sub.plan.name,
+      date: resumedEnd,
+      notificationType: 'billing.resumed',
+    })
   }
 }
 
 /** After a resume commits, bring the local copy in line with Stripe. Failures are left to the daily reconciliation. */
 export async function syncAfterResume(organisationId: string): Promise<void> {
-  const subs = await db.subscription.findMany({ where: { organisationId, kind: 'PAID', status: { not: 'ENDED' } }, select: { stripeSubscriptionId: true } })
-  for (const s of subs) if (s.stripeSubscriptionId) await syncSubscription(s.stripeSubscriptionId).catch(() => undefined)
+  const subs = await db.subscription.findMany({
+    where: { organisationId, kind: 'PAID', status: { not: 'ENDED' } },
+    select: { stripeSubscriptionId: true },
+  })
+  for (const s of subs)
+    if (s.stripeSubscriptionId) await syncSubscription(s.stripeSubscriptionId).catch(() => undefined)
 }

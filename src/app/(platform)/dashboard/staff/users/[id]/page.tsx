@@ -30,7 +30,12 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'User' }
 
-const roleLabels = { PLAYER: 'Player', MANAGER: 'Manager', OFFLOAD_ADMIN: 'Offload Admin', ADMINISTRATOR: 'Administrator' } as const
+const roleLabels = {
+  PLAYER: 'Player',
+  MANAGER: 'Manager',
+  OFFLOAD_ADMIN: 'Offload Admin',
+  ADMINISTRATOR: 'Administrator',
+} as const
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -41,7 +46,11 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-export default async function StaffUserPage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
+export default async function StaffUserPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<React.JSX.Element> {
   const viewer = await requirePermission('users.view')
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
@@ -69,13 +78,22 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
             </div>
             <dl className="grid gap-sm md:grid-cols-2">
               <Detail label="Email">
-                {user.email} {user.isEmailVerified ? <Badge variant="success">verified</Badge> : <Badge variant="warning">not verified</Badge>}
+                {user.email}{' '}
+                {user.isEmailVerified ? (
+                  <Badge variant="success">verified</Badge>
+                ) : (
+                  <Badge variant="warning">not verified</Badge>
+                )}
               </Detail>
               <Detail label="Verification">{user.documentStatus.toLowerCase().replace('_', ' ')}</Detail>
               <Detail label="Joined">{formatDate(user.createdAt)}</Detail>
               <Detail label="Newsletter">{user.isNewsletterOptedIn ? 'Subscribed' : 'Not subscribed'}</Detail>
-              {user.playerProfile ? <Detail label="In the players directory">{user.playerProfile.listedAt ? 'Yes' : 'No'}</Detail> : null}
-              {user.playerProfile ? <Detail label="Applications">{user.playerProfile._count.applications}</Detail> : null}
+              {user.playerProfile ? (
+                <Detail label="In the players directory">{user.playerProfile.listedAt ? 'Yes' : 'No'}</Detail>
+              ) : null}
+              {user.playerProfile ? (
+                <Detail label="Applications">{user.playerProfile._count.applications}</Detail>
+              ) : null}
               <Detail label="Messages sent">{user._count.messagesSent}</Detail>
               <Detail label="Conversations">{user._count.parties}</Detail>
             </dl>
@@ -130,14 +148,34 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
               {can('users.edit') ? (
                 <Card as="section">
                   <h2 className="text-h4">Edit</h2>
-                  <p className="text-hint">Changes apply at once and are recorded. They never change the verification.</p>
+                  <p className="text-hint">
+                    Changes apply at once and are recorded. They never change the verification.
+                  </p>
                   <ActionForm action={updateUserAction} submitLabel="Save" hidden={{ userId: user.id }}>
                     <FormTextField name="email" label="Email" type="email" defaultValue={user.email} isRequired />
                     <FormTextField name="firstName" label="First name" defaultValue={user.firstName ?? ''} isRequired />
                     <FormTextField name="lastName" label="Last name" defaultValue={user.lastName ?? ''} isRequired />
-                    <FormTextField name="dateOfBirth" label="Date of birth" type="date" defaultValue={toDateInputValue(user.dateOfBirth)} isRequired />
-                    <FormSelect name="nationalities" label="Nationalities" multiple defaultValue={user.nationalities} options={reference.countries.map((c) => ({ value: c.code, label: c.name }))} hint="Hold Ctrl (Cmd on a Mac) to choose more than one." />
-                    <FormTextField name="personalPhone" label="Phone" type="tel" defaultValue={user.personalPhone ?? ''} />
+                    <FormTextField
+                      name="dateOfBirth"
+                      label="Date of birth"
+                      type="date"
+                      defaultValue={toDateInputValue(user.dateOfBirth)}
+                      isRequired
+                    />
+                    <FormSelect
+                      name="nationalities"
+                      label="Nationalities"
+                      multiple
+                      defaultValue={user.nationalities}
+                      options={reference.countries.map((c) => ({ value: c.code, label: c.name }))}
+                      hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
+                    />
+                    <FormTextField
+                      name="personalPhone"
+                      label="Phone"
+                      type="tel"
+                      defaultValue={user.personalPhone ?? ''}
+                    />
                     <FormTextField name="bio" label="About" multiline defaultValue={user.bio ?? ''} />
                   </ActionForm>
                 </Card>
@@ -145,20 +183,56 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
 
               <Card as="section">
                 <h2 className="text-h4">Account</h2>
-                {can('users.edit') ? <ActionForm action={sendResetLinkAction} submitLabel="Send a password reset link" variant="ghost" size="sm" hidden={{ userId: user.id }} /> : null}
+                {can('users.edit') ? (
+                  <ActionForm
+                    action={sendResetLinkAction}
+                    submitLabel="Send a password reset link"
+                    variant="ghost"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                  />
+                ) : null}
                 {can('users.suspend') && user.status === 'ACTIVE' ? (
-                  <ActionForm action={suspendUserAction} submitLabel="Suspend" variant="ghost" size="sm" hidden={{ userId: user.id }} confirm="Suspend this account?">
+                  <ActionForm
+                    action={suspendUserAction}
+                    submitLabel="Suspend"
+                    variant="ghost"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                    confirm="Suspend this account?"
+                  >
                     <FormTextField name="reason" label="Reason" multiline isRequired />
                   </ActionForm>
                 ) : null}
-                {can('users.suspend') && user.status === 'SUSPENDED' ? <ActionForm action={reactivateUserAction} submitLabel="Reactivate" size="sm" hidden={{ userId: user.id }} /> : null}
+                {can('users.suspend') && user.status === 'SUSPENDED' ? (
+                  <ActionForm
+                    action={reactivateUserAction}
+                    submitLabel="Reactivate"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                  />
+                ) : null}
                 {can('verification.review') && verified ? (
-                  <ActionForm action={revokeUserAction} submitLabel="Withdraw verification" variant="ghost" size="sm" hidden={{ userId: user.id }} confirm="Withdraw this verification?">
+                  <ActionForm
+                    action={revokeUserAction}
+                    submitLabel="Withdraw verification"
+                    variant="ghost"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                    confirm="Withdraw this verification?"
+                  >
                     <FormTextField name="reason" label="Reason" multiline isRequired />
                   </ActionForm>
                 ) : null}
                 {can('users.changeRole') && !isStaffUser && user.status === 'ACTIVE' ? (
-                  <ActionForm action={promoteToStaffAction} submitLabel="Make staff" variant="ghost" size="sm" hidden={{ userId: user.id }} confirm="Make this person a staff member? They are signed out and removed from the directories.">
+                  <ActionForm
+                    action={promoteToStaffAction}
+                    submitLabel="Make staff"
+                    variant="ghost"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                    confirm="Make this person a staff member? They are signed out and removed from the directories."
+                  >
                     <FormSelect
                       name="role"
                       label="Staff role"
@@ -175,7 +249,14 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
                   </Link>
                 ) : null}
                 {can('users.delete') ? (
-                  <ActionForm action={deleteUserAction} submitLabel="Delete account" variant="danger" size="sm" hidden={{ userId: user.id }} confirm="Delete this account for good?">
+                  <ActionForm
+                    action={deleteUserAction}
+                    submitLabel="Delete account"
+                    variant="danger"
+                    size="sm"
+                    hidden={{ userId: user.id }}
+                    confirm="Delete this account for good?"
+                  >
                     <FormTextField name="confirmation" label="Type DELETE to confirm" autoComplete="off" isRequired />
                   </ActionForm>
                 ) : null}
@@ -186,7 +267,11 @@ export default async function StaffUserPage({ params }: { params: Promise<{ id: 
       </Container>
       <Container className="flex flex-col gap-sm pb-xl">
         <h2 className="text-h4">History</h2>
-        {timeline.length === 0 ? <p className="text-body">Nothing recorded yet.</p> : <AuditTable rows={timeline} caption="Events about this user" />}
+        {timeline.length === 0 ? (
+          <p className="text-body">Nothing recorded yet.</p>
+        ) : (
+          <AuditTable rows={timeline} caption="Events about this user" />
+        )}
       </Container>
     </main>
   )

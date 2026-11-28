@@ -28,11 +28,19 @@ export function ManagerProfile({ identity, reference, documentStatus, isEmailVer
         ) : (
           <>
             {documentStatus === 'AWAITING_REVIEW' ? <Alert>Your document is waiting for review.</Alert> : null}
-            {documentStatus === 'REJECTED' ? <Alert variant="error">Your last document was not accepted. Upload a new one.</Alert> : null}
+            {documentStatus === 'REJECTED' ? (
+              <Alert variant="error">Your last document was not accepted. Upload a new one.</Alert>
+            ) : null}
             {!isEmailVerified ? <Alert variant="warning">Verify your email before sending a document.</Alert> : null}
             <form action={doc.formAction} className="flex flex-col gap-sm">
               <FormMessage state={doc.state} />
-              <UploadField name="fileId" label="Passport, driving licence or ID card" purpose="IDENTITY_DOCUMENT" hint="PDF or image, up to 10 MB." errors={doc.errors('fileId')} />
+              <UploadField
+                name="fileId"
+                label="Passport, driving licence or ID card"
+                purpose="IDENTITY_DOCUMENT"
+                hint="PDF or image, up to 10 MB."
+                errors={doc.errors('fileId')}
+              />
               <SubmitButton className="self-start" size="sm">
                 Send for review
               </SubmitButton>

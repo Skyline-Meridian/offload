@@ -41,7 +41,12 @@ export async function billingStats(): Promise<BillingStats> {
       WHERE s."kind" = 'PAID' AND s."status" IN ('ACTIVE', 'PAST_DUE')`,
     db.payment.count({ where: { status: 'FAILED', createdAt: { gte: new Date(now.getTime() - 30 * DAY_MS) } } }),
     db.subscription.count({
-      where: { kind: 'PAID', status: 'ACTIVE', isCancelledAtPeriodEnd: false, currentPeriodEnd: { gte: now, lt: new Date(now.getTime() + 30 * DAY_MS) } },
+      where: {
+        kind: 'PAID',
+        status: 'ACTIVE',
+        isCancelledAtPeriodEnd: false,
+        currentPeriodEnd: { gte: now, lt: new Date(now.getTime() + 30 * DAY_MS) },
+      },
     }),
   ])
   return { perPlan, mrrPence: Math.round(mrr[0]?.mrr ?? 0), failedLast30: failed, renewalsNext30: renewals }
@@ -107,7 +112,9 @@ export async function listStaffSubscriptions(filters: SubscriptionFilters): Prom
   ])
   const page = rows.slice(0, STAFF_PAGE_SIZE)
   const priceIds = page.map((r) => r.planPriceId).filter((id): id is string => Boolean(id))
-  const prices = priceIds.length ? await db.planPrice.findMany({ where: { id: { in: priceIds } }, select: { id: true, amountPence: true } }) : []
+  const prices = priceIds.length
+    ? await db.planPrice.findMany({ where: { id: { in: priceIds } }, select: { id: true, amountPence: true } })
+    : []
   const priceOf = new Map(prices.map((p) => [p.id, p.amountPence]))
   return {
     rows: page.map((r) => ({
@@ -140,9 +147,19 @@ export async function getStaffSubscription(id: string) {
   })
   if (!subscription) return null
   const [price, plans, codes] = await Promise.all([
-    subscription.planPriceId ? db.planPrice.findUnique({ where: { id: subscription.planPriceId }, select: { amountPence: true } }) : null,
-    db.plan.findMany({ where: { isActive: true, organisationType: subscription.organisation.type }, orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } }),
-    db.discountCode.findMany({ where: { isActive: true }, orderBy: { code: 'asc' }, select: { id: true, code: true, percentOff: true } }),
+    subscription.planPriceId
+      ? db.planPrice.findUnique({ where: { id: subscription.planPriceId }, select: { amountPence: true } })
+      : null,
+    db.plan.findMany({
+      where: { isActive: true, organisationType: subscription.organisation.type },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, name: true },
+    }),
+    db.discountCode.findMany({
+      where: { isActive: true },
+      orderBy: { code: 'asc' },
+      select: { id: true, code: true, percentOff: true },
+    }),
   ])
   return { ...subscription, pricePence: price?.amountPence ?? null, planOptions: plans, discountOptions: codes }
 }
@@ -150,11 +167,17 @@ export async function getStaffSubscription(id: string) {
 export type StaffSubscription = NonNullable<Awaited<ReturnType<typeof getStaffSubscription>>>
 
 export async function listStaffDiscountCodes() {
-  return db.discountCode.findMany({ orderBy: { createdAt: 'desc' }, include: { plans: { select: { plan: { select: { name: true } } } } } })
+  return db.discountCode.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: { plans: { select: { plan: { select: { name: true } } } } },
+  })
 }
 
 export async function listStaffPlans() {
-  const plans = await db.plan.findMany({ orderBy: [{ organisationType: 'asc' }, { sortOrder: 'asc' }], include: { prices: true, _count: { select: { subscriptions: { where: { status: { not: 'ENDED' } } } } } } })
+  const plans = await db.plan.findMany({
+    orderBy: [{ organisationType: 'asc' }, { sortOrder: 'asc' }],
+    include: { prices: true, _count: { select: { subscriptions: { where: { status: { not: 'ENDED' } } } } } },
+  })
   return plans.map((p) => ({
     id: p.id,
     key: p.key,
@@ -168,5 +191,9 @@ export async function listStaffPlans() {
 }
 
 export async function listPlanOptions() {
-  return db.plan.findMany({ where: { isActive: true }, orderBy: [{ organisationType: 'asc' }, { sortOrder: 'asc' }], select: { id: true, name: true, organisationType: true } })
+  return db.plan.findMany({
+    where: { isActive: true },
+    orderBy: [{ organisationType: 'asc' }, { sortOrder: 'asc' }],
+    select: { id: true, name: true, organisationType: true },
+  })
 }

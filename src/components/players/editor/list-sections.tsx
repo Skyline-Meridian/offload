@@ -18,7 +18,13 @@ import { TextField } from '@/components/ui/input'
 import { useSection } from '@/hooks/use-section'
 import { idleFormState } from '@/lib/form-state'
 
-function DeleteButton({ kind, id }: { kind: 'clubHistory' | 'achievement' | 'featuredVideo'; id: string }): React.JSX.Element {
+function DeleteButton({
+  kind,
+  id,
+}: {
+  kind: 'clubHistory' | 'achievement' | 'featuredVideo'
+  id: string
+}): React.JSX.Element {
   const [, formAction, pending] = useActionState(deleteListEntry, idleFormState)
   return (
     <form
@@ -42,10 +48,29 @@ function ClubHistoryForm({ entry }: { entry?: EditorData['clubHistory'][number] 
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
       <FormMessage state={state} />
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
-      <TextField name="clubName" label="Club name" defaultValue={entry?.clubName} isRequired errors={errors('clubName')} />
+      <TextField
+        name="clubName"
+        label="Club name"
+        defaultValue={entry?.clubName}
+        isRequired
+        errors={errors('clubName')}
+      />
       <div className="grid gap-sm md:grid-cols-2">
-        <TextField name="startDate" label="Start date" type="date" defaultValue={entry?.startDate} errors={errors('startDate')} />
-        <TextField name="endDate" label="End date" type="date" defaultValue={entry?.endDate} errors={errors('endDate')} hint="Leave empty if you are still there." />
+        <TextField
+          name="startDate"
+          label="Start date"
+          type="date"
+          defaultValue={entry?.startDate}
+          errors={errors('startDate')}
+        />
+        <TextField
+          name="endDate"
+          label="End date"
+          type="date"
+          defaultValue={entry?.endDate}
+          errors={errors('endDate')}
+          hint="Leave empty if you are still there."
+        />
       </div>
       <TextField name="coaches" label="Coaches" defaultValue={entry?.coaches} errors={errors('coaches')} />
       <SubmitButton className="self-start" size="sm">
@@ -118,8 +143,20 @@ function FeaturedVideoForm({ entry }: { entry?: EditorData['featuredVideos'][num
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
       <FormMessage state={state} />
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
-      <TextField name="youtubeUrl" label="YouTube or Vimeo link" defaultValue={entry?.youtubeUrl} isRequired errors={errors('youtubeUrl')} />
-      <TextField name="howToIdentify" label="How to identify me" defaultValue={entry?.howToIdentify} errors={errors('howToIdentify')} hint="Up to 150 characters." />
+      <TextField
+        name="youtubeUrl"
+        label="YouTube or Vimeo link"
+        defaultValue={entry?.youtubeUrl}
+        isRequired
+        errors={errors('youtubeUrl')}
+      />
+      <TextField
+        name="howToIdentify"
+        label="How to identify me"
+        defaultValue={entry?.howToIdentify}
+        errors={errors('howToIdentify')}
+        hint="Up to 150 characters."
+      />
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add video'}
       </SubmitButton>
@@ -127,13 +164,25 @@ function FeaturedVideoForm({ entry }: { entry?: EditorData['featuredVideos'][num
   )
 }
 
-export function VideosSection({ highlightVideoUrl, featured }: { highlightVideoUrl: string; featured: EditorData['featuredVideos'] }): React.JSX.Element {
+export function VideosSection({
+  highlightVideoUrl,
+  featured,
+}: {
+  highlightVideoUrl: string
+  featured: EditorData['featuredVideos']
+}): React.JSX.Element {
   const highlight = useSection(saveHighlightVideo)
   return (
     <SectionCard id="videos" title="Videos">
       <form action={highlight.formAction} className="flex flex-col gap-sm" noValidate>
         <FormMessage state={highlight.state} />
-        <TextField name="highlightVideoUrl" label="Highlight video" defaultValue={highlightVideoUrl} errors={highlight.errors('highlightVideoUrl')} hint="A YouTube or Vimeo link." />
+        <TextField
+          name="highlightVideoUrl"
+          label="Highlight video"
+          defaultValue={highlightVideoUrl}
+          errors={highlight.errors('highlightVideoUrl')}
+          hint="A YouTube or Vimeo link."
+        />
         <SubmitButton className="self-start" size="sm">
           Save
         </SubmitButton>

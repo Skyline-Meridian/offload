@@ -29,7 +29,15 @@ function isActive(pathname: string, href: string | undefined): boolean {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }): React.JSX.Element {
+function NavLink({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: NavItem
+  pathname: string
+  onNavigate: () => void
+}): React.JSX.Element {
   if (item.children) {
     return (
       <li className="group relative">
@@ -89,7 +97,10 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
         <nav
           id="main-menu"
           aria-label="Main"
-          className={cn('flex-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:bg-white max-lg:p-md', !open && 'max-lg:hidden')}
+          className={cn(
+            'flex-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:bg-white max-lg:p-md',
+            !open && 'max-lg:hidden',
+          )}
         >
           <ul className="flex items-center justify-end gap-lg max-lg:flex-col max-lg:items-start max-lg:gap-xs">
             {mainNav.map((item) => (

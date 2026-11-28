@@ -20,7 +20,14 @@ export async function deleteAccount(userId: string): Promise<void> {
   const { fileIds, organisationFileIds } = await db.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
       where: { id: userId },
-      select: { id: true, role: true, status: true, email: true, isNewsletterOptedIn: true, playerProfile: { select: { id: true } } },
+      select: {
+        id: true,
+        role: true,
+        status: true,
+        email: true,
+        isNewsletterOptedIn: true,
+        playerProfile: { select: { id: true } },
+      },
     })
     if (!user || user.status === 'DELETED') throw new DomainError('not-found', 'This account was not found.')
     await assertUserCanLeave(tx, userId)
@@ -31,17 +38,36 @@ export async function deleteAccount(userId: string): Promise<void> {
     const organisationFileIds: string[] = []
     const memberships = await tx.organisationMember.findMany({
       where: { userId, status: { in: ['PENDING', 'ACTIVE'] } },
-      select: { id: true, source: true, organisationId: true, organisation: { select: { status: true, deletedAt: true } } },
+      select: {
+        id: true,
+        source: true,
+        organisationId: true,
+        organisation: { select: { status: true, deletedAt: true } },
+      },
     })
     for (const member of memberships) {
       await tx.organisationMember.update({ where: { id: member.id }, data: { status: 'REMOVED' } })
-      if (member.source !== 'NEW_ORGANISATION' || member.organisation.status === 'PUBLISHED' || member.organisation.deletedAt) continue
-      const others = await tx.organisationMember.count({ where: { organisationId: member.organisationId, status: { in: ['PENDING', 'ACTIVE'] }, userId: { not: userId } } })
+      if (
+        member.source !== 'NEW_ORGANISATION' ||
+        member.organisation.status === 'PUBLISHED' ||
+        member.organisation.deletedAt
+      )
+        continue
+      const others = await tx.organisationMember.count({
+        where: {
+          organisationId: member.organisationId,
+          status: { in: ['PENDING', 'ACTIVE'] },
+          userId: { not: userId },
+        },
+      })
       if (others > 0) continue
       organisationFileIds.push(...(await deleteOrganisationInTransaction(tx, member.organisationId)))
     }
 
-    const files = await tx.file.findMany({ where: { ownerId: userId, purpose: { in: [...PERSONAL_PURPOSES] } }, select: { id: true } })
+    const files = await tx.file.findMany({
+      where: { ownerId: userId, purpose: { in: [...PERSONAL_PURPOSES] } },
+      select: { id: true },
+    })
     const fileIds = files.map((f) => f.id)
     await tx.verificationDocument.deleteMany({ where: { fileId: { in: fileIds } } })
 
@@ -135,7 +161,13 @@ export async function deleteAccount(userId: string): Promise<void> {
     })
     await notifyRealtime(tx, { type: 'session.revoked', userId })
     if (user.isNewsletterOptedIn) await enqueue(tx, 'newsletter.unsubscribe', { userId, email: user.email })
-    await audit(tx, { action: 'account.deleted', subjectType: 'User', subjectId: userId, relatedUserIds: [userId], data: { role: user.role } })
+    await audit(tx, {
+      action: 'account.deleted',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      data: { role: user.role },
+    })
     return { fileIds, organisationFileIds }
   })
   await removeFiles([...fileIds, ...organisationFileIds])

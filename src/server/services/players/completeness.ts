@@ -18,8 +18,16 @@ export async function completenessFor(profile: OwnPlayerProfile): Promise<Comple
     profile.bench1rmKg,
     profile.squat1rmKg,
   ].filter((v) => v !== null).length
-  const positions = [profile.primaryPositionId, profile.secondaryPositionId, profile.otherPositionId].filter(Boolean).length
-  const socials = [profile.instagramUrl, profile.youtubeUrl, profile.linkedinUrl, profile.facebookUrl, profile.xUrl].filter(Boolean).length
+  const positions = [profile.primaryPositionId, profile.secondaryPositionId, profile.otherPositionId].filter(
+    Boolean,
+  ).length
+  const socials = [
+    profile.instagramUrl,
+    profile.youtubeUrl,
+    profile.linkedinUrl,
+    profile.facebookUrl,
+    profile.xUrl,
+  ].filter(Boolean).length
 
   return profileCompleteness({
     hasPicture: Boolean(profile.user.profilePictureId),

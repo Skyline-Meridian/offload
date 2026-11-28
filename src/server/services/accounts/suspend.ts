@@ -9,7 +9,6 @@ import { assertUserCanLeave } from '@/server/services/accounts/guards'
 import { withdrawOpenApplicationsFor } from '@/server/services/applications'
 import { listPlayer, unlistPlayer } from '@/server/services/players/listing'
 
-
 /** Staff suspend an account (ADM-7.3). Sessions end, players leave the directory and open applications are withdrawn. */
 export async function suspendUser(userId: string, reason: string): Promise<void> {
   const text = reasonSchema.parse(reason)
@@ -25,13 +24,22 @@ export async function suspendUser(userId: string, reason: string): Promise<void>
       await withdrawOpenApplicationsFor(tx, userId)
     }
     await notifyRealtime(tx, { type: 'session.revoked', userId })
-    await audit(tx, { action: 'user.suspended', subjectType: 'User', subjectId: userId, relatedUserIds: [userId], data: { reason: text } })
+    await audit(tx, {
+      action: 'user.suspended',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      data: { reason: text },
+    })
   })
 }
 
 export async function reactivateUser(userId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true, status: true, documentStatus: true } })
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { role: true, status: true, documentStatus: true },
+    })
     if (!user || user.status !== 'SUSPENDED') throw new DomainError('bad-state', 'This account is not suspended.')
     await tx.user.update({ where: { id: userId }, data: { status: 'ACTIVE' } })
     if (user.role === 'PLAYER' && user.documentStatus === 'VERIFIED') await listPlayer(tx, userId)

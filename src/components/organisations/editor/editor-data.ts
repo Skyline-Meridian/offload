@@ -40,10 +40,22 @@ type Own = {
   youtubeUrl: string | null
   documentFileId: string | null
   leagues: { leagueId: string }[]
-  coaches: { id: string; name: string; jobRole: string; startDate: Date; endDate: Date | null; photoFileId: string | null }[]
+  coaches: {
+    id: string
+    name: string
+    jobRole: string
+    startDate: Date
+    endDate: Date | null
+    photoFileId: string | null
+  }[]
   seasons: { id: string; label: string; startDate: Date; endDate: Date }[]
   trainingSessions: { id: string; day: string; startTime: string; endTime: string }[]
-  pathways: { id: string; institutionId: string | null; institutionText: string | null; institution: { name: string } | null }[]
+  pathways: {
+    id: string
+    institutionId: string | null
+    institutionText: string | null
+    institution: { name: string } | null
+  }[]
   changeRequests: { changes: unknown }[]
   members: { userId: string; user: { firstName: string | null; lastName: string | null } }[]
 }
@@ -110,13 +122,28 @@ export function toOrganisationEditorData(org: Own, viewerUserId: string): Organi
       endDate: toDateInputValue(c.endDate),
       photoFileId: s(c.photoFileId),
     })),
-    seasons: org.seasons.map((x) => ({ id: x.id, label: x.label, startDate: toDateInputValue(x.startDate), endDate: toDateInputValue(x.endDate) })),
+    seasons: org.seasons.map((x) => ({
+      id: x.id,
+      label: x.label,
+      startDate: toDateInputValue(x.startDate),
+      endDate: toDateInputValue(x.endDate),
+    })),
     sessions: [...org.trainingSessions]
       .sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) || a.startTime.localeCompare(b.startTime))
       .map((x) => ({ id: x.id, day: x.day, startTime: x.startTime, endTime: x.endTime })),
-    pathways: org.pathways.map((p) => ({ id: p.id, institutionId: s(p.institutionId), institutionText: s(p.institutionText), institutionName: s(p.institution?.name) })),
-    pendingChanges: Object.entries(pending).map(([key, value]) => ({ label: changeLabels[key] ?? key, value: key === 'documentFileId' ? 'New document' : String(value ?? '') })),
-    otherManagers: org.members.filter((m) => m.userId !== viewerUserId).map((m) => `${m.user.firstName ?? ''} ${m.user.lastName ?? ''}`.trim()),
+    pathways: org.pathways.map((p) => ({
+      id: p.id,
+      institutionId: s(p.institutionId),
+      institutionText: s(p.institutionText),
+      institutionName: s(p.institution?.name),
+    })),
+    pendingChanges: Object.entries(pending).map(([key, value]) => ({
+      label: changeLabels[key] ?? key,
+      value: key === 'documentFileId' ? 'New document' : String(value ?? ''),
+    })),
+    otherManagers: org.members
+      .filter((m) => m.userId !== viewerUserId)
+      .map((m) => `${m.user.firstName ?? ''} ${m.user.lastName ?? ''}`.trim()),
     canResubmit: org.status === 'REJECTED',
   }
 }

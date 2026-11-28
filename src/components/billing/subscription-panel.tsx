@@ -14,9 +14,26 @@ import { formatMoney } from '@/lib/format/money'
 import { idleFormState, type FormState } from '@/lib/form-state'
 import type { BillingDetails, ShownStatus, SubscriptionPageData } from '@/lib/view-models/billing'
 
-const statusVariant: Record<ShownStatus, BadgeVariant> = { Trial: 'accent', Active: 'success', Cancelled: 'warning', 'Past due': 'error', Paused: 'warning', Ended: 'neutral' }
+const statusVariant: Record<ShownStatus, BadgeVariant> = {
+  Trial: 'accent',
+  Active: 'success',
+  Cancelled: 'warning',
+  'Past due': 'error',
+  Paused: 'warning',
+  Ended: 'neutral',
+}
 
-function ActionButton({ action, label, variant = 'ghost', confirm }: { action: () => Promise<FormState>; label: string; variant?: 'ghost' | 'danger' | 'primary'; confirm?: string }): React.JSX.Element {
+function ActionButton({
+  action,
+  label,
+  variant = 'ghost',
+  confirm,
+}: {
+  action: () => Promise<FormState>
+  label: string
+  variant?: 'ghost' | 'danger' | 'primary'
+  confirm?: string
+}): React.JSX.Element {
   const [state, formAction, pending] = useActionState<FormState>(() => action(), idleFormState)
   return (
     <form
@@ -57,17 +74,29 @@ export function SubscriptionPanel({ subscription: s, details }: Props): React.JS
         <h2 className="text-h3">{s.planName}</h2>
         <Badge variant={statusVariant[s.shownStatus]}>{s.shownStatus}</Badge>
       </div>
-      {s.shownStatus === 'Past due' ? <Alert variant="error">Your payment failed. Update your payment method to keep your access.</Alert> : null}
-      {s.isCancelledAtPeriodEnd && s.currentPeriodEnd ? <Alert variant="warning">Your subscription ends on {formatDate(s.currentPeriodEnd)}. You keep access until then.</Alert> : null}
+      {s.shownStatus === 'Past due' ? (
+        <Alert variant="error">Your payment failed. Update your payment method to keep your access.</Alert>
+      ) : null}
+      {s.isCancelledAtPeriodEnd && s.currentPeriodEnd ? (
+        <Alert variant="warning">
+          Your subscription ends on {formatDate(s.currentPeriodEnd)}. You keep access until then.
+        </Alert>
+      ) : null}
       <dl className="grid gap-xs md:grid-cols-2">
         {(
           [
             ['Price', s.amountPence !== null ? `${formatMoney(s.amountPence)} per ${every}` : null],
             ['Started', formatDate(s.startedAt)],
-            [s.isCancelledAtPeriodEnd ? 'Ends' : 'Next payment', s.currentPeriodEnd ? formatDate(s.currentPeriodEnd) : null],
+            [
+              s.isCancelledAtPeriodEnd ? 'Ends' : 'Next payment',
+              s.currentPeriodEnd ? formatDate(s.currentPeriodEnd) : null,
+            ],
             ['Bought by', s.purchasedBy],
             ['Card', details?.card ?? null],
-            ['Waiting plan change', s.scheduledPlan ? `${s.scheduledPlan.name} (${formatMoney(s.scheduledPlan.amountPence)})` : null],
+            [
+              'Waiting plan change',
+              s.scheduledPlan ? `${s.scheduledPlan.name} (${formatMoney(s.scheduledPlan.amountPence)})` : null,
+            ],
           ] as [string, string | null][]
         )
           .filter(([, v]) => v)
@@ -81,7 +110,11 @@ export function SubscriptionPanel({ subscription: s, details }: Props): React.JS
       {details ? (
         <div className="flex flex-col gap-2xs">
           <h3 className="text-h5">Billing details</h3>
-          <p className="text-body">{[details.billingName, details.company, details.email, details.phone, details.address].filter(Boolean).join(' · ') || 'None yet'}</p>
+          <p className="text-body">
+            {[details.billingName, details.company, details.email, details.phone, details.address]
+              .filter(Boolean)
+              .join(' · ') || 'None yet'}
+          </p>
         </div>
       ) : null}
       <div className="flex flex-wrap items-start gap-sm">
@@ -90,12 +123,20 @@ export function SubscriptionPanel({ subscription: s, details }: Props): React.JS
         {s.isCancelledAtPeriodEnd ? (
           <ActionButton action={undoCancellation} label="Undo cancellation" variant="primary" />
         ) : (
-          <ActionButton action={cancelSubscription} label="Cancel subscription" variant="danger" confirm="Cancel your subscription at the end of the period?" />
+          <ActionButton
+            action={cancelSubscription}
+            label="Cancel subscription"
+            variant="danger"
+            confirm="Cancel your subscription at the end of the period?"
+          />
         )}
         {s.scheduledPlan ? (
           <ActionButton action={cancelSwitch} label="Cancel plan change" />
         ) : s.switchTarget && !s.isCancelledAtPeriodEnd ? (
-          <SwitchForm planId={s.switchTarget.id} label={`Switch to ${s.switchTarget.name} (${formatMoney(s.switchTarget.amountPence)}) at the end of the period`} />
+          <SwitchForm
+            planId={s.switchTarget.id}
+            label={`Switch to ${s.switchTarget.name} (${formatMoney(s.switchTarget.amountPence)}) at the end of the period`}
+          />
         ) : null}
       </div>
     </Card>

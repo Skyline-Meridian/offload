@@ -13,11 +13,17 @@ export const emailTypes = {
   'message.new': { templateId: 'tpl_message_new', variables: ['firstName', 'senderName', 'link'] },
   'contact.received': { templateId: 'tpl_contact_received', variables: ['senderName', 'subject', 'message'] },
   // outcome: "approved", "not approved" or "withdrawn". reason: the staff member's note, empty when there is none.
-  'verification.decided': { templateId: 'tpl_verification_decided', variables: ['firstName', 'subjectName', 'outcome', 'reason', 'link'] },
+  'verification.decided': {
+    templateId: 'tpl_verification_decided',
+    variables: ['firstName', 'subjectName', 'outcome', 'reason', 'link'],
+  },
   'staff.pending': { templateId: 'tpl_staff_pending', variables: ['firstName', 'summary', 'link'] },
   'staff.summary': { templateId: 'tpl_staff_summary', variables: ['firstName', 'summary', 'link'] },
   'account.export-ready': { templateId: 'tpl_account_export_ready', variables: ['firstName', 'link'] },
-  'account.unverified-reminder': { templateId: 'tpl_account_unverified_reminder', variables: ['firstName', 'daysLeft', 'link'] },
+  'account.unverified-reminder': {
+    templateId: 'tpl_account_unverified_reminder',
+    variables: ['firstName', 'daysLeft', 'link'],
+  },
   // Every billing email has the same variables. A template uses the ones that make sense for it; the others are empty.
   'billing.subscription-started': { templateId: 'tpl_billing_subscription_started', variables: billingVariables },
   'billing.trial-started': { templateId: 'tpl_billing_trial_started', variables: billingVariables },

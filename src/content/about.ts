@@ -22,7 +22,8 @@ export const about = {
 export const contactDetails = {
   eyebrow: 'Our Contact Details',
   title: 'Get in touch with us',
-  intro: 'Offload is aimed at improving rugby’s interpersonal relationships by linking a database of players with clubs to help with recruitment and unions to keep track of who is eligible to play for them.',
+  intro:
+    'Offload is aimed at improving rugby’s interpersonal relationships by linking a database of players with clubs to help with recruitment and unions to keep track of who is eligible to play for them.',
   headquarters: '84 Greenford Avenue W7 3QT',
   hours: 'Monday - Friday, 10 AM - 5 PM',
   phone: '+44 8754 544 665',

@@ -25,10 +25,29 @@ export function IdentitySection({ data, reference, action = saveIdentity }: Prop
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
         <div className="grid gap-md md:grid-cols-2">
-          <TextField name="firstName" label="First name" defaultValue={data.firstName} isRequired errors={errors('firstName')} />
-          <TextField name="lastName" label="Last name" defaultValue={data.lastName} isRequired errors={errors('lastName')} />
+          <TextField
+            name="firstName"
+            label="First name"
+            defaultValue={data.firstName}
+            isRequired
+            errors={errors('firstName')}
+          />
+          <TextField
+            name="lastName"
+            label="Last name"
+            defaultValue={data.lastName}
+            isRequired
+            errors={errors('lastName')}
+          />
         </div>
-        <TextField name="dateOfBirth" label="Date of birth" type="date" defaultValue={data.dateOfBirth} isRequired errors={errors('dateOfBirth')} />
+        <TextField
+          name="dateOfBirth"
+          label="Date of birth"
+          type="date"
+          defaultValue={data.dateOfBirth}
+          isRequired
+          errors={errors('dateOfBirth')}
+        />
         <Select
           name="nationalities"
           label="Nationality"
@@ -39,9 +58,23 @@ export function IdentitySection({ data, reference, action = saveIdentity }: Prop
           hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
           errors={errors('nationalities')}
         />
-        <TextField name="personalPhone" label="Phone number" type="tel" defaultValue={data.personalPhone} errors={errors('personalPhone')} hint="Only Offload staff can see this." />
+        <TextField
+          name="personalPhone"
+          label="Phone number"
+          type="tel"
+          defaultValue={data.personalPhone}
+          errors={errors('personalPhone')}
+          hint="Only Offload staff can see this."
+        />
         <TextField name="bio" label="Biography" multiline rows={6} defaultValue={data.bio} errors={errors('bio')} />
-        <UploadField name="profilePictureId" label="Profile picture" purpose="PROFILE_PICTURE" defaultFileId={data.profilePictureId} hint="JPEG, PNG, WebP, HEIC or AVIF, up to 2 MB." errors={errors('profilePictureId')} />
+        <UploadField
+          name="profilePictureId"
+          label="Profile picture"
+          purpose="PROFILE_PICTURE"
+          defaultFileId={data.profilePictureId}
+          hint="JPEG, PNG, WebP, HEIC or AVIF, up to 2 MB."
+          errors={errors('profilePictureId')}
+        />
         <SubmitButton className="self-start">Save</SubmitButton>
       </form>
     </SectionCard>

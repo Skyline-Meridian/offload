@@ -63,7 +63,11 @@ export async function organisationMetadata(type: OrgTypeKey, params: Promise<{ s
   return {
     title: org.name,
     description,
-    openGraph: { title: org.name, description, images: org.logoFileId ? [routes.media(org.logoFileId, 'header')] : undefined },
+    openGraph: {
+      title: org.name,
+      description,
+      images: org.logoFileId ? [routes.media(org.logoFileId, 'header')] : undefined,
+    },
   }
 }
 
@@ -73,7 +77,13 @@ async function ViewerActions({ organisationId }: { organisationId: string }): Pr
   return <LinkButton href={`${routes.messages}?org=${organisationId}`}>Message</LinkButton>
 }
 
-async function PlayersSection({ organisationId, type }: { organisationId: string; type: OrgTypeKey }): Promise<React.JSX.Element | null> {
+async function PlayersSection({
+  organisationId,
+  type,
+}: {
+  organisationId: string
+  type: OrgTypeKey
+}): Promise<React.JSX.Element | null> {
   if (type === 'BRAND') return null
   const viewer = await getViewer()
   if (!viewer) {
@@ -88,7 +98,9 @@ async function PlayersSection({ organisationId, type }: { organisationId: string
     return (
       <section className="flex flex-col gap-xs">
         <h2 className="text-h3">Players</h2>
-        <p className="text-body">{viewer.role === 'MANAGER' ? messages.playersNeedSubscription : messages.verificationRequired}</p>
+        <p className="text-body">
+          {viewer.role === 'MANAGER' ? messages.playersNeedSubscription : messages.verificationRequired}
+        </p>
       </section>
     )
   }
@@ -107,7 +119,13 @@ async function PlayersSection({ organisationId, type }: { organisationId: string
 }
 
 /** The public page of one organisation. Shared by the four route files. */
-export async function OrganisationPublicPage({ type, params }: { type: OrgTypeKey; params: Promise<{ slug: string }> }): Promise<React.JSX.Element> {
+export async function OrganisationPublicPage({
+  type,
+  params,
+}: {
+  type: OrgTypeKey
+  params: Promise<{ slug: string }>
+}): Promise<React.JSX.Element> {
   const { slug } = await params
   const org = await getCachedOrganisation(type, slug)
   if (!org) {

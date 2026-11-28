@@ -39,11 +39,15 @@ export async function startCheckout(viewer: Viewer, planId: string): Promise<str
   const manager: ManagerViewer = viewer
   const plan = await db.plan.findUnique({ where: { id: planId }, include: { prices: true } })
   if (!plan) throw new DomainError('not-found', 'This plan is not available.')
-  const paid = await db.subscription.findFirst({ where: { organisationId: manager.organisation.id, kind: 'PAID', status: { not: 'ENDED' } }, select: { id: true } })
+  const paid = await db.subscription.findFirst({
+    where: { organisationId: manager.organisation.id, kind: 'PAID', status: { not: 'ENDED' } },
+    select: { id: true },
+  })
   const block = buyBlock(viewer, plan, paid !== null)
   if (block) throw new DomainError(block, buyBlockMessages[block])
   const price = plan.prices.find((p) => p.id === plan.currentPriceId)
-  if (!price || price.stripePriceId.startsWith('unconfigured_')) throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
+  if (!price || price.stripePriceId.startsWith('unconfigured_'))
+    throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
 
   const organisationId = manager.organisation.id
   const stripe = getStripe()
@@ -54,8 +58,13 @@ export async function startCheckout(viewer: Viewer, planId: string): Promise<str
   for (const session of open.data) await stripe.checkout.sessions.expire(session.id).catch(() => undefined)
 
   // A running staff trial carries over: the paid plan starts when the trial would have ended (SUB-2.5).
-  const trial = await db.subscription.findFirst({ where: { organisationId, kind: 'TRIAL', status: 'TRIALING', currentPeriodEnd: { gt: new Date() } }, select: { currentPeriodEnd: true } })
-  const trialEnd = trial?.currentPeriodEnd ? Math.floor(Math.max(trial.currentPeriodEnd.getTime(), Date.now() + FORTY_EIGHT_HOURS) / 1000) : null
+  const trial = await db.subscription.findFirst({
+    where: { organisationId, kind: 'TRIAL', status: 'TRIALING', currentPeriodEnd: { gt: new Date() } },
+    select: { currentPeriodEnd: true },
+  })
+  const trialEnd = trial?.currentPeriodEnd
+    ? Math.floor(Math.max(trial.currentPeriodEnd.getTime(), Date.now() + FORTY_EIGHT_HOURS) / 1000)
+    : null
 
   const every = plan.interval === 'MONTH' ? 'month' : 'year'
   const params: Stripe.Checkout.SessionCreateParams = {
@@ -72,7 +81,9 @@ export async function startCheckout(viewer: Viewer, planId: string): Promise<str
     allow_promotion_codes: true,
     billing_address_collection: 'required',
     phone_number_collection: { enabled: true },
-    custom_fields: [{ key: 'company', label: { type: 'custom', custom: 'Company name' }, type: 'text', optional: true }],
+    custom_fields: [
+      { key: 'company', label: { type: 'custom', custom: 'Company name' }, type: 'text', optional: true },
+    ],
     customer_update: { name: 'auto', address: 'auto' },
     consent_collection: { terms_of_service: 'required' },
     custom_text: {
@@ -86,8 +97,11 @@ export async function startCheckout(viewer: Viewer, planId: string): Promise<str
     success_url: `${env.APP_URL}${routes.billingSuccess}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.APP_URL}${routes.pricing}`,
   }
-  const session = await stripe.checkout.sessions.create(params, { idempotencyKey: `checkout:${organisationId}:${price.id}:${Math.floor(Date.now() / 60000)}` })
-  if (!session.url) throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
+  const session = await stripe.checkout.sessions.create(params, {
+    idempotencyKey: `checkout:${organisationId}:${price.id}:${Math.floor(Date.now() / 60000)}`,
+  })
+  if (!session.url)
+    throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
   return session.url
 }
 
@@ -100,22 +114,39 @@ export type CheckoutResult =
 export async function completeCheckout(viewer: Viewer, sessionId: string): Promise<CheckoutResult> {
   if (!canManageBilling(viewer)) throw new DomainError('not-allowed', buyBlockMessages['not-verified'])
   const session = await getStripe().checkout.sessions.retrieve(sessionId, { expand: ['subscription'] })
-  if (session.client_reference_id !== viewer.organisation.id) throw new DomainError('not-allowed', 'This payment belongs to another organisation.')
+  if (session.client_reference_id !== viewer.organisation.id)
+    throw new DomainError('not-allowed', 'This payment belongs to another organisation.')
   if (session.status === 'expired') return { state: 'failed' }
   if (session.status !== 'complete' || !session.subscription) return { state: 'waiting' }
 
-  const subscription = typeof session.subscription === 'string' ? await getStripe().subscriptions.retrieve(session.subscription, { expand: ['discounts'] }) : session.subscription
+  const subscription =
+    typeof session.subscription === 'string'
+      ? await getStripe().subscriptions.retrieve(session.subscription, { expand: ['discounts'] })
+      : session.subscription
   await applyOrHandleDuplicate(subscription)
-  const local = await db.subscription.findUnique({ where: { stripeSubscriptionId: idOf(subscription) ?? '' }, include: { plan: true } })
+  const local = await db.subscription.findUnique({
+    where: { stripeSubscriptionId: idOf(subscription) ?? '' },
+    include: { plan: true },
+  })
   if (!local) return { state: 'waiting' }
-  const price = local.planPriceId ? await db.planPrice.findUnique({ where: { id: local.planPriceId }, select: { amountPence: true } }) : null
-  return { state: 'done', planName: local.plan.name, amountPence: price?.amountPence ?? 0, nextDate: local.currentPeriodEnd }
+  const price = local.planPriceId
+    ? await db.planPrice.findUnique({ where: { id: local.planPriceId }, select: { amountPence: true } })
+    : null
+  return {
+    state: 'done',
+    planName: local.plan.name,
+    amountPence: price?.amountPence ?? 0,
+    nextDate: local.currentPeriodEnd,
+  }
 }
 
 /** A Stripe Customer Portal session for payment method and billing details. */
 export async function createPortalUrl(viewer: Viewer): Promise<string> {
   if (!canManageBilling(viewer)) throw new DomainError('not-allowed', buyBlockMessages['not-verified'])
-  const account = await db.billingAccount.findUnique({ where: { organisationId: viewer.organisation.id }, select: { stripeCustomerId: true } })
+  const account = await db.billingAccount.findUnique({
+    where: { organisationId: viewer.organisation.id },
+    select: { stripeCustomerId: true },
+  })
   if (!account) throw new DomainError('no-account', 'You have no billing details yet.')
   const session = await getStripe().billingPortal.sessions.create({
     customer: account.stripeCustomerId,
@@ -128,7 +159,10 @@ export async function createPortalUrl(viewer: Viewer): Promise<string> {
 /** A short-lived link to the invoice PDF (06 design section 6.1). */
 export async function invoicePdfUrl(viewer: Viewer, paymentId: string): Promise<string> {
   if (!canManageBilling(viewer)) throw new DomainError('not-allowed', buyBlockMessages['not-verified'])
-  const payment = await db.payment.findFirst({ where: { id: paymentId, organisationId: viewer.organisation.id }, select: { stripeInvoiceId: true } })
+  const payment = await db.payment.findFirst({
+    where: { id: paymentId, organisationId: viewer.organisation.id },
+    select: { stripeInvoiceId: true },
+  })
   if (!payment?.stripeInvoiceId) throw new DomainError('not-found', 'Invoice not found.')
   const invoice = await getStripe().invoices.retrieve(payment.stripeInvoiceId)
   if (!invoice.invoice_pdf) throw new DomainError('not-found', 'Invoice not found.')

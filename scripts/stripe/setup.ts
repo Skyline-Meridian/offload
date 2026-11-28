@@ -27,7 +27,8 @@ const result: Record<string, { productId: string; priceId: string }> = {}
 
 for (const plan of plans) {
   const found = await stripe.products.search({ query: `metadata['offloadKey']:'${plan.key}'`, limit: 1 })
-  const product = found.data[0] ?? (await stripe.products.create({ name: plan.name, metadata: { offloadKey: plan.key } }))
+  const product =
+    found.data[0] ?? (await stripe.products.create({ name: plan.name, metadata: { offloadKey: plan.key } }))
 
   const prices = await stripe.prices.list({ lookup_keys: [plan.key], active: true, limit: 1 })
   const price =
@@ -45,10 +46,16 @@ for (const plan of plans) {
 }
 
 // Customer Portal: payment method, billing details and invoices only. Cancel and plan changes happen on our own page.
-const existing = (await stripe.billingPortal.configurations.list({ active: true, limit: 20 })).data.find((c) => c.metadata?.offload === 'portal')
+const existing = (await stripe.billingPortal.configurations.list({ active: true, limit: 20 })).data.find(
+  (c) => c.metadata?.offload === 'portal',
+)
 const portalSettings: Stripe.BillingPortal.ConfigurationCreateParams = {
   metadata: { offload: 'portal' },
-  business_profile: { headline: 'Offload billing', privacy_policy_url: `${siteUrl}/privacy-policy`, terms_of_service_url: `${siteUrl}/terms-and-conditions` },
+  business_profile: {
+    headline: 'Offload billing',
+    privacy_policy_url: `${siteUrl}/privacy-policy`,
+    terms_of_service_url: `${siteUrl}/terms-and-conditions`,
+  },
   features: {
     payment_method_update: { enabled: true },
     customer_update: { enabled: true, allowed_updates: ['name', 'email', 'address', 'phone'] },

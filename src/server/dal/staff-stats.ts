@@ -82,7 +82,11 @@ export async function getStaffStats(): Promise<StaffStats> {
     organisations: [
       { label: 'Clubs', value: o.clubs ?? 0, href: `${routes.staff.organisations}?type=CLUB` },
       { label: 'Unions', value: o.unions ?? 0, href: `${routes.staff.organisations}?type=UNION` },
-      { label: 'Colleges and universities', value: o.institutions ?? 0, href: `${routes.staff.organisations}?type=INSTITUTION` },
+      {
+        label: 'Colleges and universities',
+        value: o.institutions ?? 0,
+        href: `${routes.staff.organisations}?type=INSTITUTION`,
+      },
       { label: 'Brands', value: o.brands ?? 0, href: `${routes.staff.organisations}?type=BRAND` },
       { label: 'Published', value: o.published ?? 0, href: `${routes.staff.organisations}?status=PUBLISHED` },
       { label: 'Waiting for review', value: o.pending ?? 0, href: `${routes.staff.organisations}?status=PENDING` },

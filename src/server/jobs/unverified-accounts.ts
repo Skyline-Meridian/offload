@@ -27,7 +27,14 @@ export async function unverifiedAccounts(): Promise<Record<string, number>> {
       documentStatus: { not: 'VERIFIED' },
       createdAt: { lt: new Date(now - FIRST_REMINDER_DAYS * DAY_MS) },
     },
-    select: { id: true, email: true, firstName: true, createdAt: true, legacyRegisteredAt: true, unverifiedReminderStage: true },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      createdAt: true,
+      legacyRegisteredAt: true,
+      unverifiedReminderStage: true,
+    },
   })
   let reminded = 0
   let deleted = 0
@@ -47,7 +54,11 @@ export async function unverifiedAccounts(): Promise<Record<string, number>> {
           type: 'account.unverified-reminder',
           to: user.email,
           userId: user.id,
-          variables: { firstName: user.firstName ?? 'there', daysLeft: String(DELETE_DAYS - age), link: `${env.APP_URL}${routes.verification}` },
+          variables: {
+            firstName: user.firstName ?? 'there',
+            daysLeft: String(DELETE_DAYS - age),
+            link: `${env.APP_URL}${routes.verification}`,
+          },
         })
       })
       reminded += 1

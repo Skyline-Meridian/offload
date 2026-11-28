@@ -28,17 +28,34 @@ export default async function StaffSettingsPage(): Promise<React.JSX.Element> {
           <h2 className="text-h4">Email</h2>
           <ActionForm action={saveSettingsAction} submitLabel="Save">
             <FormTextField name="emailFromName" label="Sender name" defaultValue={fromName ?? ''} isRequired />
-            <FormTextField name="emailFromAddress" label="Sender address" type="email" defaultValue={fromAddress ?? ''} isRequired />
-            <FormTextField name="supportEmail" label="Support address (contact form messages go here)" type="email" defaultValue={supportEmail ?? ''} isRequired />
+            <FormTextField
+              name="emailFromAddress"
+              label="Sender address"
+              type="email"
+              defaultValue={fromAddress ?? ''}
+              isRequired
+            />
+            <FormTextField
+              name="supportEmail"
+              label="Support address (contact form messages go here)"
+              type="email"
+              defaultValue={supportEmail ?? ''}
+              isRequired
+            />
           </ActionForm>
         </Card>
         <Card as="section">
           <h2 className="text-h4">Terms and conditions</h2>
           <p className="text-body">
             Current version: {termsVersion ?? 'none'}
-            {termsUpdatedAt ? `, set on ${formatDate(new Date(termsUpdatedAt))}` : ''}. A new version shows everyone a banner until they accept it.
+            {termsUpdatedAt ? `, set on ${formatDate(new Date(termsUpdatedAt))}` : ''}. A new version shows everyone a
+            banner until they accept it.
           </p>
-          <ActionForm action={publishTermsAction} submitLabel="Publish new version" confirm="Ask everyone to accept the new terms?">
+          <ActionForm
+            action={publishTermsAction}
+            submitLabel="Publish new version"
+            confirm="Ask everyone to accept the new terms?"
+          >
             <FormTextField name="version" label="New version" isRequired />
           </ActionForm>
         </Card>

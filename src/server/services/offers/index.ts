@@ -23,7 +23,10 @@ async function ownOffer(tx: Tx, organisationId: string, offerId: string) {
 async function assertReferences(tx: Tx, positionIds: string[], skillIds: string[]): Promise<void> {
   const positions = [...new Set(positionIds)]
   const skills = [...new Set(skillIds)]
-  if (positions.length && (await tx.position.count({ where: { id: { in: positions }, isActive: true } })) !== positions.length) {
+  if (
+    positions.length &&
+    (await tx.position.count({ where: { id: { in: positions }, isActive: true } })) !== positions.length
+  ) {
     throw new DomainError('bad-reference', 'One of the chosen positions is not available.')
   }
   if (skills.length && (await tx.skill.count({ where: { id: { in: skills }, isActive: true } })) !== skills.length) {
@@ -54,12 +57,14 @@ export async function saveDraft(ctx: Context, input: OfferDraftInput, offerId?: 
   return db.$transaction(async (tx) => {
     await assertReferences(tx, input.positionIds, input.skillIds)
     if (input.locationPlaceId) {
-      if (!(await placeExists(input.locationPlaceId))) throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
+      if (!(await placeExists(input.locationPlaceId)))
+        throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
     }
     let id = offerId
     if (offerId) {
       const existing = await ownOffer(tx, ctx.organisationId, offerId)
-      if (existing.status !== 'DRAFT' && existing.status !== 'PENDING') throw new DomainError('bad-state', 'Only a draft can be saved as a draft.')
+      if (existing.status !== 'DRAFT' && existing.status !== 'PENDING')
+        throw new DomainError('bad-state', 'Only a draft can be saved as a draft.')
     }
     const base = {
       title: input.title ?? null,
@@ -71,7 +76,10 @@ export async function saveDraft(ctx: Context, input: OfferDraftInput, offerId?: 
     if (id) {
       await tx.offer.update({ where: { id }, data: base })
     } else {
-      const org = await tx.organisation.findUniqueOrThrow({ where: { id: ctx.organisationId }, select: { mapAddress: true, placeId: true } })
+      const org = await tx.organisation.findUniqueOrThrow({
+        where: { id: ctx.organisationId },
+        select: { mapAddress: true, placeId: true },
+      })
       const created = await tx.offer.create({
         data: {
           ...base,
@@ -100,19 +108,29 @@ export async function publish(ctx: Context, input: OfferPublishInput, offerId?: 
       where: { id },
       data: { status: 'PUBLISHED', publishedAt: now, expiresAt: addDays(now, OFFER_LIFETIME_DAYS) },
     })
-    await audit(tx, { action: 'offer.published', subjectType: 'Offer', subjectId: id, relatedOrgId: ctx.organisationId })
+    await audit(tx, {
+      action: 'offer.published',
+      subjectType: 'Offer',
+      subjectId: id,
+      relatedOrgId: ctx.organisationId,
+    })
   })
   return id
 }
 
 /** Edits a draft, pending or published offer. A published offer must still be complete. Dates never change. */
 export async function updateOffer(ctx: Context, offerId: string, input: OfferDraftInput): Promise<void> {
-  const current = await db.offer.findFirst({ where: { id: offerId, organisationId: ctx.organisationId }, select: { status: true } })
+  const current = await db.offer.findFirst({
+    where: { id: offerId, organisationId: ctx.organisationId },
+    select: { status: true },
+  })
   if (!current) throw new DomainError('not-found', 'Offer not found.')
-  if (!['DRAFT', 'PENDING', 'PUBLISHED'].includes(current.status)) throw new DomainError('bad-state', 'This offer can no longer be edited.')
+  if (!['DRAFT', 'PENDING', 'PUBLISHED'].includes(current.status))
+    throw new DomainError('bad-state', 'This offer can no longer be edited.')
   if (current.status === 'PUBLISHED') {
     const complete = offerPublishSchema.safeParse(input)
-    if (!complete.success) throw new DomainError('incomplete', 'A published offer needs a title, description and paid status.')
+    if (!complete.success)
+      throw new DomainError('incomplete', 'A published offer needs a title, description and paid status.')
   }
   const description = cleanDescription(input.description)
   await db.$transaction(async (tx) => {
@@ -139,7 +157,12 @@ export async function closeOffer(ctx: Context, offerId: string): Promise<void> {
     const offer = await ownOffer(tx, ctx.organisationId, offerId)
     if (offer.status !== 'PUBLISHED') throw new DomainError('bad-state', 'Only a published offer can be closed.')
     await tx.offer.update({ where: { id: offerId }, data: { status: 'CLOSED', closedAt: new Date() } })
-    await audit(tx, { action: 'offer.closed', subjectType: 'Offer', subjectId: offerId, relatedOrgId: ctx.organisationId })
+    await audit(tx, {
+      action: 'offer.closed',
+      subjectType: 'Offer',
+      subjectId: offerId,
+      relatedOrgId: ctx.organisationId,
+    })
   })
 }
 
@@ -159,7 +182,13 @@ export async function closeOfferForViolation(staffUserId: string, offerId: strin
       linkPath: '/dashboard/offers',
       subjectName: offer.title ?? 'Offer',
     })
-    await audit(tx, { action: 'offer.closed-by-staff', subjectType: 'Offer', subjectId: offerId, relatedOrgId: offer.organisationId, data: { reason } })
+    await audit(tx, {
+      action: 'offer.closed-by-staff',
+      subjectType: 'Offer',
+      subjectId: offerId,
+      relatedOrgId: offer.organisationId,
+      data: { reason },
+    })
   })
 }
 
@@ -167,10 +196,18 @@ export async function deleteOffer(ctx: Context, offerId: string): Promise<void> 
   await db.$transaction(async (tx) => {
     await ownOffer(tx, ctx.organisationId, offerId)
     if ((await tx.application.count({ where: { offerId } })) > 0) {
-      throw new DomainError('has-applications', "This offer has applications, so it can't be deleted. Close it instead.")
+      throw new DomainError(
+        'has-applications',
+        "This offer has applications, so it can't be deleted. Close it instead.",
+      )
     }
     await tx.offer.delete({ where: { id: offerId } })
-    await audit(tx, { action: 'offer.deleted', subjectType: 'Offer', subjectId: offerId, relatedOrgId: ctx.organisationId })
+    await audit(tx, {
+      action: 'offer.deleted',
+      subjectType: 'Offer',
+      subjectId: offerId,
+      relatedOrgId: ctx.organisationId,
+    })
   })
 }
 

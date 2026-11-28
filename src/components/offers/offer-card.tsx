@@ -17,7 +17,11 @@ export function OfferCard({ offer }: { offer: OfferCardData }): React.JSX.Elemen
           <span className="text-body">{offer.organisationName}</span>
           <span className="flex flex-wrap gap-2xs">
             <Badge>{ORG_TYPE_LABELS[offer.offeredBy]}</Badge>
-            {offer.paid ? <Badge variant={offer.paid === 'PAID' ? 'success' : 'neutral'}>{offer.paid === 'PAID' ? 'Paid' : 'Unpaid'}</Badge> : null}
+            {offer.paid ? (
+              <Badge variant={offer.paid === 'PAID' ? 'success' : 'neutral'}>
+                {offer.paid === 'PAID' ? 'Paid' : 'Unpaid'}
+              </Badge>
+            ) : null}
           </span>
           {offer.positions.length > 0 ? <span className="text-hint">{offer.positions.join(', ')}</span> : null}
           {offer.locationText ? <span className="text-hint">{offer.locationText}</span> : null}

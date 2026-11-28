@@ -53,10 +53,20 @@ export function PricingTable({ plans, states }: Props): React.JSX.Element {
   return (
     <div className="flex flex-col gap-lg">
       <div className="flex gap-xs" role="group" aria-label="Billing period">
-        <Button variant={interval === 'MONTH' ? 'primary' : 'ghost'} size="sm" aria-pressed={interval === 'MONTH'} onPress={() => setInterval('MONTH')}>
+        <Button
+          variant={interval === 'MONTH' ? 'primary' : 'ghost'}
+          size="sm"
+          aria-pressed={interval === 'MONTH'}
+          onPress={() => setInterval('MONTH')}
+        >
           Monthly
         </Button>
-        <Button variant={interval === 'YEAR' ? 'primary' : 'ghost'} size="sm" aria-pressed={interval === 'YEAR'} onPress={() => setInterval('YEAR')}>
+        <Button
+          variant={interval === 'YEAR' ? 'primary' : 'ghost'}
+          size="sm"
+          aria-pressed={interval === 'YEAR'}
+          onPress={() => setInterval('YEAR')}
+        >
           Annual
         </Button>
       </div>

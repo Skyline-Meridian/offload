@@ -32,9 +32,19 @@ type Props = {
  * A form for one Server Action: shows the result message, passes field errors to the fields inside it,
  * and has one submit button. Used for the many small staff and account forms.
  */
-export function ActionForm({ action, submitLabel, variant, size, hidden, confirm, className, children }: Props): React.JSX.Element {
+export function ActionForm({
+  action,
+  submitLabel,
+  variant,
+  size,
+  hidden,
+  confirm,
+  className,
+  children,
+}: Props): React.JSX.Element {
   const [state, formAction] = useActionState(action, idleFormState)
-  const errors = (name: string): string[] | undefined => (state.status === 'error' ? state.fieldErrors?.[name] : undefined)
+  const errors = (name: string): string[] | undefined =>
+    state.status === 'error' ? state.fieldErrors?.[name] : undefined
   return (
     <ErrorsContext.Provider value={errors}>
       <form
@@ -44,13 +54,15 @@ export function ActionForm({ action, submitLabel, variant, size, hidden, confirm
         onSubmit={
           confirm
             ? (event) => {
-              if (!window.confirm(confirm)) event.preventDefault()
-            }
+                if (!window.confirm(confirm)) event.preventDefault()
+              }
             : undefined
         }
       >
         <FormMessage state={state} />
-        {hidden ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />) : null}
+        {hidden
+          ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
+          : null}
         {children}
         <SubmitButton variant={variant} size={size} className="self-start">
           {submitLabel}
@@ -69,9 +81,19 @@ export function FormTextField(props: TextFieldProps): React.JSX.Element {
 }
 
 /** A password field inside an `ActionForm`. The rules checklist is only for choosing a new password; set `showRules` on the sign-up and reset forms instead. */
-export function FormPasswordField({ name, label, autoComplete }: { name: string; label: string; autoComplete: 'new-password' | 'current-password' }): React.JSX.Element {
+export function FormPasswordField({
+  name,
+  label,
+  autoComplete,
+}: {
+  name: string
+  label: string
+  autoComplete: 'new-password' | 'current-password'
+}): React.JSX.Element {
   const errors = useContext(ErrorsContext)
-  return <TextField name={name} label={label} type="password" autoComplete={autoComplete} isRequired errors={errors(name)} />
+  return (
+    <TextField name={name} label={label} type="password" autoComplete={autoComplete} isRequired errors={errors(name)} />
+  )
 }
 
 type SelectProps = Omit<ComponentProps<typeof Select>, 'errors'>

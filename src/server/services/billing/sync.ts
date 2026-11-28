@@ -30,7 +30,8 @@ export function mapStripeStatus(status: Stripe.Subscription.Status): Subscriptio
   }
 }
 
-const fromUnix = (seconds: number | null | undefined): Date | null => (typeof seconds === 'number' ? new Date(seconds * 1000) : null)
+const fromUnix = (seconds: number | null | undefined): Date | null =>
+  typeof seconds === 'number' ? new Date(seconds * 1000) : null
 
 /** In current API versions the period dates are on the subscription item. */
 export function periodOf(subscription: Stripe.Subscription): { start: Date | null; end: Date | null } {
@@ -62,11 +63,20 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
   const customerId = idOf(subscription.customer)
   const organisationId =
     subscription.metadata.organisationId ??
-    (customerId ? (await db.billingAccount.findUnique({ where: { stripeCustomerId: customerId }, select: { organisationId: true } }))?.organisationId : undefined)
+    (customerId
+      ? (
+          await db.billingAccount.findUnique({
+            where: { stripeCustomerId: customerId },
+            select: { organisationId: true },
+          })
+        )?.organisationId
+      : undefined)
   if (!organisationId) throw new Error('Subscription has no organisation')
 
   const priceId = subscription.items.data[0]?.price.id
-  const planPrice = priceId ? await db.planPrice.findUnique({ where: { stripePriceId: priceId }, include: { plan: true } }) : null
+  const planPrice = priceId
+    ? await db.planPrice.findUnique({ where: { stripePriceId: priceId }, include: { plan: true } })
+    : null
   if (!planPrice) throw new Error('Subscription uses a price that is not a known plan price')
 
   const mapped = mapStripeStatus(subscription.status)
@@ -79,7 +89,10 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
     if (!existing) {
       // A cancelled duplicate or an old ended subscription we never stored: nothing to keep.
       if (mapped === 'ENDED') return null
-      const other = await tx.subscription.findFirst({ where: { organisationId, kind: 'PAID', status: { not: 'ENDED' } }, select: { id: true } })
+      const other = await tx.subscription.findFirst({
+        where: { organisationId, kind: 'PAID', status: { not: 'ENDED' } },
+        select: { id: true },
+      })
       if (other) throw new DuplicatePurchaseError(subscription.id, organisationId)
     }
 
@@ -92,7 +105,9 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
     const discount = subscription.discounts.find((d): d is Stripe.Discount => typeof d !== 'string')
     if (discount) {
       const promotionId = idOf(discount.promotion_code)
-      const code = promotionId ? await tx.discountCode.findUnique({ where: { stripePromotionCodeId: promotionId }, select: { id: true } }) : null
+      const code = promotionId
+        ? await tx.discountCode.findUnique({ where: { stripePromotionCodeId: promotionId }, select: { id: true } })
+        : null
       discountCodeId = code?.id ?? discountCodeId
     } else if (subscription.discounts.length === 0) {
       discountCodeId = null
@@ -122,7 +137,8 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
       planPriceId: planPrice.id,
       currentPeriodStart: start,
       currentPeriodEnd: end,
-      isCancelledAtPeriodEnd: subscription.cancel_at_period_end || (subscription.cancel_at !== null && status !== 'ENDED'),
+      isCancelledAtPeriodEnd:
+        subscription.cancel_at_period_end || (subscription.cancel_at !== null && status !== 'ENDED'),
       scheduledPlanId,
       stripeScheduleId: scheduleId,
       discountCodeId,
@@ -145,7 +161,9 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
           planId: planPrice.planId,
           planPriceId: planPrice.id,
           stripeSubscriptionId: subscription.id,
-          purchasedById: /^[0-9a-f-]{36}$/i.test(subscription.metadata.purchasedById ?? '') ? subscription.metadata.purchasedById : null,
+          purchasedById: /^[0-9a-f-]{36}$/i.test(subscription.metadata.purchasedById ?? '')
+            ? subscription.metadata.purchasedById
+            : null,
           startedAt: fromUnix(subscription.start_date) ?? now,
           currentPeriodStart: start,
           currentPeriodEnd: end,
@@ -166,24 +184,50 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
     // ─── Emails only for real changes ───
     const info = { planName: planPrice.plan.name, date: end, link: routes.subscription }
     if (!existing) {
-      await notifyManagers(tx, organisationId, 'billing.subscription-started', { ...info, amountPence: planPrice.amountPence, notificationType: 'billing.started' })
-      await audit(tx, { action: 'billing.subscription.started', subjectType: 'Subscription', subjectId: row.id, relatedOrgId: organisationId })
+      await notifyManagers(tx, organisationId, 'billing.subscription-started', {
+        ...info,
+        amountPence: planPrice.amountPence,
+        notificationType: 'billing.started',
+      })
+      await audit(tx, {
+        action: 'billing.subscription.started',
+        subjectType: 'Subscription',
+        subjectId: row.id,
+        relatedOrgId: organisationId,
+      })
     } else {
       if (existing.status !== 'PAST_DUE' && status === 'PAST_DUE') {
-        await notifyManagers(tx, organisationId, 'billing.payment-failed', { ...info, notificationType: 'billing.payment-failed' })
+        await notifyManagers(tx, organisationId, 'billing.payment-failed', {
+          ...info,
+          notificationType: 'billing.payment-failed',
+        })
         await notifyStaff(tx, organisationId, 'billing.staff-payment-failed', { ...info })
       }
       if (wasPastDue && (status === 'ACTIVE' || status === 'TRIALING')) {
-        await notifyManagers(tx, organisationId, 'billing.payment-recovered', { ...info, notificationType: 'billing.payment-recovered' })
+        await notifyManagers(tx, organisationId, 'billing.payment-recovered', {
+          ...info,
+          notificationType: 'billing.payment-recovered',
+        })
       }
       if (!existing.isCancelledAtPeriodEnd && row.isCancelledAtPeriodEnd && status !== 'ENDED') {
-        await notifyManagers(tx, organisationId, 'billing.cancelled', { ...info, notificationType: 'billing.cancelled' })
+        await notifyManagers(tx, organisationId, 'billing.cancelled', {
+          ...info,
+          notificationType: 'billing.cancelled',
+        })
       }
       if (existing.status !== 'ENDED' && status === 'ENDED') {
-        await notifyManagers(tx, organisationId, 'billing.ended', { ...info, date: accessEndedAt, notificationType: 'billing.ended' })
+        await notifyManagers(tx, organisationId, 'billing.ended', {
+          ...info,
+          date: accessEndedAt,
+          notificationType: 'billing.ended',
+        })
       }
       if (existing.planPriceId && existing.planPriceId !== planPrice.id) {
-        await notifyManagers(tx, organisationId, 'billing.plan-changed', { ...info, amountPence: planPrice.amountPence, notificationType: 'billing.plan-changed' })
+        await notifyManagers(tx, organisationId, 'billing.plan-changed', {
+          ...info,
+          amountPence: planPrice.amountPence,
+          notificationType: 'billing.plan-changed',
+        })
       }
     }
     return { subscriptionId: row.id, created: !existing }
@@ -212,24 +256,39 @@ export async function applyOrHandleDuplicate(subscription: Stripe.Subscription):
 async function handleDuplicatePurchase(subscription: Stripe.Subscription, organisationId: string): Promise<void> {
   const stripe = getStripe()
   if (subscription.status !== 'canceled') {
-    await stripe.subscriptions.cancel(subscription.id, { prorate: false, invoice_now: false }, { idempotencyKey: `dup-cancel:${subscription.id}` })
+    await stripe.subscriptions.cancel(
+      subscription.id,
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: `dup-cancel:${subscription.id}` },
+    )
   }
   const invoiceId = idOf(subscription.latest_invoice)
   if (invoiceId) {
     try {
       const paymentIntent = await paymentIntentForInvoice(invoiceId)
-      if (paymentIntent) await stripe.refunds.create({ payment_intent: paymentIntent, reason: 'duplicate' }, { idempotencyKey: `dup-refund:${subscription.id}` })
+      if (paymentIntent)
+        await stripe.refunds.create(
+          { payment_intent: paymentIntent, reason: 'duplicate' },
+          { idempotencyKey: `dup-refund:${subscription.id}` },
+        )
     } catch (error) {
       log.error('duplicate purchase refund failed', errorInfo(error))
     }
   }
-  await db.$transaction((tx) => notifyStaff(tx, organisationId, 'billing.staff-refund', { link: '/dashboard/staff/billing/subscriptions', notificationType: 'billing.duplicate-purchase' }))
+  await db.$transaction((tx) =>
+    notifyStaff(tx, organisationId, 'billing.staff-refund', {
+      link: '/dashboard/staff/billing/subscriptions',
+      notificationType: 'billing.duplicate-purchase',
+    }),
+  )
   log.warn('duplicate purchase cancelled and refunded', { organisationId })
 }
 
 // ─── Invoices ───────────────────────────────────────────────────────────
 
-export function mapInvoiceStatus(invoice: Pick<Stripe.Invoice, 'status' | 'attempt_count'>): 'PAID' | 'FAILED' | 'OPEN' | 'VOID' {
+export function mapInvoiceStatus(
+  invoice: Pick<Stripe.Invoice, 'status' | 'attempt_count'>,
+): 'PAID' | 'FAILED' | 'OPEN' | 'VOID' {
   if (invoice.status === 'paid') return 'PAID'
   if (invoice.status === 'void' || invoice.status === 'uncollectible') return 'VOID'
   return invoice.attempt_count > 0 ? 'FAILED' : 'OPEN'
@@ -242,11 +301,16 @@ export function subscriptionIdOfInvoice(invoice: Stripe.Invoice): string | null 
 
 async function lastFailureMessage(invoiceId: string): Promise<string | null> {
   try {
-    const payments = await getStripe().invoicePayments.list({ invoice: invoiceId, expand: ['data.payment.payment_intent'], limit: 5 })
+    const payments = await getStripe().invoicePayments.list({
+      invoice: invoiceId,
+      expand: ['data.payment.payment_intent'],
+      limit: 5,
+    })
     for (const p of payments.data) {
       if (p.payment.type !== 'payment_intent') continue
       const intent = p.payment.payment_intent
-      if (typeof intent !== 'string' && intent?.last_payment_error?.message) return intent.last_payment_error.message.slice(0, 300)
+      if (typeof intent !== 'string' && intent?.last_payment_error?.message)
+        return intent.last_payment_error.message.slice(0, 300)
     }
   } catch (error) {
     log.warn('could not read the failure reason', errorInfo(error))
@@ -255,10 +319,16 @@ async function lastFailureMessage(invoiceId: string): Promise<string | null> {
 }
 
 /** Stores one invoice as a Payment. Returns true when it just became paid. */
-export async function applyStripeInvoice(invoice: Stripe.Invoice, failureMessage: string | null): Promise<{ becamePaid: boolean } | null> {
+export async function applyStripeInvoice(
+  invoice: Stripe.Invoice,
+  failureMessage: string | null,
+): Promise<{ becamePaid: boolean } | null> {
   const stripeSubscriptionId = subscriptionIdOfInvoice(invoice)
   if (!stripeSubscriptionId) return null
-  const local = await db.subscription.findUnique({ where: { stripeSubscriptionId }, select: { id: true, organisationId: true, plan: { select: { name: true } } } })
+  const local = await db.subscription.findUnique({
+    where: { stripeSubscriptionId },
+    select: { id: true, organisationId: true, plan: { select: { name: true } } },
+  })
   if (!local) return null
 
   const status = mapInvoiceStatus(invoice)
@@ -294,7 +364,10 @@ export async function applyStripeInvoice(invoice: Stripe.Invoice, failureMessage
     })
     const becamePaid = status === 'PAID' && before?.status !== 'PAID'
     if (becamePaid && invoice.amount_paid > 0) {
-      const payment = await tx.payment.findUniqueOrThrow({ where: { stripeInvoiceId: invoice.id }, select: { id: true } })
+      const payment = await tx.payment.findUniqueOrThrow({
+        where: { stripeInvoiceId: invoice.id },
+        select: { id: true },
+      })
       await notifyManagers(tx, local.organisationId, 'billing.receipt', {
         planName: local.plan.name,
         amountPence: invoice.amount_paid,
@@ -310,7 +383,10 @@ export async function applyStripeInvoice(invoice: Stripe.Invoice, failureMessage
 export async function syncInvoice(invoiceId: string): Promise<{ becamePaid: boolean } | null> {
   const invoice = await getStripe().invoices.retrieve(invoiceId)
   const stripeSubscriptionId = subscriptionIdOfInvoice(invoice)
-  if (stripeSubscriptionId && !(await db.subscription.findUnique({ where: { stripeSubscriptionId }, select: { id: true } }))) {
+  if (
+    stripeSubscriptionId &&
+    !(await db.subscription.findUnique({ where: { stripeSubscriptionId }, select: { id: true } }))
+  ) {
     // The invoice arrived before its subscription: bring the subscription in first.
     await syncSubscription(stripeSubscriptionId)
   }
@@ -321,9 +397,14 @@ export async function syncInvoice(invoiceId: string): Promise<{ becamePaid: bool
 // ─── Customer ───────────────────────────────────────────────────────────
 
 export async function syncCustomer(customerId: string): Promise<void> {
-  const account = await db.billingAccount.findUnique({ where: { stripeCustomerId: customerId }, select: { organisationId: true } })
+  const account = await db.billingAccount.findUnique({
+    where: { stripeCustomerId: customerId },
+    select: { organisationId: true },
+  })
   if (!account) return
-  const customer = await getStripe().customers.retrieve(customerId, { expand: ['invoice_settings.default_payment_method'] })
+  const customer = await getStripe().customers.retrieve(customerId, {
+    expand: ['invoice_settings.default_payment_method'],
+  })
   if (customer.deleted) return
   const method = customer.invoice_settings.default_payment_method
   const card = typeof method !== 'string' && method?.type === 'card' ? method.card : null
@@ -334,7 +415,13 @@ export async function syncCustomer(customerId: string): Promise<void> {
       email: customer.email,
       phone: customer.phone,
       address: customer.address
-        ? { line1: customer.address.line1, line2: customer.address.line2, city: customer.address.city, postcode: customer.address.postal_code, country: customer.address.country }
+        ? {
+            line1: customer.address.line1,
+            line2: customer.address.line2,
+            city: customer.address.city,
+            postcode: customer.address.postal_code,
+            country: customer.address.country,
+          }
         : undefined,
       ...(card ? { cardBrand: card.brand, cardLast4: card.last4 } : {}),
     },

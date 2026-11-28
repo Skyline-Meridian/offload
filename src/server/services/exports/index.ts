@@ -20,11 +20,14 @@ async function saveExport(ownerId: string, extension: 'zip' | 'csv', mimeType: s
   const id = randomUUID()
   const key = `${EXPORT_DIR}/${id}.${extension}`
   await storage.write('content', key, data, mimeType)
-  await db.file.create({ data: { id, purpose: 'EXPORT', status: 'READY', bucket: 'content', key, mimeType, sizeBytes: data.length, ownerId } })
+  await db.file.create({
+    data: { id, purpose: 'EXPORT', status: 'READY', bucket: 'content', key, mimeType, sizeBytes: data.length, ownerId },
+  })
   return id
 }
 
-const extensionOf = (mime: string): string => ({ 'application/pdf': 'pdf', 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' })[mime] ?? 'bin'
+const extensionOf = (mime: string): string =>
+  ({ 'application/pdf': 'pdf', 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' })[mime] ?? 'bin'
 
 /** The user's data as JSON, plus their files, in one zip (GEN-9.2). The user gets a link by email. */
 export async function buildUserDataExport(userId: string): Promise<void> {
@@ -46,8 +49,20 @@ export async function buildUserDataExport(userId: string): Promise<void> {
       termsAcceptedAt: true,
       isNewsletterOptedIn: true,
       createdAt: true,
-      playerProfile: { include: { countries: true, ageGroups: true, qualifications: true, skills: true, clubHistory: true, achievements: true, featuredVideos: true } },
-      memberships: { select: { status: true, source: true, createdAt: true, organisation: { select: { name: true, type: true } } } },
+      playerProfile: {
+        include: {
+          countries: true,
+          ageGroups: true,
+          qualifications: true,
+          skills: true,
+          clubHistory: true,
+          achievements: true,
+          featuredVideos: true,
+        },
+      },
+      memberships: {
+        select: { status: true, source: true, createdAt: true, organisation: { select: { name: true, type: true } } },
+      },
       notifications: { select: { type: true, subjectName: true, createdAt: true, readAt: true } },
       consents: { select: { categories: true, policyVersion: true, createdAt: true } },
     },
@@ -55,28 +70,57 @@ export async function buildUserDataExport(userId: string): Promise<void> {
   if (!user || user.status === 'DELETED') return
 
   const [applications, parties, files] = await Promise.all([
-    db.application.findMany({ where: { player: { userId } }, select: { status: true, note: true, createdAt: true, offer: { select: { title: true, organisation: { select: { name: true } } } } } }),
+    db.application.findMany({
+      where: { player: { userId } },
+      select: {
+        status: true,
+        note: true,
+        createdAt: true,
+        offer: { select: { title: true, organisation: { select: { name: true } } } },
+      },
+    }),
     db.conversationParty.findMany({
       where: { userId },
-      select: { conversation: { select: { id: true, createdAt: true, messages: { orderBy: { createdAt: 'asc' }, select: { senderUserId: true, body: true, createdAt: true } } } } },
+      select: {
+        conversation: {
+          select: {
+            id: true,
+            createdAt: true,
+            messages: { orderBy: { createdAt: 'asc' }, select: { senderUserId: true, body: true, createdAt: true } },
+          },
+        },
+      },
     }),
-    db.file.findMany({ where: { ownerId: userId, status: 'READY', purpose: { in: ['PROFILE_PICTURE', 'IDENTITY_DOCUMENT', 'CV'] } }, select: { id: true, purpose: true, bucket: true, key: true, variants: true, mimeType: true } }),
+    db.file.findMany({
+      where: { ownerId: userId, status: 'READY', purpose: { in: ['PROFILE_PICTURE', 'IDENTITY_DOCUMENT', 'CV'] } },
+      select: { id: true, purpose: true, bucket: true, key: true, variants: true, mimeType: true },
+    }),
   ])
   const conversations = parties.map((p) => ({
     id: p.conversation.id,
     startedAt: p.conversation.createdAt,
-    messages: p.conversation.messages.map((m) => ({ from: m.senderUserId === userId ? 'you' : 'the other person', body: m.body, sentAt: m.createdAt })),
+    messages: p.conversation.messages.map((m) => ({
+      from: m.senderUserId === userId ? 'you' : 'the other person',
+      body: m.body,
+      sentAt: m.createdAt,
+    })),
   }))
 
   const entries: ZipEntry[] = [
-    { name: 'data.json', data: Buffer.from(JSON.stringify({ exportedAt: new Date(), user, applications, conversations }, null, 2), 'utf8') },
+    {
+      name: 'data.json',
+      data: Buffer.from(JSON.stringify({ exportedAt: new Date(), user, applications, conversations }, null, 2), 'utf8'),
+    },
   ]
   for (const file of files) {
     try {
       const bucket = file.bucket === 'content' ? 'content' : 'uploads'
       const hasVariants = file.variants.length > 0
       const data = await storage.read(bucket, hasVariants ? `${file.key}/${file.variants.at(-1)}.webp` : file.key)
-      entries.push({ name: `files/${file.purpose.toLowerCase()}-${file.id}.${extensionOf(hasVariants ? 'image/webp' : file.mimeType)}`, data })
+      entries.push({
+        name: `files/${file.purpose.toLowerCase()}-${file.id}.${extensionOf(hasVariants ? 'image/webp' : file.mimeType)}`,
+        data,
+      })
     } catch {
       // A missing stored file is left out; the data export is still complete.
     }
@@ -114,16 +158,34 @@ export async function buildUsersCsv(requestedById: string, filters: Record<strin
         role: true,
         documentStatus: true,
         isNewsletterOptedIn: true,
-        memberships: { where: { status: { in: ['PENDING', 'ACTIVE'] } }, take: 1, select: { organisation: { select: { type: true } } } },
+        memberships: {
+          where: { status: { in: ['PENDING', 'ACTIVE'] } },
+          take: 1,
+          select: { organisation: { select: { type: true } } },
+        },
       },
     })
     for (const r of rows) {
       const type = r.memberships[0]?.organisation.type
-      text += csvLine([[r.firstName, r.lastName].filter(Boolean).join(' '), r.role, type ? ORG_TYPE_LABELS[type as OrgTypeKey] : '', r.email, r.documentStatus, r.isNewsletterOptedIn ? 'Yes' : 'No'])
+      text += csvLine([
+        [r.firstName, r.lastName].filter(Boolean).join(' '),
+        r.role,
+        type ? ORG_TYPE_LABELS[type as OrgTypeKey] : '',
+        r.email,
+        r.documentStatus,
+        r.isNewsletterOptedIn ? 'Yes' : 'No',
+      ])
     }
     if (rows.length < 1000) break
     cursor = rows.at(-1)?.id
   }
   const id = await saveExport(requestedById, 'csv', 'text/csv', withBom(text))
-  await db.$transaction((tx) => notify(tx, { userIds: [requestedById], type: 'export.ready', linkPath: routes.file(id), subjectName: 'Users export' }))
+  await db.$transaction((tx) =>
+    notify(tx, {
+      userIds: [requestedById],
+      type: 'export.ready',
+      linkPath: routes.file(id),
+      subjectName: 'Users export',
+    }),
+  )
 }

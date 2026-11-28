@@ -33,7 +33,14 @@ export function ApplyBox({ offerId, mode, status }: Props): React.JSX.Element | 
     <form action={formAction} className="bg-surface flex flex-col gap-sm p-md" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="offerId" value={offerId} />
-      <TextField name="note" label="Add a note (optional)" multiline rows={4} errors={errors('note')} hint="Up to 2,000 characters." />
+      <TextField
+        name="note"
+        label="Add a note (optional)"
+        multiline
+        rows={4}
+        errors={errors('note')}
+        hint="Up to 2,000 characters."
+      />
       <SubmitButton className="self-start">{mode === 'reapply' ? 'Apply again' : 'Apply'}</SubmitButton>
     </form>
   )

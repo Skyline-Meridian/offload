@@ -15,6 +15,7 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_REALTIME_PASSWORD: ${DB_REALTIME_PASSWORD}
       DB_RETENTION_PASSWORD: ${DB_RETENTION_PASSWORD}
+      GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -34,11 +35,29 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+    networks: [internal]
+
+  # One-off: applies the database migrations and the seed (docker compose run --rm migrate). Not started by `up`.
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      target: migrate
+    profiles: [tools]
+    depends_on:
+      db:
+        condition: service_healthy
     networks: [internal]
 
   realtime:

@@ -123,11 +123,14 @@ async function buildWhere(filters: PlayerFilters, today: Date): Promise<Prisma.P
   if (filters.club) idSets.push(idsByClub(filters.club))
   for (const ids of await Promise.all(idSets)) and.push({ id: { in: ids } })
 
-  if (filters.skills.length && filters.skillsMode === 'any') and.push({ skills: { some: { skillId: { in: filters.skills } } } })
+  if (filters.skills.length && filters.skillsMode === 'any')
+    and.push({ skills: { some: { skillId: { in: filters.skills } } } })
   if (filters.primaryPosition) and.push({ primaryPositionId: filters.primaryPosition })
   if (filters.anyPosition.length) {
     const ids = filters.anyPosition
-    and.push({ OR: [{ primaryPositionId: { in: ids } }, { secondaryPositionId: { in: ids } }, { otherPositionId: { in: ids } }] })
+    and.push({
+      OR: [{ primaryPositionId: { in: ids } }, { secondaryPositionId: { in: ids } }, { otherPositionId: { in: ids } }],
+    })
   }
   if (filters.contractFrom || filters.contractTo) {
     and.push({
@@ -137,10 +140,13 @@ async function buildWhere(filters: PlayerFilters, today: Date): Promise<Prisma.P
       },
     })
   }
-  if (filters.eligible.length) and.push({ countries: { some: { kind: 'ELIGIBLE', country: { in: filters.eligible } } } })
+  if (filters.eligible.length)
+    and.push({ countries: { some: { kind: 'ELIGIBLE', country: { in: filters.eligible } } } })
   if (filters.capped !== undefined) and.push({ isCapped: filters.capped })
-  if (filters.qualification.length) and.push({ qualifications: { some: { qualificationId: { in: filters.qualification } } } })
-  if (filters.rugbyCode.length) and.push({ rugbyCode: { in: filters.rugbyCode as ('LEAGUE_ONLY' | 'UNION_ONLY' | 'BOTH')[] } })
+  if (filters.qualification.length)
+    and.push({ qualifications: { some: { qualificationId: { in: filters.qualification } } } })
+  if (filters.rugbyCode.length)
+    and.push({ rugbyCode: { in: filters.rugbyCode as ('LEAGUE_ONLY' | 'UNION_ONLY' | 'BOTH')[] } })
   if (filters.keenToRelocate !== undefined) and.push({ isKeenToRelocate: filters.keenToRelocate })
   if (filters.retired !== undefined) and.push({ isRetired: filters.retired })
   if (filters.brandPartnership !== undefined) and.push({ isOpenToBrandPartnership: filters.brandPartnership })
@@ -243,7 +249,16 @@ export const publicProfileSelect = {
   currentUnionText: true,
   currentInstitutionText: true,
   highestQualification: true,
-  user: { select: { firstName: true, lastName: true, bio: true, profilePictureId: true, nationalities: true, dateOfBirth: true } },
+  user: {
+    select: {
+      firstName: true,
+      lastName: true,
+      bio: true,
+      profilePictureId: true,
+      nationalities: true,
+      dateOfBirth: true,
+    },
+  },
   primaryPosition: { select: { label: true } },
   secondaryPosition: { select: { label: true } },
   otherPosition: { select: { label: true } },
@@ -256,11 +271,16 @@ export const publicProfileSelect = {
   skills: { select: { skill: { select: { id: true, label: true, kind: true, sortOrder: true } } } },
   clubHistory: { select: { id: true, clubName: true, startDate: true, endDate: true, coaches: true } },
   achievements: { select: { id: true, title: true, year: true } },
-  featuredVideos: { select: { id: true, youtubeUrl: true, howToIdentify: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
+  featuredVideos: {
+    select: { id: true, youtubeUrl: true, howToIdentify: true, sortOrder: true },
+    orderBy: { sortOrder: 'asc' },
+  },
 } satisfies Prisma.PlayerProfileSelect
 
-
-function byEndThenStartDesc(a: { startDate: Date | null; endDate: Date | null }, b: { startDate: Date | null; endDate: Date | null }): number {
+function byEndThenStartDesc(
+  a: { startDate: Date | null; endDate: Date | null },
+  b: { startDate: Date | null; endDate: Date | null },
+): number {
   const aEnd = a.endDate?.getTime() ?? Number.POSITIVE_INFINITY
   const bEnd = b.endDate?.getTime() ?? Number.POSITIVE_INFINITY
   if (aEnd !== bEnd) return bEnd - aEnd
@@ -269,7 +289,10 @@ function byEndThenStartDesc(a: { startDate: Date | null; endDate: Date | null },
 
 /** The profile as shown on the public page. The date of birth is turned into an age here and not returned. */
 export async function getPlayerProfile(id: string): Promise<PlayerProfileData | null> {
-  const row = await db.playerProfile.findFirst({ where: { id, user: { status: 'ACTIVE' } }, select: publicProfileSelect })
+  const row = await db.playerProfile.findFirst({
+    where: { id, user: { status: 'ACTIVE' } },
+    select: publicProfileSelect,
+  })
   if (!row) return null
   const today = new Date()
   const { user, listedAt, ...rest } = row
@@ -324,9 +347,21 @@ export type OwnPlayerProfile = NonNullable<Awaited<ReturnType<typeof getOwnPlaye
 
 export async function getPlayerReferenceData() {
   const [positions, skills, qualifications, countries] = await Promise.all([
-    db.position.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }),
-    db.skill.findMany({ where: { isActive: true }, orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }], select: { id: true, label: true, kind: true } }),
-    db.qualification.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }),
+    db.position.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, label: true },
+    }),
+    db.skill.findMany({
+      where: { isActive: true },
+      orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }],
+      select: { id: true, label: true, kind: true },
+    }),
+    db.qualification.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, label: true },
+    }),
     db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } }),
   ])
   return { positions, skills, qualifications, countries }

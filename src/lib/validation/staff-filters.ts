@@ -5,8 +5,10 @@ import { pageNumber } from '@/lib/pagination'
 type Params = Record<string, string | string[] | undefined>
 
 const first = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value)
-const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined => (allowed as readonly string[]).includes(value ?? '') ? (value as T) : undefined
-const isoDate = (value: string | undefined): string | undefined => (z.iso.date().safeParse(value).success ? value : undefined)
+const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined =>
+  (allowed as readonly string[]).includes(value ?? '') ? (value as T) : undefined
+const isoDate = (value: string | undefined): string | undefined =>
+  z.iso.date().safeParse(value).success ? value : undefined
 
 export const userRoles = ['PLAYER', 'MANAGER', 'OFFLOAD_ADMIN', 'ADMINISTRATOR'] as const
 export const userStatuses = ['ACTIVE', 'SUSPENDED', 'DELETED'] as const

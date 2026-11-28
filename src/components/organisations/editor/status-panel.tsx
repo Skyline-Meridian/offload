@@ -43,7 +43,9 @@ export function StatusPanel({ data }: { data: OrganisationEditorData }): React.J
           </ul>
         </Alert>
       ) : null}
-      {data.otherManagers.length > 0 ? <p className="text-body">Other managers: {data.otherManagers.join(', ')}</p> : null}
+      {data.otherManagers.length > 0 ? (
+        <p className="text-body">Other managers: {data.otherManagers.join(', ')}</p>
+      ) : null}
       {data.canResubmit ? (
         <form action={resubmit} className="flex flex-col gap-xs">
           <FormMessage state={resubmitState} />

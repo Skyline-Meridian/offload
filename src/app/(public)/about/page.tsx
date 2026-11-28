@@ -7,7 +7,8 @@ import { about } from '@/content/about'
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'Offload was founded by Ella Amory to open up opportunities in women’s rugby for players, clubs, universities and unions.',
+  description:
+    'Offload was founded by Ella Amory to open up opportunities in women’s rugby for players, clubs, universities and unions.',
 }
 
 export default function AboutPage(): React.JSX.Element {
@@ -24,7 +25,13 @@ export default function AboutPage(): React.JSX.Element {
         </div>
         <div className="grid grid-cols-2 gap-sm">
           <div className="relative aspect-square">
-            <Image src="/images/about/team-2.jpg" alt="Offload players and staff together" fill sizes="25vw" className="object-cover" />
+            <Image
+              src="/images/about/team-2.jpg"
+              alt="Offload players and staff together"
+              fill
+              sizes="25vw"
+              className="object-cover"
+            />
           </div>
           <div className="relative aspect-square">
             <Image src="/images/about/team.jpg" alt="A women’s rugby team" fill sizes="25vw" className="object-cover" />
@@ -46,7 +53,13 @@ export default function AboutPage(): React.JSX.Element {
             <p className="text-h5">- {about.vision.signature}</p>
           </div>
           <div className="relative min-h-thread">
-            <Image src="/images/about/ceo.webp" alt={`${about.vision.signature}, founder and CEO of Offload`} fill sizes="50vw" className="object-cover" />
+            <Image
+              src="/images/about/ceo.webp"
+              alt={`${about.vision.signature}, founder and CEO of Offload`}
+              fill
+              sizes="50vw"
+              className="object-cover"
+            />
           </div>
         </Container>
       </section>

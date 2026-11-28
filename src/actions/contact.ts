@@ -22,8 +22,10 @@ export async function sendContact(_prev: FormState, formData: FormData): Promise
   if (parsed.data.website) return thanks
 
   const requestHeaders = await headers()
-  if (!(await hit('contactIp', clientIp(requestHeaders))).allowed) return { status: 'error', message: messages.tooManyRequests }
-  if (!(await verifyRecaptcha(parsed.data.captchaToken, 'contact'))) return { status: 'error', message: 'We could not check that you are a person. Please try again.' }
+  if (!(await hit('contactIp', clientIp(requestHeaders))).allowed)
+    return { status: 'error', message: messages.tooManyRequests }
+  if (!(await verifyRecaptcha(parsed.data.captchaToken, 'contact')))
+    return { status: 'error', message: 'We could not check that you are a person. Please try again.' }
 
   try {
     await sendContactMessage(parsed.data)

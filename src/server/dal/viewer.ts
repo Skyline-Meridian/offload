@@ -103,7 +103,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     isStaff,
     isVerified,
     membership: membershipRow
-      ? { id: membershipRow.id, status: membershipRow.status, source: membershipRow.source, organisationId: membershipRow.organisationId }
+      ? {
+          id: membershipRow.id,
+          status: membershipRow.status,
+          source: membershipRow.source,
+          organisationId: membershipRow.organisationId,
+        }
       : null,
     organisation,
     entitlements: { subscription },

@@ -10,10 +10,18 @@ export async function listReference(list: ReferenceList): Promise<ReferenceItem[
   const order = [{ sortOrder: 'asc' as const }, { id: 'asc' as const }]
   switch (list) {
     case 'positions':
-      return (await db.position.findMany({ orderBy: order })).map((r) => ({ id: r.id, label: r.label, sortOrder: r.sortOrder, isActive: r.isActive, country: null }))
+      return (await db.position.findMany({ orderBy: order })).map((r) => ({
+        id: r.id,
+        label: r.label,
+        sortOrder: r.sortOrder,
+        isActive: r.isActive,
+        country: null,
+      }))
     case 'soft-skills':
     case 'game-skills':
-      return (await db.skill.findMany({ where: { kind: list === 'soft-skills' ? 'SOFT' : 'GAME' }, orderBy: order })).map((r) => ({
+      return (
+        await db.skill.findMany({ where: { kind: list === 'soft-skills' ? 'SOFT' : 'GAME' }, orderBy: order })
+      ).map((r) => ({
         id: r.id,
         label: r.label,
         sortOrder: r.sortOrder,
@@ -21,10 +29,28 @@ export async function listReference(list: ReferenceList): Promise<ReferenceItem[
         country: null,
       }))
     case 'qualifications':
-      return (await db.qualification.findMany({ orderBy: order })).map((r) => ({ id: r.id, label: r.label, sortOrder: r.sortOrder, isActive: r.isActive, country: null }))
+      return (await db.qualification.findMany({ orderBy: order })).map((r) => ({
+        id: r.id,
+        label: r.label,
+        sortOrder: r.sortOrder,
+        isActive: r.isActive,
+        country: null,
+      }))
     case 'leagues':
-      return (await db.league.findMany({ orderBy: order })).map((r) => ({ id: r.id, label: r.name, sortOrder: r.sortOrder, isActive: r.isActive, country: r.country }))
+      return (await db.league.findMany({ orderBy: order })).map((r) => ({
+        id: r.id,
+        label: r.name,
+        sortOrder: r.sortOrder,
+        isActive: r.isActive,
+        country: r.country,
+      }))
     case 'industries':
-      return (await db.industry.findMany({ orderBy: order })).map((r) => ({ id: r.id, label: r.label, sortOrder: r.sortOrder, isActive: r.isActive, country: null }))
+      return (await db.industry.findMany({ orderBy: order })).map((r) => ({
+        id: r.id,
+        label: r.label,
+        sortOrder: r.sortOrder,
+        isActive: r.isActive,
+        country: null,
+      }))
   }
 }

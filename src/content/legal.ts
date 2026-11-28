@@ -22,7 +22,10 @@ export const terms: LegalDocument = {
   effective: '17th of December 2024',
   blocks: [
     { type: 'heading', text: 'Introduction' },
-    { type: 'text', text: 'These Terms and Conditions govern your use of Offload. By accessing or using the platform, you agree to comply with these terms.' },
+    {
+      type: 'text',
+      text: 'These Terms and Conditions govern your use of Offload. By accessing or using the platform, you agree to comply with these terms.',
+    },
     { type: 'heading', text: 'Player Interactions' },
     { type: 'text', text: 'If you are working under the **RFU (Rugby Football Union)**:' },
     {
@@ -32,7 +35,10 @@ export const terms: LegalDocument = {
         'Players working under the RFU with a contract exceeding **12 months** may not initiate conversations with other clubs.',
       ],
     },
-    { type: 'text', text: 'Offload reserves the right to monitor and restrict communication in breach of these terms.' },
+    {
+      type: 'text',
+      text: 'Offload reserves the right to monitor and restrict communication in breach of these terms.',
+    },
     { type: 'heading', text: 'User Conduct' },
     { type: 'text', text: 'By using Offload, you agree to:' },
     {
@@ -115,7 +121,10 @@ export const privacy: LegalDocument = {
       type: 'text',
       text: 'We implement technical and organizational measures to protect your data. However, no platform is 100% secure, so we encourage users to take appropriate precautions.',
     },
-    { type: 'text', text: 'If you have questions about this Privacy Policy or your data, please contact us at ella.amory@offloadagency.com' },
+    {
+      type: 'text',
+      text: 'If you have questions about this Privacy Policy or your data, please contact us at ella.amory@offloadagency.com',
+    },
   ],
 }
 
@@ -151,7 +160,10 @@ export const refund: LegalDocument = {
         'Any payment already made prior to cancellation will be refunded under agreement.',
       ],
     },
-    { type: 'text', text: 'For questions regarding membership cancellations, please contact ella.amory@offloadagency.com' },
+    {
+      type: 'text',
+      text: 'For questions regarding membership cancellations, please contact ella.amory@offloadagency.com',
+    },
   ],
 }
 
@@ -183,7 +195,10 @@ export const cookies: LegalDocument = {
       text: 'Organisation and offer pages can show an embedded Google Map. It is off until you accept the “maps” category. Until then the page shows the address as text and a “Show map” button.',
     },
     { type: 'heading', text: 'Analytics' },
-    { type: 'text', text: 'Offload does not use analytics cookies in this release. The category is ready for later and is off unless you accept it.' },
+    {
+      type: 'text',
+      text: 'Offload does not use analytics cookies in this release. The category is ready for later and is off unless you accept it.',
+    },
     { type: 'heading', text: 'Payments' },
     {
       type: 'text',

@@ -18,7 +18,16 @@ export async function listStaffAccounts(): Promise<StaffAccountRow[]> {
   const rows = await db.user.findMany({
     where: { role: { in: ['ADMINISTRATOR', 'OFFLOAD_ADMIN'] }, status: { not: 'DELETED' } },
     orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true, firstName: true, lastName: true, email: true, role: true, status: true, previousRole: true, account: { select: { id: true } } },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      role: true,
+      status: true,
+      previousRole: true,
+      account: { select: { id: true } },
+    },
   })
   return rows.map((r) => ({
     id: r.id,

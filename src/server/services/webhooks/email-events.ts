@@ -26,7 +26,13 @@ export async function handleSmtp2goEvent(payload: unknown): Promise<'handled' | 
     const user = await tx.user.findUnique({ where: { email }, select: { id: true, isEmailUndeliverable: true } })
     if (!user || user.isEmailUndeliverable) return
     await tx.user.update({ where: { id: user.id }, data: { isEmailUndeliverable: true } })
-    await audit(tx, { action: 'email.undeliverable', subjectType: 'User', subjectId: user.id, relatedUserIds: [user.id], data: { event } })
+    await audit(tx, {
+      action: 'email.undeliverable',
+      subjectType: 'User',
+      subjectId: user.id,
+      relatedUserIds: [user.id],
+      data: { event },
+    })
   })
   return 'handled'
 }
@@ -53,6 +59,9 @@ function kitEmails(payload: unknown): string[] {
 export async function handleKitUnsubscribe(payload: unknown): Promise<number> {
   const emails = kitEmails(payload)
   if (emails.length === 0) return 0
-  const result = await db.user.updateMany({ where: { email: { in: emails }, isNewsletterOptedIn: true }, data: { isNewsletterOptedIn: false } })
+  const result = await db.user.updateMany({
+    where: { email: { in: emails }, isNewsletterOptedIn: true },
+    data: { isNewsletterOptedIn: false },
+  })
   return result.count
 }

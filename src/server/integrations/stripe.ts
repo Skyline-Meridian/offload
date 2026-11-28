@@ -16,7 +16,8 @@ export function isStripeConfigured(): boolean {
 
 /** The Stripe client. Throws a friendly error when the key is not set (for example on a fresh local set-up). */
 export function getStripe(): Stripe {
-  if (!env.STRIPE_SECRET_KEY) throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
+  if (!env.STRIPE_SECRET_KEY)
+    throw new DomainError('billing-unavailable', 'Payments are not available right now. Please try again later.')
   client ??= new Stripe(env.STRIPE_SECRET_KEY, {
     apiVersion: STRIPE_API_VERSION,
     maxNetworkRetries: 2,
@@ -33,7 +34,11 @@ export function idOf(value: string | { id: string } | null | undefined): string 
 
 /** The PaymentIntent that paid an invoice, for refunds. */
 export async function paymentIntentForInvoice(invoiceId: string): Promise<string | null> {
-  const payments = await getStripe().invoicePayments.list({ invoice: invoiceId, status: 'paid', expand: ['data.payment.payment_intent'] })
+  const payments = await getStripe().invoicePayments.list({
+    invoice: invoiceId,
+    status: 'paid',
+    expand: ['data.payment.payment_intent'],
+  })
   for (const p of payments.data) {
     if (p.payment.type === 'payment_intent') return idOf(p.payment.payment_intent)
   }
@@ -42,7 +47,9 @@ export async function paymentIntentForInvoice(invoiceId: string): Promise<string
 
 /** The invoice a PaymentIntent paid, to link refunds to payments. */
 export async function invoiceIdForPaymentIntent(paymentIntentId: string): Promise<string | null> {
-  const payments = await getStripe().invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: paymentIntentId } })
+  const payments = await getStripe().invoicePayments.list({
+    payment: { type: 'payment_intent', payment_intent: paymentIntentId },
+  })
   const first = payments.data[0]
   return first ? idOf(first.invoice) : null
 }

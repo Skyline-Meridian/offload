@@ -1,6 +1,14 @@
 import type { Metadata } from 'next'
 
-import { HomeBenefits, HomeHero, HomeIntro, HomeLeagues, HomeSponsors, HomeTestimonials, HomeWhyChoose } from '@/components/content/home-sections'
+import {
+  HomeBenefits,
+  HomeHero,
+  HomeIntro,
+  HomeLeagues,
+  HomeSponsors,
+  HomeTestimonials,
+  HomeWhyChoose,
+} from '@/components/content/home-sections'
 
 export const metadata: Metadata = {
   title: { absolute: "Offload | Women's rugby recruitment" },
@@ -18,7 +26,8 @@ export default function HomePage(): React.JSX.Element {
           '@type': 'Organization',
           name: 'Offload',
           url: process.env.APP_URL,
-          description: 'A platform that connects women’s rugby players with clubs, unions, colleges, universities and brands.',
+          description:
+            'A platform that connects women’s rugby players with clubs, unions, colleges, universities and brands.',
           founder: { '@type': 'Person', name: 'Ella Amory' },
         })}
       </script>

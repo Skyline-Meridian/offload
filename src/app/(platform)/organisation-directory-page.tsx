@@ -10,7 +10,12 @@ import { organisationFiltersToParams, parseOrganisationFilters } from '@/lib/val
 import { getOrganisationReferenceData, searchOrganisations } from '@/server/dal/organisations'
 import { getViewer } from '@/server/dal/viewer'
 
-const titles: Record<OrgTypeKey, string> = { CLUB: 'Clubs', UNION: 'Unions', INSTITUTION: 'Colleges and universities', BRAND: 'Brands' }
+const titles: Record<OrgTypeKey, string> = {
+  CLUB: 'Clubs',
+  UNION: 'Unions',
+  INSTITUTION: 'Colleges and universities',
+  BRAND: 'Brands',
+}
 
 /** The directory of one organisation type. Shared by the four route files. */
 export async function OrganisationDirectoryPage({
@@ -45,7 +50,12 @@ export async function OrganisationDirectoryPage({
         {page.organisations.length === 0 ? (
           <EmptyState title="No results found">Try changing your filters.</EmptyState>
         ) : (
-          <OrganisationDirectory type={type} initial={page.organisations} initialCursor={page.nextCursor} params={params} />
+          <OrganisationDirectory
+            type={type}
+            initial={page.organisations}
+            initialCursor={page.nextCursor}
+            params={params}
+          />
         )}
       </Container>
     </main>

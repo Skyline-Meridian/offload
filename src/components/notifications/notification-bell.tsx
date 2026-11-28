@@ -38,7 +38,10 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }): 
 
   return (
     <DialogTrigger onOpenChange={onOpenChange}>
-      <AriaButton aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} className="text-heading hover:text-accent relative p-2xs">
+      <AriaButton
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        className="text-heading hover:text-accent relative p-2xs"
+      >
         <Icon icon={Bell} size="lg" />
         {unread > 0 ? (
           <span className="bg-accent text-white text-hint absolute -right-2xs -top-2xs flex min-w-icon-sm items-center justify-center rounded-full px-2xs">
@@ -46,7 +49,10 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }): 
           </span>
         ) : null}
       </AriaButton>
-      <Popover placement="bottom end" className="bg-white border-thin border-border shadow-overlay z-overlay w-menu-wide max-w-full">
+      <Popover
+        placement="bottom end"
+        className="bg-white border-thin border-border shadow-overlay z-overlay w-menu-wide max-w-full"
+      >
         <Dialog aria-label="Notifications" className="flex flex-col gap-xs p-sm outline-none">
           <h2 className="text-h5">Notifications</h2>
           {items === null ? (
@@ -56,7 +62,10 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }): 
           ) : (
             <ul className="flex flex-col">
               {items.map((n) => (
-                <li key={n.id} className={cn('border-border border-b py-xs last:border-b-0', !n.isRead && 'bg-surface')}>
+                <li
+                  key={n.id}
+                  className={cn('border-border border-b py-xs last:border-b-0', !n.isRead && 'bg-surface')}
+                >
                   <NotificationItem item={n} />
                 </li>
               ))}

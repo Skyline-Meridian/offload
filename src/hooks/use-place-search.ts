@@ -17,11 +17,7 @@ export type PickedPlace = {
 
 let configured = false
 
-function component(
-  components: google.maps.places.AddressComponent[],
-  type: string,
-  short = false,
-): string {
+function component(components: google.maps.places.AddressComponent[], type: string, short = false): string {
   const found = components.find((c) => c.types.includes(type))
   return (short ? found?.shortText : found?.longText) ?? ''
 }

@@ -8,7 +8,15 @@ import { leagueTables } from '@/content/leagues'
 import { SITE_NAME } from '@/lib/constants'
 import { routes } from '@/lib/routes'
 
-function SectionTitle({ id, eyebrow, children }: { id: string; eyebrow?: string; children: React.ReactNode }): React.JSX.Element {
+function SectionTitle({
+  id,
+  eyebrow,
+  children,
+}: {
+  id: string
+  eyebrow?: string
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <div className="flex flex-col items-center gap-xs text-center">
       {eyebrow ? <p className="text-eyebrow">{eyebrow}</p> : null}

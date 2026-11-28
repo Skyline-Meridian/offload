@@ -1,0 +1,105 @@
+name: Deploy production
+
+# A merged pull request into main. The agent and the developers never push to main directly (see the development workflow).
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REGISTRY: europe-west2-docker.pkg.dev/${{ secrets.PROD_GCP_PROJECT_ID }}/offload
+    steps:
+      - uses: actions/checkout@v4
+
+      # Workload Identity Federation: no Google service account key is stored in GitHub.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.PROD_WIF_PROVIDER }}
+          service_account: ${{ secrets.PROD_WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker europe-west2-docker.pkg.dev --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Production runs the image built from this commit, never one rebuilt from other code.
+      - name: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/web.Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/web:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${{ secrets.PROD_NEXT_PUBLIC_RECAPTCHA_SITE_KEY }}
+            NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY=${{ secrets.PROD_NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY }}
+            NEXT_PUBLIC_GLITCHTIP_DSN=${{ secrets.PROD_NEXT_PUBLIC_GLITCHTIP_DSN }}
+            NEXT_PUBLIC_REALTIME_URL=${{ secrets.PROD_NEXT_PUBLIC_REALTIME_URL }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: migrate
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/web.Dockerfile
+          target: migrate
+          push: true
+          tags: ${{ env.REGISTRY }}/migrate:${{ github.sha }}
+          cache-from: type=gha,scope=web
+      - name: realtime
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/realtime.Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/realtime:${{ github.sha }}
+          cache-from: type=gha,scope=realtime
+          cache-to: type=gha,scope=realtime,mode=max
+      - name: worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/worker.Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/worker:${{ github.sha }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,scope=worker,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.PROD_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy the compose files
+        run: |
+          scp -i ~/.ssh/deploy_key -r compose.yaml compose.prod.yaml docker \
+            "${{ secrets.PROD_SSH_USER }}@${{ secrets.PROD_SSH_HOST }}:/opt/offload/"
+
+      - name: Deploy, and go back to the previous version if it is not healthy
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.PROD_SSH_USER }}@${{ secrets.PROD_SSH_HOST }}" \
+            'bash -s' -- "${{ github.sha }}" < scripts/deploy/remote-deploy.sh

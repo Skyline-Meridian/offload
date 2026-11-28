@@ -40,7 +40,14 @@ function yn(value: boolean | undefined): string | undefined {
 export function PlayerFilters({ filters, positions, skills, qualifications, countries }: Props): React.JSX.Element {
   const hasFilters =
     Boolean(filters.q || filters.primaryPosition || filters.club || filters.contractFrom || filters.contractTo) ||
-    [filters.nationality, filters.anyPosition, filters.eligible, filters.qualification, filters.rugbyCode, filters.skills].some((l) => l.length) ||
+    [
+      filters.nationality,
+      filters.anyPosition,
+      filters.eligible,
+      filters.qualification,
+      filters.rugbyCode,
+      filters.skills,
+    ].some((l) => l.length) ||
     [filters.capped, filters.keenToRelocate, filters.retired, filters.brandPartnership].some((v) => v !== undefined) ||
     Object.keys(filters.ranges).length > 0
 
@@ -54,18 +61,58 @@ export function PlayerFilters({ filters, positions, skills, qualifications, coun
             <fieldset key={key} className="flex flex-col gap-2xs">
               <legend className="text-label">{label}</legend>
               <div className="grid grid-cols-2 gap-xs">
-                <TextField name={`${key}Min`} label="From" type="number" defaultValue={filters.ranges[key]?.min?.toString()} />
-                <TextField name={`${key}Max`} label="To" type="number" defaultValue={filters.ranges[key]?.max?.toString()} />
+                <TextField
+                  name={`${key}Min`}
+                  label="From"
+                  type="number"
+                  defaultValue={filters.ranges[key]?.min?.toString()}
+                />
+                <TextField
+                  name={`${key}Max`}
+                  label="To"
+                  type="number"
+                  defaultValue={filters.ranges[key]?.max?.toString()}
+                />
               </div>
             </fieldset>
           ))}
         </div>
         <div className="grid gap-md md:grid-cols-3">
-          <Select name="primaryPosition" label="Primary position" options={positions} placeholder="Any" defaultValue={filters.primaryPosition} />
-          <Select name="anyPosition" label="Any position" options={positions} multiple defaultValue={filters.anyPosition} />
-          <Select name="nationality" label="Nationality" options={countries} multiple defaultValue={filters.nationality} />
-          <Select name="eligible" label="Eligible to play for" options={countries} multiple defaultValue={filters.eligible} />
-          <Select name="qualification" label="Qualification" options={qualifications} multiple defaultValue={filters.qualification} />
+          <Select
+            name="primaryPosition"
+            label="Primary position"
+            options={positions}
+            placeholder="Any"
+            defaultValue={filters.primaryPosition}
+          />
+          <Select
+            name="anyPosition"
+            label="Any position"
+            options={positions}
+            multiple
+            defaultValue={filters.anyPosition}
+          />
+          <Select
+            name="nationality"
+            label="Nationality"
+            options={countries}
+            multiple
+            defaultValue={filters.nationality}
+          />
+          <Select
+            name="eligible"
+            label="Eligible to play for"
+            options={countries}
+            multiple
+            defaultValue={filters.eligible}
+          />
+          <Select
+            name="qualification"
+            label="Qualification"
+            options={qualifications}
+            multiple
+            defaultValue={filters.qualification}
+          />
           <Select
             name="rugbyCode"
             label="League or union"
@@ -78,9 +125,21 @@ export function PlayerFilters({ filters, positions, skills, qualifications, coun
             ]}
           />
           <Select name="capped" label="Capped" options={yesNo} placeholder="Any" defaultValue={yn(filters.capped)} />
-          <Select name="keenToRelocate" label="Keen to relocate" options={yesNo} placeholder="Any" defaultValue={yn(filters.keenToRelocate)} />
+          <Select
+            name="keenToRelocate"
+            label="Keen to relocate"
+            options={yesNo}
+            placeholder="Any"
+            defaultValue={yn(filters.keenToRelocate)}
+          />
           <Select name="retired" label="Retired" options={yesNo} placeholder="Any" defaultValue={yn(filters.retired)} />
-          <Select name="brandPartnership" label="Open to brand partnerships" options={yesNo} placeholder="Any" defaultValue={yn(filters.brandPartnership)} />
+          <Select
+            name="brandPartnership"
+            label="Open to brand partnerships"
+            options={yesNo}
+            placeholder="Any"
+            defaultValue={yn(filters.brandPartnership)}
+          />
           <TextField name="club" label="Current club" defaultValue={filters.club} />
           <TextField name="contractFrom" label="Contract ends from" type="date" defaultValue={filters.contractFrom} />
           <TextField name="contractTo" label="Contract ends to" type="date" defaultValue={filters.contractTo} />

@@ -18,21 +18,43 @@ export async function applyToOffer(viewer: Viewer, offerId: string, note: string
     await db.$transaction(async (tx) => {
       const offer = await tx.offer.findUnique({
         where: { id: offerId },
-        select: { id: true, title: true, status: true, expiresAt: true, organisationId: true, organisation: { select: { status: true } } },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          expiresAt: true,
+          organisationId: true,
+          organisation: { select: { status: true } },
+        },
       })
-      if (!offer || !canApply(viewer, { status: offer.status, expiresAt: offer.expiresAt, organisationStatus: offer.organisation.status })) {
+      if (
+        !offer ||
+        !canApply(viewer, {
+          status: offer.status,
+          expiresAt: offer.expiresAt,
+          organisationStatus: offer.organisation.status,
+        })
+      ) {
         throw new DomainError('cannot-apply', 'You cannot apply to this offer.')
       }
       const profile = await tx.playerProfile.findUnique({ where: { userId: viewer.user.id }, select: { id: true } })
       if (!profile) throw new DomainError('no-profile', 'Player profile not found.')
 
-      const existing = await tx.application.findUnique({ where: { offerId_playerId: { offerId, playerId: profile.id } } })
+      const existing = await tx.application.findUnique({
+        where: { offerId_playerId: { offerId, playerId: profile.id } },
+      })
       if (existing && existing.status !== 'WITHDRAWN') throw new DomainError('already-applied', ALREADY_APPLIED)
 
       if (existing) {
         await tx.application.update({
           where: { id: existing.id },
-          data: { status: 'SUBMITTED', note: note ?? null, resubmittedAt: new Date(), statusChangedAt: null, statusChangedById: null },
+          data: {
+            status: 'SUBMITTED',
+            note: note ?? null,
+            resubmittedAt: new Date(),
+            statusChangedAt: null,
+            statusChangedById: null,
+          },
         })
       } else {
         await tx.application.create({
@@ -47,7 +69,13 @@ export async function applyToOffer(viewer: Viewer, offerId: string, note: string
         linkPath: subscribed ? '/dashboard/applications' : '/pricing',
         subjectName: offer.title ?? 'Offer',
       })
-      await audit(tx, { action: 'application.submitted', subjectType: 'Offer', subjectId: offerId, relatedUserIds: [viewer.user.id], relatedOrgId: offer.organisationId })
+      await audit(tx, {
+        action: 'application.submitted',
+        subjectType: 'Offer',
+        subjectId: offerId,
+        relatedUserIds: [viewer.user.id],
+        relatedOrgId: offer.organisationId,
+      })
     })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -62,7 +90,10 @@ export async function withdrawApplication(userId: string, applicationId: string)
     const application = await tx.application.findFirst({ where: { id: applicationId, player: { userId } } })
     if (!application) throw new DomainError('not-found', 'Application not found.')
     if (application.status === 'WITHDRAWN') return
-    await tx.application.update({ where: { id: applicationId }, data: { status: 'WITHDRAWN', statusChangedAt: new Date(), statusChangedById: userId } })
+    await tx.application.update({
+      where: { id: applicationId },
+      data: { status: 'WITHDRAWN', statusChangedAt: new Date(), statusChangedById: userId },
+    })
   })
 }
 
@@ -80,7 +111,8 @@ export async function setApplicationStatus(
       select: { id: true, status: true, offer: { select: { title: true } }, player: { select: { userId: true } } },
     })
     if (!application) throw new DomainError('not-found', 'Application not found.')
-    if (application.status === 'WITHDRAWN') throw new DomainError('withdrawn', 'The player has withdrawn this application.')
+    if (application.status === 'WITHDRAWN')
+      throw new DomainError('withdrawn', 'The player has withdrawn this application.')
     await tx.application.update({
       where: { id: applicationId },
       data: { status, statusChangedAt: new Date(), statusChangedById: viewer.user.id },
@@ -91,7 +123,14 @@ export async function setApplicationStatus(
       linkPath: '/dashboard/my-applications',
       subjectName: application.offer.title ?? 'Offer',
     })
-    await audit(tx, { action: 'application.status', subjectType: 'Application', subjectId: applicationId, relatedUserIds: [application.player.userId], relatedOrgId: organisationId, data: { status } })
+    await audit(tx, {
+      action: 'application.status',
+      subjectType: 'Application',
+      subjectId: applicationId,
+      relatedUserIds: [application.player.userId],
+      relatedOrgId: organisationId,
+      data: { status },
+    })
   })
 }
 
@@ -102,4 +141,3 @@ export async function withdrawOpenApplicationsFor(tx: Tx, userId: string): Promi
     data: { status: 'WITHDRAWN', statusChangedAt: new Date() },
   })
 }
-

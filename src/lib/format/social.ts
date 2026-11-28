@@ -1,11 +1,30 @@
 export const socialNetworks = ['instagram', 'youtube', 'linkedin', 'facebook', 'x'] as const
 export type SocialNetwork = (typeof socialNetworks)[number]
 
-const config: Record<SocialNetwork, { label: string; hosts: readonly string[]; profileUrl: (handle: string) => string }> = {
-  instagram: { label: 'Instagram', hosts: ['instagram.com', 'www.instagram.com'], profileUrl: (h) => `https://www.instagram.com/${h}` },
-  youtube: { label: 'YouTube', hosts: ['youtube.com', 'www.youtube.com', 'youtu.be'], profileUrl: (h) => `https://www.youtube.com/@${h}` },
-  linkedin: { label: 'LinkedIn', hosts: ['linkedin.com', 'www.linkedin.com'], profileUrl: (h) => `https://www.linkedin.com/in/${h}` },
-  facebook: { label: 'Facebook', hosts: ['facebook.com', 'www.facebook.com', 'fb.com'], profileUrl: (h) => `https://www.facebook.com/${h}` },
+const config: Record<
+  SocialNetwork,
+  { label: string; hosts: readonly string[]; profileUrl: (handle: string) => string }
+> = {
+  instagram: {
+    label: 'Instagram',
+    hosts: ['instagram.com', 'www.instagram.com'],
+    profileUrl: (h) => `https://www.instagram.com/${h}`,
+  },
+  youtube: {
+    label: 'YouTube',
+    hosts: ['youtube.com', 'www.youtube.com', 'youtu.be'],
+    profileUrl: (h) => `https://www.youtube.com/@${h}`,
+  },
+  linkedin: {
+    label: 'LinkedIn',
+    hosts: ['linkedin.com', 'www.linkedin.com'],
+    profileUrl: (h) => `https://www.linkedin.com/in/${h}`,
+  },
+  facebook: {
+    label: 'Facebook',
+    hosts: ['facebook.com', 'www.facebook.com', 'fb.com'],
+    profileUrl: (h) => `https://www.facebook.com/${h}`,
+  },
   x: { label: 'X', hosts: ['x.com', 'twitter.com'], profileUrl: (h) => `https://x.com/${h}` },
 }
 

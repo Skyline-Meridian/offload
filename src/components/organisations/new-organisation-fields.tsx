@@ -28,7 +28,14 @@ function fieldName(prefix: string, name: string): string {
 }
 
 /** The short form for a new organisation, with the "Is this your organisation?" check, or a claim picker. */
-export function NewOrganisationFields({ type, countries, industries, errors, prefix = '', allowClaim = true }: Props): React.JSX.Element {
+export function NewOrganisationFields({
+  type,
+  countries,
+  industries,
+  errors,
+  prefix = '',
+  allowClaim = true,
+}: Props): React.JSX.Element {
   const [mode, setMode] = useState<'new' | 'claim'>('new')
   const [name, setName] = useState('')
   const [country, setCountry] = useState('')
@@ -74,7 +81,15 @@ export function NewOrganisationFields({ type, countries, industries, errors, pre
         />
       ) : (
         <>
-          <TextField name={f('name')} label={fieldLabel(type, 'name')} value={name} onChange={setName} onBlur={check} isRequired errors={e('name')} />
+          <TextField
+            name={f('name')}
+            label={fieldLabel(type, 'name')}
+            value={name}
+            onChange={setName}
+            onBlur={check}
+            isRequired
+            errors={e('name')}
+          />
           <Select
             name={f('country')}
             label="Country"
@@ -140,8 +155,23 @@ export function NewOrganisationFields({ type, countries, industries, errors, pre
           {type === 'BRAND' ? (
             <>
               <TextField name={f('website')} label="Website" isRequired errors={e('website')} />
-              <Select name={f('industryId')} label="Industry" options={industries} placeholder="Choose…" required onValueChange={setIndustry} errors={e('industryId')} />
-              {industry === 'other' ? <TextField name={f('industryOther')} label="Tell us your industry" isRequired errors={e('industryOther')} /> : null}
+              <Select
+                name={f('industryId')}
+                label="Industry"
+                options={industries}
+                placeholder="Choose…"
+                required
+                onValueChange={setIndustry}
+                errors={e('industryId')}
+              />
+              {industry === 'other' ? (
+                <TextField
+                  name={f('industryOther')}
+                  label="Tell us your industry"
+                  isRequired
+                  errors={e('industryOther')}
+                />
+              ) : null}
             </>
           ) : null}
           <TextField name={f('officialEmail')} label="Official email" type="email" errors={e('officialEmail')} />

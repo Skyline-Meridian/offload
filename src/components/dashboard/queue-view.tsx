@@ -41,8 +41,18 @@ export function QueueView({ title, basePath, tabs, activeTab, q, sort, list }: P
             ]}
           />
         </FilterForm>
-        {list.rows.length === 0 ? <EmptyState title="Nothing to review" /> : <VerificationTable rows={list.rows} caption={`${label} waiting for review`} />}
-        <Pager basePath={basePath} params={{ tab: activeTab, q, sort: sort === 'oldest' ? undefined : sort }} page={list.page} hasNext={list.hasNext} total={list.total} />
+        {list.rows.length === 0 ? (
+          <EmptyState title="Nothing to review" />
+        ) : (
+          <VerificationTable rows={list.rows} caption={`${label} waiting for review`} />
+        )}
+        <Pager
+          basePath={basePath}
+          params={{ tab: activeTab, q, sort: sort === 'oldest' ? undefined : sort }}
+          page={list.page}
+          hasNext={list.hasNext}
+          total={list.total}
+        />
       </Container>
     </main>
   )

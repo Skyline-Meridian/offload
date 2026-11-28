@@ -11,7 +11,9 @@ export function canMessage(viewer: Viewer | null): viewer is Viewer {
 /** The channels the viewer reads: their own, plus the organisation's when they are an active manager. */
 export function inboxPartiesFor(viewer: Viewer): { personal: string; organisation: string | null } {
   const organisation =
-    viewer.role === 'MANAGER' && viewer.membership?.status === 'ACTIVE' && viewer.organisation ? partyKey('O', viewer.organisation.id) : null
+    viewer.role === 'MANAGER' && viewer.membership?.status === 'ACTIVE' && viewer.organisation
+      ? partyKey('O', viewer.organisation.id)
+      : null
   return { personal: partyKey('U', viewer.user.id), organisation }
 }
 

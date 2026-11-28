@@ -15,7 +15,11 @@ import { requirePermission } from '@/server/policies/staff'
 export const metadata: Metadata = { title: 'Offer' }
 
 /** Staff see the public details of an offer and can close it for breaking the terms. Nothing else (ADM-9.1). */
-export default async function StaffOfferPage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
+export default async function StaffOfferPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<React.JSX.Element> {
   await requirePermission('offers.moderate')
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
@@ -32,8 +36,20 @@ export default async function StaffOfferPage({ params }: { params: Promise<{ id:
               <p className="text-body">Status: {state.status.toLowerCase()}.</p>
               {state.closedReason ? <Alert variant="info">Closed. Reason: {state.closedReason}</Alert> : null}
               {state.status === 'PUBLISHED' ? (
-                <ActionForm action={closeOfferAction} submitLabel="Close for breaking the terms" variant="danger" hidden={{ offerId: id }} confirm="Close this offer? The managers are told why.">
-                  <FormTextField name="reason" label="Reason (sent to the managers)" multiline isRequired maxLength={REASON_MAX} />
+                <ActionForm
+                  action={closeOfferAction}
+                  submitLabel="Close for breaking the terms"
+                  variant="danger"
+                  hidden={{ offerId: id }}
+                  confirm="Close this offer? The managers are told why."
+                >
+                  <FormTextField
+                    name="reason"
+                    label="Reason (sent to the managers)"
+                    multiline
+                    isRequired
+                    maxLength={REASON_MAX}
+                  />
                 </ActionForm>
               ) : (
                 <p className="text-hint">Only a published offer can be closed.</p>

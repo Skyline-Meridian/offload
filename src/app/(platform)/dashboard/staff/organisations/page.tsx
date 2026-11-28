@@ -20,10 +20,28 @@ import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Organisations' }
 
-const statusLabels = { DRAFT: 'Draft', PENDING: 'Waiting for review', PUBLISHED: 'Published', REJECTED: 'Not approved', UNPUBLISHED: 'Unpublished', BANNED: 'Banned' } as const
-const subscriptionLabels = { NONE: 'No subscription', TRIALING: 'Trial', ACTIVE: 'Active', PAST_DUE: 'Payment failed', PAUSED: 'Paused', ENDED: 'Ended' } as const
+const statusLabels = {
+  DRAFT: 'Draft',
+  PENDING: 'Waiting for review',
+  PUBLISHED: 'Published',
+  REJECTED: 'Not approved',
+  UNPUBLISHED: 'Unpublished',
+  BANNED: 'Banned',
+} as const
+const subscriptionLabels = {
+  NONE: 'No subscription',
+  TRIALING: 'Trial',
+  ACTIVE: 'Active',
+  PAST_DUE: 'Payment failed',
+  PAUSED: 'Paused',
+  ENDED: 'Ended',
+} as const
 
-export default async function StaffOrganisationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+export default async function StaffOrganisationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   await requirePermission('organisations.view')
   const filters = parseOrganisationFilters(await searchParams)
   const [list, reference] = await Promise.all([listStaffOrganisations(filters), getOrganisationReferenceData()])
@@ -37,10 +55,34 @@ export default async function StaffOrganisationsPage({ searchParams }: { searchP
       <Container className="flex flex-col gap-md py-xl">
         <FilterForm basePath={routes.staff.organisations}>
           <TextField name="q" label="Search by name" defaultValue={filters.q ?? ''} />
-          <Select name="type" label="Type" placeholder="Any" defaultValue={filters.type ?? ''} options={options(ORG_TYPE_LABELS)} />
-          <Select name="status" label="Status" placeholder="Any" defaultValue={filters.status ?? ''} options={options(statusLabels)} />
-          <Select name="country" label="Country" placeholder="Any" defaultValue={filters.country ?? ''} options={reference.countries.map((c) => ({ value: c.code, label: c.name }))} />
-          <Select name="subscription" label="Subscription" placeholder="Any" defaultValue={filters.subscription ?? ''} options={options(subscriptionLabels)} />
+          <Select
+            name="type"
+            label="Type"
+            placeholder="Any"
+            defaultValue={filters.type ?? ''}
+            options={options(ORG_TYPE_LABELS)}
+          />
+          <Select
+            name="status"
+            label="Status"
+            placeholder="Any"
+            defaultValue={filters.status ?? ''}
+            options={options(statusLabels)}
+          />
+          <Select
+            name="country"
+            label="Country"
+            placeholder="Any"
+            defaultValue={filters.country ?? ''}
+            options={reference.countries.map((c) => ({ value: c.code, label: c.name }))}
+          />
+          <Select
+            name="subscription"
+            label="Subscription"
+            placeholder="Any"
+            defaultValue={filters.subscription ?? ''}
+            options={options(subscriptionLabels)}
+          />
         </FilterForm>
         {list.rows.length === 0 ? (
           <EmptyState title="No organisations found" />
@@ -54,15 +96,31 @@ export default async function StaffOrganisationsPage({ searchParams }: { searchP
                   </Link>
                 </Cell>
                 <Cell>{ORG_TYPE_LABELS[o.type as OrgTypeKey]}</Cell>
-                <Cell>{o.status === 'PUBLISHED' ? statusLabels.PUBLISHED : <Badge variant="warning">{statusLabels[o.status]}</Badge>}</Cell>
+                <Cell>
+                  {o.status === 'PUBLISHED' ? (
+                    statusLabels.PUBLISHED
+                  ) : (
+                    <Badge variant="warning">{statusLabels[o.status]}</Badge>
+                  )}
+                </Cell>
                 <Cell>{o.country ?? ''}</Cell>
-                <Cell>{o.subscriptionStatus ? subscriptionLabels[o.subscriptionStatus as keyof typeof subscriptionLabels] : subscriptionLabels.NONE}</Cell>
+                <Cell>
+                  {o.subscriptionStatus
+                    ? subscriptionLabels[o.subscriptionStatus as keyof typeof subscriptionLabels]
+                    : subscriptionLabels.NONE}
+                </Cell>
                 <Cell>{formatDate(o.createdAt)}</Cell>
               </Row>
             ))}
           </StaffTable>
         )}
-        <Pager basePath={routes.staff.organisations} params={params} page={list.page} hasNext={list.hasNext} total={list.total} />
+        <Pager
+          basePath={routes.staff.organisations}
+          params={params}
+          page={list.page}
+          hasNext={list.hasNext}
+          total={list.total}
+        />
       </Container>
     </main>
   )

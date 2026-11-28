@@ -18,7 +18,11 @@ function fieldErrorsOf(error: z.ZodError): FormState {
 }
 
 /** Parses form data with a schema. Returns the data or the error state to give back to the form. */
-export function parseForm<S extends z.ZodType>(schema: S, formData: FormData, extra: Record<string, unknown> = {}): { ok: true; data: z.output<S> } | { ok: false; state: FormState } {
+export function parseForm<S extends z.ZodType>(
+  schema: S,
+  formData: FormData,
+  extra: Record<string, unknown> = {},
+): { ok: true; data: z.output<S> } | { ok: false; state: FormState } {
   const parsed = schema.safeParse({ ...formToObject(formData), ...extra })
   return parsed.success ? { ok: true, data: parsed.data } : { ok: false, state: fieldErrorsOf(parsed.error) }
 }
@@ -27,14 +31,21 @@ export function parseForm<S extends z.ZodType>(schema: S, formData: FormData, ex
  * Runs a staff action: checks the permission, runs the work as that user (so the audit event and the
  * created-by columns carry them), and turns known failures into messages for the form.
  */
-export async function runStaff(permission: Permission, work: (viewer: Viewer) => Promise<void>, done: string = messages.saved): Promise<FormState> {
+export async function runStaff(
+  permission: Permission,
+  work: (viewer: Viewer) => Promise<void>,
+  done: string = messages.saved,
+): Promise<FormState> {
   const viewer = await getViewer()
   if (!viewer || !viewer.permissions.has(permission)) return { status: 'error', message: messages.notAllowed }
   return runAs(viewer, work, done)
 }
 
 /** The same for actions open to every signed-in user (account settings). */
-export async function runUser(work: (viewer: Viewer) => Promise<void>, done: string = messages.saved): Promise<FormState> {
+export async function runUser(
+  work: (viewer: Viewer) => Promise<void>,
+  done: string = messages.saved,
+): Promise<FormState> {
   const viewer = await getViewer()
   if (!viewer) return { status: 'error', message: messages.notAllowed }
   return runAs(viewer, work, done)

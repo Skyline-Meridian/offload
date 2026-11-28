@@ -18,7 +18,10 @@ type Props = {
 /** A message block. Errors are announced to screen readers straight away. */
 export function Alert({ variant = 'info', children, className }: Props): React.JSX.Element {
   return (
-    <div role={variant === 'error' ? 'alert' : 'status'} className={cn('text-body border-thin p-sm', variants[variant], className)}>
+    <div
+      role={variant === 'error' ? 'alert' : 'status'}
+      className={cn('text-body border-thin p-sm', variants[variant], className)}
+    >
       {children}
     </div>
   )

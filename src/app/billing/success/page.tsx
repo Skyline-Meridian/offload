@@ -17,7 +17,11 @@ import { completeCheckout, type CheckoutResult } from '@/server/services/billing
 
 export const metadata: Metadata = { title: 'Payment received' }
 
-export default function BillingSuccessPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): React.JSX.Element {
+export default function BillingSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): React.JSX.Element {
   return (
     <Suspense fallback={<Spinner />}>
       <SuccessContent searchParams={searchParams} />
@@ -25,7 +29,11 @@ export default function BillingSuccessPage({ searchParams }: { searchParams: Pro
   )
 }
 
-async function SuccessContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+async function SuccessContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(routes.subscription))
   const params = await searchParams
@@ -47,7 +55,8 @@ async function SuccessContent({ searchParams }: { searchParams: Promise<Record<s
           <>
             <h1 className="text-h2">Thank you, you are subscribed</h1>
             <p className="text-body">
-              Plan: {result.planName}. Price: {formatMoney(result.amountPence)}.{result.nextDate ? ` Next payment: ${formatDate(result.nextDate)}.` : ''}
+              Plan: {result.planName}. Price: {formatMoney(result.amountPence)}.
+              {result.nextDate ? ` Next payment: ${formatDate(result.nextDate)}.` : ''}
             </p>
             <LinkButton href={routes.subscription}>Go to your subscription</LinkButton>
           </>
@@ -60,7 +69,9 @@ async function SuccessContent({ searchParams }: { searchParams: Promise<Record<s
         ) : (
           <>
             <h1 className="text-h2">We could not confirm a payment</h1>
-            <Alert variant="warning">If you were charged, your subscription will appear on your subscription page shortly.</Alert>
+            <Alert variant="warning">
+              If you were charged, your subscription will appear on your subscription page shortly.
+            </Alert>
             <LinkButton href={routes.subscription}>Go to your subscription</LinkButton>
           </>
         )}

@@ -31,10 +31,25 @@ export function notificationLabel(type: string): string {
   return labels[type] ?? 'You have a new notification'
 }
 
-type Row = { id: string; type: string; subjectName: string | null; linkPath: string | null; createdAt: Date; readAt: Date | null }
+type Row = {
+  id: string
+  type: string
+  subjectName: string | null
+  linkPath: string | null
+  createdAt: Date
+  readAt: Date | null
+}
 
 function toRow(r: Row): NotificationRow {
-  return { id: r.id, type: r.type, label: notificationLabel(r.type), subjectName: r.subjectName, linkPath: r.linkPath, createdAt: r.createdAt, isRead: r.readAt !== null }
+  return {
+    id: r.id,
+    type: r.type,
+    label: notificationLabel(r.type),
+    subjectName: r.subjectName,
+    linkPath: r.linkPath,
+    createdAt: r.createdAt,
+    isRead: r.readAt !== null,
+  }
 }
 
 export async function countUnreadNotifications(userId: string): Promise<number> {
@@ -42,7 +57,11 @@ export async function countUnreadNotifications(userId: string): Promise<number> 
 }
 
 export async function listNotifications(userId: string, limit = 20): Promise<NotificationRow[]> {
-  const rows = await db.notification.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit })
+  const rows = await db.notification.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
+  })
   return rows.map(toRow)
 }
 
@@ -69,6 +88,9 @@ export async function pageNotifications(userId: string, cursor?: string): Promis
   const last = page.at(-1)
   return {
     items: page.map(toRow),
-    nextCursor: hasMore && last ? Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') : null,
+    nextCursor:
+      hasMore && last
+        ? Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url')
+        : null,
   }
 }

@@ -12,7 +12,12 @@ import { getViewer } from '@/server/dal/viewer'
 import { errorInfo, log } from '@/server/log'
 import { canManageBilling } from '@/server/policies/billing'
 import { createPortalUrl, startCheckout } from '@/server/services/billing/checkout'
-import { cancelAtPeriodEnd, cancelPlanSwitch, schedulePlanSwitch, undoCancel } from '@/server/services/billing/lifecycle'
+import {
+  cancelAtPeriodEnd,
+  cancelPlanSwitch,
+  schedulePlanSwitch,
+  undoCancel,
+} from '@/server/services/billing/lifecycle'
 
 const planSchema = z.uuid()
 
@@ -48,7 +53,10 @@ export async function openBillingPortal(): Promise<FormState> {
   redirect(url)
 }
 
-async function manage(work: (userId: string, organisationId: string) => Promise<void>, done: string): Promise<FormState> {
+async function manage(
+  work: (userId: string, organisationId: string) => Promise<void>,
+  done: string,
+): Promise<FormState> {
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(routes.subscription))
   if (!canManageBilling(viewer)) return { status: 'error', message: messages.notAllowed }
@@ -73,7 +81,10 @@ export async function undoCancellation(): Promise<FormState> {
 export async function switchPlan(_prev: FormState, formData: FormData): Promise<FormState> {
   const planId = planSchema.safeParse(formData.get('planId'))
   if (!planId.success) return { status: 'error', message: messages.genericError }
-  return manage((userId, organisationId) => schedulePlanSwitch(userId, organisationId, planId.data), 'Your plan will change at the end of the current period.')
+  return manage(
+    (userId, organisationId) => schedulePlanSwitch(userId, organisationId, planId.data),
+    'Your plan will change at the end of the current period.',
+  )
 }
 
 export async function cancelSwitch(): Promise<FormState> {

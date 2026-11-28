@@ -4,6 +4,10 @@ import { OrganisationDirectoryPage } from '@/app/(platform)/organisation-directo
 
 export const metadata: Metadata = { title: 'Colleges and universities' }
 
-export default function InstitutionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<React.JSX.Element> {
+export default function InstitutionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   return OrganisationDirectoryPage({ type: 'INSTITUTION', searchParams })
 }

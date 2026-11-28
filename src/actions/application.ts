@@ -18,7 +18,8 @@ export async function apply(_prev: FormState, formData: FormData): Promise<FormS
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(routes.offers))
   const parsed = applySchema.safeParse(formToObject(formData))
-  if (!parsed.success) return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
+  if (!parsed.success)
+    return { status: 'error', fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
   try {
     await runAsUser(viewer.user.id, viewer.role, () => applyToOffer(viewer, parsed.data.offerId, parsed.data.note))
   } catch (error) {
@@ -51,7 +52,9 @@ export async function changeApplicationStatus(_prev: FormState, formData: FormDa
   const parsed = applicationStatusSchema.safeParse(formToObject(formData))
   if (!parsed.success) return { status: 'error', message: messages.genericError }
   try {
-    await runAsUser(viewer.user.id, viewer.role, () => setApplicationStatus(viewer, parsed.data.applicationId, parsed.data.status))
+    await runAsUser(viewer.user.id, viewer.role, () =>
+      setApplicationStatus(viewer, parsed.data.applicationId, parsed.data.status),
+    )
   } catch (error) {
     if (error instanceof DomainError) return { status: 'error', message: error.message }
     log.error('application status failed', errorInfo(error))
