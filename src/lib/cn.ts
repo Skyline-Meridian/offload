@@ -3,6 +3,9 @@ import { extendTailwindMerge } from 'tailwind-merge'
 
 /** The text style classes of `globals.css`. They set font, size, weight and case, never a colour you merge. */
 const textStyles = [
+  'nav',
+  'title',
+  'price',
   'h1',
   'h2',
   'h3',

@@ -90,6 +90,8 @@
   --size-control: 3rem;
   --size-thread: 32rem;
   --size-list: 16rem;
+  --size-sponsor: 10rem;
+  --size-hero: 44rem;
 
   --container-content: 87.5rem;
   --container-narrow: 40rem;
@@ -97,6 +99,8 @@
   --container-menu: 14rem;
   --container-menu-wide: 22rem;
   --container-sidebar: 17rem;
+  --container-tabs: 52rem;
+  --container-pricing: 75rem;
 
   /* Shape */
   --radius-none: 0;
@@ -249,6 +253,41 @@
   text-transform: uppercase;
 }
 
+/* The main menu links, as on the WordPress header: body font, capitals, medium weight */
+@utility text-nav {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+}
+
+/* Section titles of the home page and pricing page: the h2 style in capitals */
+@utility text-title {
+  font-family: var(--font-heading);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  color: var(--color-heading);
+
+  @media (width >= theme(--breakpoint-md)) {
+    font-size: var(--text-6xl);
+  }
+}
+
+/* The big price on a pricing card */
+@utility text-price {
+  font-family: var(--font-body);
+  font-size: var(--text-5xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-normal);
+  color: var(--color-heading);
+}
+
 @utility text-label {
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -307,6 +346,10 @@
 
 @utility min-w-icon-sm {
   min-width: var(--size-icon-sm);
+}
+
+@utility min-h-hero {
+  min-height: var(--size-hero);
 }
 
 @utility min-h-thread {

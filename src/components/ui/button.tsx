@@ -6,7 +6,7 @@ import { Button as AriaButton } from 'react-aria-components'
 
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger'
 export type ButtonSize = 'md' | 'sm'
 
 const base =
@@ -22,6 +22,8 @@ const variants: Record<ButtonVariant, string> = {
     'bg-secondary border-secondary-hover text-surface hover:bg-surface hover:text-secondary hover:border-secondary data-hovered:bg-surface data-hovered:text-secondary data-hovered:border-secondary',
   ghost:
     'bg-white border-accent text-accent hover:bg-accent hover:text-surface hover:border-accent-hover data-hovered:bg-accent data-hovered:text-surface data-hovered:border-accent-hover',
+  outline:
+    'bg-white border-heading text-heading hover:bg-accent hover:text-surface hover:border-accent-hover data-hovered:bg-accent data-hovered:text-surface data-hovered:border-accent-hover',
   danger:
     'bg-error border-error-hover text-white hover:bg-white hover:text-error hover:border-error data-hovered:bg-white data-hovered:text-error data-hovered:border-error',
 }

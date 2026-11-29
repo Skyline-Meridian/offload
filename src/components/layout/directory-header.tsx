@@ -10,21 +10,20 @@ type Props = {
   title: string
   image: string
   /** Which part of the photo stays in view: the middle, or the top for photos with the face high up. */
-  focus?: 'center' | 'top'
+  focus?: 'center' | 'top' | 'bottom'
 }
+
+const positions = {
+  center: 'object-cover',
+  top: 'object-cover object-top',
+  bottom: 'object-cover object-bottom',
+} as const
 
 /** The header of a listing page, as on the WordPress archives: a photo, the title in the middle and a breadcrumb. */
 export function DirectoryHeader({ title, image, focus = 'center' }: Props): React.JSX.Element {
   return (
     <header className="on-dark bg-heading relative overflow-hidden py-4xl">
-      <Image
-        src={image}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className={focus === 'top' ? 'object-cover object-top' : 'object-cover'}
-      />
+      <Image src={image} alt="" fill priority sizes="100vw" className={positions[focus]} />
       <div className="bg-overlay fill-parent" aria-hidden="true" />
       <Container className="relative flex flex-col items-center gap-xs text-center">
         <h1 className="text-h2">{title}</h1>

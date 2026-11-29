@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 
 import { PricingTable, type BuyState } from '@/components/billing/pricing-table'
 import { Container } from '@/components/layout/container'
-import { PageHeader } from '@/components/layout/page-header'
+import { DirectoryHeader } from '@/components/layout/directory-header'
 import { Spinner } from '@/components/ui/spinner'
 import { listActivePlans, hasPaidSubscription } from '@/server/dal/billing'
 import { getViewer } from '@/server/dal/viewer'
@@ -42,10 +42,8 @@ async function Plans(): Promise<React.JSX.Element> {
 export default function PricingPage(): React.JSX.Element {
   return (
     <main>
-      <PageHeader title="Pricing" eyebrow="Plans">
-        Choose the plan for your organisation. Cancel at any time.
-      </PageHeader>
-      <Container className="py-xl">
+      <DirectoryHeader title="Pricing" image="/images/directories/kicking.png" focus="bottom" />
+      <Container className="max-w-pricing py-3xl">
         <Suspense fallback={<Spinner />}>
           <Plans />
         </Suspense>

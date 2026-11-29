@@ -6,6 +6,7 @@ export const homeIntro = {
   tagline: 'No agent. No politics. Just your game.',
   text: 'At Offload, we empower female rugby players by helping create meaningful connections between players, clubs, and unions. Our platform showcases player talent, skills, and ambition, while providing clubs and unions with an efficient tool for recruitment and eligibility tracking. We believe in the power of transparency, integrity, and relentless effort to support every player’s journey to achieving their goals — whether it’s playing for their dream club or representing their country. Offload is here to simplify communication and elevate rugby’s reach and inclusivity worldwide.',
   button: 'Build your free player profile',
+  photo: { src: '/images/home/intro-background.png', alt: 'A player waving to the crowd after a match' },
   images: [
     { src: '/images/home/intro-1.jpg', alt: 'Players celebrating on the pitch' },
     { src: '/images/home/intro-2.jpg', alt: 'A team photo' },
@@ -13,10 +14,10 @@ export const homeIntro = {
 } as const
 
 export const sponsors = [
-  { src: '/images/home/sponsor-1.jpg', alt: 'Sponsor: UBWB' },
   { src: '/images/home/sponsor-2.png', alt: 'Sponsor' },
   { src: '/images/home/sponsor-3.png', alt: 'Sponsor' },
   { src: '/images/home/sponsor-4.png', alt: 'Sponsor' },
+  { src: '/images/home/sponsor-1.jpg', alt: 'Sponsor: UBWB' },
 ] as const
 
 export const whyChoose = [
@@ -29,7 +30,7 @@ export const whyChoose = [
   },
   {
     title: 'Clubs, Unions',
-    image: null,
+    image: '/images/directories/unions.png',
     text: 'Discover talent faster. Stay connected. Make smarter decisions. Offload gives you direct access to a verified pool of rugby players. Find the right fit — from local gems to global prospects.',
     points: [
       'Scout talent with filters',

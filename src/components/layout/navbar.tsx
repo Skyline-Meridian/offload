@@ -22,7 +22,7 @@ type Props = {
   unreadMessages?: number
 }
 
-const linkClass = 'text-button text-heading hover:text-accent transition-fast py-xs'
+const linkClass = 'text-nav text-heading hover:text-accent transition-fast py-xs'
 
 function isActive(pathname: string, href: string | undefined): boolean {
   if (!href) return false
@@ -80,7 +80,7 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
     <header className="bg-white border-border z-sticky sticky top-0 border-b">
       <Container className="flex items-center justify-between gap-md py-xs">
         <Link href={routes.home} aria-label="Offload home" className="shrink-0">
-          <Image src="/images/brand/logo.svg" alt="Offload" width={160} height={36} priority />
+          <Image src="/images/brand/logo.svg" alt="Offload" width={200} height={58} priority />
         </Link>
 
         <button
@@ -118,11 +118,11 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
             ) : null}
             <li>
               {signedInName ? (
-                <LinkButton href={routes.dashboard} size="sm" onClick={close}>
+                <LinkButton href={routes.dashboard} size="sm" variant="ghost" onClick={close}>
                   My Profile
                 </LinkButton>
               ) : (
-                <LinkButton href={routes.login} size="sm" onClick={close}>
+                <LinkButton href={routes.login} size="sm" variant="ghost" onClick={close}>
                   Sign-In
                 </LinkButton>
               )}

@@ -7,7 +7,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For | Main props |
 |---|---|---|
-| `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost, danger; `size` md, sm |
+| `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost (orange outline), outline (dark outline), danger; `size` md, sm |
+| `FacebookIcon`, `YoutubeIcon`, `LinkedinIcon`, `InstagramIcon` | Brand marks for social links (the icon set has none) | `className` |
 | `TextField` | Labelled text input or textarea with hint and errors | `label`, `hint`, `errors`, `multiline` |
 | `Select` | Labelled native select, single or multiple | `options`, `multiple`, `placeholder`, `errors` |
 | `Checkbox` | Labelled checkbox | children as label |
@@ -146,7 +147,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
 | `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
-| `ContentTabs` | Keyboard-friendly tabs (benefits, league tables) |
+| `ContentTabs` | Keyboard-friendly tabs (benefits, league tables); `variant` stack (blocks beside the panel) or pills |
+| `PricingTable` | The pricing page body: monthly / yearly switch and one card for each kind of member (`src/content/pricing.ts`) |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |
 
 The `on-dark` utility turns the text styles white inside a dark block; `fill-parent` fills a positioned parent.
