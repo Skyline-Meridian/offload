@@ -39,9 +39,15 @@ export function BenefitsTabs({ label, items }: Props): React.JSX.Element {
           </Tab>
         ))}
       </TabList>
-      <div className="min-w-0 flex-1">
+      {/* All panels share one grid cell, so the box is as tall as the longest one and does not jump between tabs. */}
+      <div className="grid min-w-0 flex-1">
         {items.map((item) => (
-          <TabPanel key={item.id} id={item.id} className="bg-white border-thin border-border h-full">
+          <TabPanel
+            key={item.id}
+            id={item.id}
+            shouldForceMount
+            className="bg-white border-thin border-border data-inert:invisible col-start-1 row-start-1"
+          >
             <div className="flex h-full flex-col gap-md p-lg">
               <div className="flex flex-col gap-xs">
                 <h3 className="text-h3">{item.label}</h3>
