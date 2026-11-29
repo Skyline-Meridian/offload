@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { PlayerBadges } from '@/components/players/badges'
 import { PlaceholderImage } from '@/components/ui/placeholder-image'
+import { countryNames } from '@/lib/countries'
 import { routes } from '@/lib/routes'
 import type { PlayerCardData } from '@/lib/view-models/players'
 
@@ -38,7 +39,7 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
           </span>
           {player.eligibleCountries.length > 0 ? (
             <span className="text-hint">
-              {player.eligibleCountries.slice(0, MAX_COUNTRIES).join(', ')}
+              {countryNames(player.eligibleCountries.slice(0, MAX_COUNTRIES)).join(', ')}
               {extra > 0 ? ` +${extra}` : ''}
             </span>
           ) : null}

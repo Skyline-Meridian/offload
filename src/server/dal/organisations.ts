@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { OrganisationType, Prisma } from '@/generated/prisma/client'
 import { ORG_TYPE_LABELS, PAGE_SIZE, type OrgTypeKey } from '@/lib/constants'
+import { countryName } from '@/lib/countries'
 import { routes } from '@/lib/routes'
 import type { OrganisationFilters } from '@/lib/validation/organisation'
 import type {
@@ -278,7 +279,7 @@ export async function listOrganisationMarkers(type: OrgTypeKey, filters: Organis
     markers.push({
       id: r.id,
       title: r.name,
-      subtitle: [r.city, r.country].filter(Boolean).join(', ') || null,
+      subtitle: [r.city, countryName(r.country)].filter(Boolean).join(', ') || null,
       href: routes.orgPage(r.type as OrgTypeKey, r.slug),
       lat: r.latitude,
       lng: r.longitude,

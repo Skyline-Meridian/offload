@@ -16,6 +16,7 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
+import { countryName, countryNames } from '@/lib/countries'
 import { formatDate } from '@/lib/format/date'
 import { routes } from '@/lib/routes'
 import { REASON_MAX } from '@/lib/validation/staff'
@@ -88,7 +89,7 @@ export default async function ReviewPage({
                   <Detail label="Date of birth">
                     {review.person.dateOfBirth ? formatDate(review.person.dateOfBirth) : ''}
                   </Detail>
-                  <Detail label="Nationalities">{review.person.nationalities.join(', ')}</Detail>
+                  <Detail label="Nationalities">{countryNames(review.person.nationalities).join(', ')}</Detail>
                 </>
               ) : null}
               {review.organisation ? (
@@ -100,7 +101,7 @@ export default async function ReviewPage({
                     ({ORG_TYPE_LABELS[review.organisation.type as OrgTypeKey]},{' '}
                     {review.organisation.status.toLowerCase()})
                   </Detail>
-                  <Detail label="Country">{review.organisation.country ?? ''}</Detail>
+                  <Detail label="Country">{countryName(review.organisation.country)}</Detail>
                   <Detail label="Registration number">{review.organisation.registrationNumber ?? ''}</Detail>
                   <Detail label="Website">{review.organisation.website ?? ''}</Detail>
                   <Detail label="Managers">{review.organisation.managers.join(', ')}</Detail>
