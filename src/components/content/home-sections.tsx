@@ -1,8 +1,10 @@
+import { Check } from 'lucide-react'
 import Image from 'next/image'
 
 import { ContentTabs } from '@/components/content/content-tabs'
 import { Container } from '@/components/layout/container'
 import { LinkButton } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { benefits, homeIntro, sponsors, testimonials, whyChoose } from '@/content/home'
 import { leagueTables } from '@/content/leagues'
 import { SITE_NAME } from '@/lib/constants'
@@ -111,30 +113,43 @@ export function HomeSponsors(): React.JSX.Element {
 export function HomeWhyChoose(): React.JSX.Element {
   return (
     <section className="py-3xl" aria-labelledby="why-offload">
-      <div className="flex flex-col gap-xl">
+      <Container className="flex flex-col gap-xl">
         <SectionTitle id="why-offload">Why choose Offload ?</SectionTitle>
-        <ul className="grid gap-2xs md:grid-cols-3">
+        <ul className="grid gap-md lg:grid-cols-3">
           {whyChoose.map((block) => (
-            <li key={block.title} className="bg-surface flex flex-col">
+            <li
+              key={block.title}
+              className="bg-white border-thin border-border transition-fast hover:border-accent flex flex-col"
+            >
               <div className="aspect-21/9 relative">
-                <Image src={block.image} alt="" fill sizes="33vw" className="object-cover" />
+                <Image src={block.image} alt="" fill sizes="(min-width: 1025px) 33vw, 100vw" className="object-cover" />
+                <span className="text-accent-label bg-accent px-xs py-2xs absolute top-sm left-sm text-surface">
+                  {block.badge}
+                </span>
               </div>
-              <div className="flex flex-1 flex-col items-center gap-sm p-lg text-center">
-                <h3 className="text-h2">{block.title}</h3>
-                <p className="text-body">{block.text}</p>
-                <ul className="text-body flex flex-col gap-2xs">
+              <div className="flex flex-1 flex-col gap-md p-lg">
+                <div className="flex flex-col gap-xs">
+                  <h3 className="text-h3">{block.title}</h3>
+                  <p className="text-body">{block.text}</p>
+                </div>
+                <ul className="border-border mt-auto flex flex-col gap-xs border-t pt-md">
                   {block.points.map((point) => (
-                    <li key={point}>✅ {point}</li>
+                    <li key={point} className="flex items-start gap-xs">
+                      <span className="bg-success-surface text-success size-icon-lg flex shrink-0 items-center justify-center rounded-full">
+                        <Icon icon={Check} size="sm" />
+                      </span>
+                      <span className="text-label">{point}</span>
+                    </li>
                   ))}
                 </ul>
-                <LinkButton href={routes.register} variant="outline" className="mt-auto">
+                <LinkButton href={routes.register} className="w-full">
                   {block.button}
                 </LinkButton>
               </div>
             </li>
           ))}
         </ul>
-      </div>
+      </Container>
     </section>
   )
 }

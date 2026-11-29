@@ -23,6 +23,7 @@ export const sponsors = [
 export const whyChoose = [
   {
     title: 'Players',
+    badge: 'For players',
     image: '/images/home/why-players.jpg',
     text: 'You know what you bring to the game. Now it’s time the world knows too. Build a profile with your highlights, experience, and stats — and put yourself in front of the clubs and unions that matter.',
     points: ['Build a digital rugby CV', 'Be discoverable by clubs worldwide', 'Built for women’s rugby'],
@@ -30,6 +31,7 @@ export const whyChoose = [
   },
   {
     title: 'Clubs, Unions',
+    badge: 'For clubs and unions',
     image: '/images/directories/unions.png',
     text: 'Discover talent faster. Stay connected. Make smarter decisions. Offload gives you direct access to a verified pool of rugby players. Find the right fit — from local gems to global prospects.',
     points: [
@@ -41,6 +43,7 @@ export const whyChoose = [
   },
   {
     title: 'Universities, Colleges',
+    badge: 'For universities and colleges',
     image: '/images/home/why-universities.png',
     text: 'Find your next rugby scholar — on and off the pitch. Offload connects you with student-athletes looking to study and compete at the highest level.',
     points: [
