@@ -1,4 +1,4 @@
-import { Cake, Flag, Handshake, Shield } from 'lucide-react'
+import { Cake, Flag, type LucideIcon } from 'lucide-react'
 
 import { PlayerPhoto } from '@/components/players/player-photo'
 import { Container } from '@/components/layout/container'
@@ -6,6 +6,7 @@ import { OrganisationLink } from '@/components/shared/organisation-link'
 import { ChipList, FactList, ProfileSection, StatTile } from '@/components/shared/profile-section'
 import { SocialLinks } from '@/components/shared/social-links'
 import { LinkButton } from '@/components/ui/button'
+import { CapIcon } from '@/components/ui/cap-icon'
 import { Icon } from '@/components/ui/icon'
 import { formatDate, formatMonthYear } from '@/lib/format/date'
 import { embedUrl, parseVideoUrl } from '@/lib/format/video'
@@ -38,7 +39,7 @@ function Video({ url, title }: { url: string; title: string }): React.JSX.Elemen
   )
 }
 
-function MetaLine({ icon, children }: { icon: typeof Flag; children: React.ReactNode }): React.JSX.Element {
+function MetaLine({ icon, children }: { icon: LucideIcon; children: React.ReactNode }): React.JSX.Element {
   return (
     <li className="text-body flex items-center gap-xs">
       <Icon icon={icon} size="md" className="text-accent" />
@@ -47,10 +48,24 @@ function MetaLine({ icon, children }: { icon: typeof Flag; children: React.React
   )
 }
 
+/** One heading with its line under it and the value, in the narrow column of the header. */
+function SideBlock({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <section className="flex flex-col gap-sm">
+      <h2 className="text-h5 border-border border-b pb-xs">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** The text shown in a side block when there is nothing to show. */
+function None({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return <p className="text-hint text-center">{children}</p>
+}
+
 /** The player profile: a header with the photo, name and key facts, then the details in blocks. */
 export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames, isOwn }: Props): React.JSX.Element {
   const country = (code: string): string => countryNames[code] ?? code
-  const club = profile.currentClub ? profile.currentClub.name : (profile.currentClubText ?? null)
   const positions = [profile.primaryPosition, profile.secondaryPosition, profile.otherPosition]
     .filter(Boolean)
     .map((p) => p!.label)
@@ -67,18 +82,24 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
   ]
     .filter((s): s is [string, string] => Boolean(s[1]))
     .map(([label, url]) => ({ label, url }))
-  // The organisations the player is with now: by the page of the organisation when it is on Offload, else by the text.
-  const organisations = [
-    { kind: 'Club', org: profile.currentClub, text: profile.currentClubText },
-    { kind: 'Union', org: profile.currentUnion, text: profile.currentUnionText },
-    { kind: 'College or university', org: profile.currentInstitution, text: profile.currentInstitutionText },
-  ].filter((o) => o.org || o.text)
-  const hasAffiliations = organisations.length > 0 || profile.isOpenToBrandPartnership || socials.length > 0
+  // Where the player is now: with the page of the organisation when it is on Offload, else with the text she typed.
+  const current = (org: ProfileData['currentClub'], text: string | null, none: string): React.JSX.Element => {
+    const name = org?.name ?? text
+    if (!name) return <None>{none}</None>
+    return (
+      <ul>
+        <OrganisationLink
+          name={name}
+          logoFileId={org?.logoFileId ?? null}
+          href={org ? routes.orgPage(org.type, org.slug) : null}
+        />
+      </ul>
+    )
+  }
   const nationalities = profile.nationalities.map(country).join(', ')
   const stats: [string, React.ReactNode][] = [
     ['Height', profile.heightCm ? `${profile.heightCm} cm` : null],
     ['Weight', profile.weightKg ? `${profile.weightKg} kg` : null],
-    ['Total caps', profile.isCapped && profile.totalCaps !== null ? `${profile.totalCaps}` : null],
   ]
   const shownStats = stats.filter(([, v]) => v !== null)
   // A measurement stored as 0 means "not measured", so it is left out like an empty one.
@@ -97,13 +118,13 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
   return (
     <>
       <header className="bg-surface py-3xl">
-        <Container className="grid items-start gap-lg px-lg lg:grid-cols-3">
-          <div className="grid items-start gap-xl md:grid-cols-5 lg:col-span-2">
+        <Container className="grid items-start gap-lg px-lg lg:grid-cols-4">
+          <div className="grid items-start gap-xl md:grid-cols-5 lg:col-span-3">
             <PlayerPhoto
               pictureFileId={profile.pictureFileId}
               alt={profile.name}
               variant="header"
-              sizes="(min-width: 1025px) 27vw, 100vw"
+              sizes="(min-width: 1025px) 30vw, 100vw"
               priority
               hasEqp={profile.qualifications.some((q) => q.qualification.id === 'eqp')}
               hasJiff={profile.qualifications.some((q) => q.qualification.id === 'jiff')}
@@ -119,10 +140,14 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
               <ul className="flex flex-col gap-xs">
                 {nationalities ? <MetaLine icon={Flag}>{nationalities}</MetaLine> : null}
                 {profile.age !== null ? <MetaLine icon={Cake}>{profile.age} years old</MetaLine> : null}
-                {club ? <MetaLine icon={Shield}>{club}</MetaLine> : null}
+                {profile.isCapped ? (
+                  <MetaLine icon={CapIcon}>
+                    {profile.totalCaps !== null ? `${profile.totalCaps} caps` : 'Capped'}
+                  </MetaLine>
+                ) : null}
               </ul>
               {shownStats.length > 0 ? (
-                <dl className="grid grid-cols-2 gap-xs md:grid-cols-3">
+                <dl className="grid grid-cols-2 gap-xs">
                   {shownStats.map(([label, value]) => (
                     <StatTile key={label} label={label} value={value} />
                   ))}
@@ -144,30 +169,27 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
             </div>
           </div>
 
-          {hasAffiliations ? (
-            <ProfileSection title="Currently with">
-              {organisations.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-md md:grid-cols-3">
-                  {organisations.map(({ kind, org, text }) => (
-                    <OrganisationLink
-                      key={kind}
-                      kind={kind}
-                      name={org?.name ?? text ?? ''}
-                      logoFileId={org?.logoFileId ?? null}
-                      href={org ? routes.orgPage(org.type, org.slug) : null}
-                    />
-                  ))}
-                </ul>
-              ) : null}
-              {profile.isOpenToBrandPartnership ? (
-                <p className="text-label flex items-center gap-xs">
-                  <Icon icon={Handshake} size="md" className="text-accent" />
-                  Open to brand partnerships
-                </p>
-              ) : null}
-              <SocialLinks links={socials} />
-            </ProfileSection>
-          ) : null}
+          <aside className="bg-white border-thin border-border flex flex-col gap-lg p-md">
+            <SideBlock title="Current Club">
+              {current(profile.currentClub, profile.currentClubText, 'No current club')}
+            </SideBlock>
+            <SideBlock title="Current Union">
+              {current(profile.currentUnion, profile.currentUnionText, 'No current union')}
+            </SideBlock>
+            <SideBlock title="Current College / University">
+              {current(profile.currentInstitution, profile.currentInstitutionText, 'No College / University')}
+            </SideBlock>
+            <SideBlock title="Your Brands">
+              <None>No brands</None>
+            </SideBlock>
+            <SideBlock title="Socials">
+              {socials.length > 0 ? (
+                <SocialLinks links={socials} className="justify-center" />
+              ) : (
+                <None>No socials</None>
+              )}
+            </SideBlock>
+          </aside>
         </Container>
       </header>
 
@@ -252,6 +274,7 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                     : null,
                 ],
                 ['Keen to relocate', profile.isKeenToRelocate ? 'Yes' : null],
+                ['Open to brand partnerships', profile.isOpenToBrandPartnership ? 'Yes' : null],
                 ['Strengths', profile.strengths],
                 ['Areas to work on', profile.workOns],
                 ['Colour personality', profile.colourPersonality],

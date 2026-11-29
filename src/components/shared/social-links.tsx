@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn'
 import { FacebookIcon, InstagramIcon, LinkedinIcon, XIcon, YoutubeIcon } from '@/components/ui/brand-icons'
 
 const icons = {
@@ -11,13 +12,14 @@ const icons = {
 type Props = {
   /** The label is one of Facebook, Instagram, LinkedIn, X or YouTube. */
   links: readonly { label: string; url: string }[]
+  className?: string
 }
 
 /** Social links as round icon buttons. The label is the accessible name and the tooltip. */
-export function SocialLinks({ links }: Props): React.JSX.Element | null {
+export function SocialLinks({ links, className }: Props): React.JSX.Element | null {
   if (links.length === 0) return null
   return (
-    <ul className="flex flex-wrap gap-xs">
+    <ul className={cn('flex flex-wrap gap-xs', className)}>
       {links.map(({ label, url }) => {
         const Brand = icons[label as keyof typeof icons]
         return (
