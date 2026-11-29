@@ -63,9 +63,9 @@ export function ChipList({ items, label }: { items: readonly string[]; label: st
 /** One figure with its label, for the row of key facts under the name. */
 export function StatTile({ value, label }: { value: React.ReactNode; label: string }): React.JSX.Element {
   return (
-    <div className="bg-white border-thin border-border flex flex-col gap-2xs px-md py-sm">
-      <p className="text-h4">{value}</p>
-      <p className="text-hint">{label}</p>
+    <div className="bg-white border-thin border-border flex flex-col px-sm py-xs">
+      <p className="text-h5">{value}</p>
+      <p className="text-chip text-text-light">{label}</p>
     </div>
   )
 }

@@ -66,9 +66,6 @@ function None({ children }: { children: React.ReactNode }): React.JSX.Element {
 /** The player profile: a header with the photo, name and key facts, then the details in blocks. */
 export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames, isOwn }: Props): React.JSX.Element {
   const country = (code: string): string => countryNames[code] ?? code
-  const positions = [profile.primaryPosition, profile.secondaryPosition, profile.otherPosition]
-    .filter(Boolean)
-    .map((p) => p!.label)
   const eligible = profile.countries.filter((c) => c.kind === 'ELIGIBLE').map((c) => country(c.country))
   const capped = profile.countries.filter((c) => c.kind === 'CAPPED').map((c) => country(c.country))
   const soft = profile.skills.filter((s) => s.skill.kind === 'SOFT').map((s) => s.skill.label)
@@ -147,7 +144,7 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                 ) : null}
               </ul>
               {shownStats.length > 0 ? (
-                <dl className="grid grid-cols-2 gap-xs">
+                <dl className="flex flex-wrap gap-xs">
                   {shownStats.map(([label, value]) => (
                     <StatTile key={label} label={label} value={value} />
                   ))}
@@ -265,18 +262,31 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
           <ProfileSection title="Playing details">
             <FactList
               items={[
-                ['Positions', positions.join(', ')],
+                ['Primary position', profile.primaryPosition?.label],
+                ['Secondary position', profile.secondaryPosition?.label],
+                ['Other position', profile.otherPosition?.label],
                 ['Contract ends', profile.contractEndDate ? formatDate(profile.contractEndDate) : null],
                 [
-                  'Code',
+                  'Rugby code',
                   profile.rugbyCode
-                    ? { LEAGUE_ONLY: 'League', UNION_ONLY: 'Union', BOTH: 'League and union' }[profile.rugbyCode]
+                    ? {
+                        LEAGUE_ONLY: 'Rugby league',
+                        UNION_ONLY: 'Rugby union',
+                        BOTH: 'Rugby league and rugby union',
+                      }[profile.rugbyCode]
                     : null,
                 ],
-                ['Keen to relocate', profile.isKeenToRelocate ? 'Yes' : null],
-                ['Open to brand partnerships', profile.isOpenToBrandPartnership ? 'Yes' : null],
                 ['Strengths', profile.strengths],
                 ['Areas to work on', profile.workOns],
+              ]}
+            />
+          </ProfileSection>
+
+          <ProfileSection title="Preferences">
+            <FactList
+              items={[
+                ['Keen to relocate', profile.isKeenToRelocate ? 'Yes' : 'No'],
+                ['Open to brand partnerships', profile.isOpenToBrandPartnership ? 'Yes' : 'No'],
                 ['Colour personality', profile.colourPersonality],
               ]}
             />

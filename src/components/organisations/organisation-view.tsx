@@ -71,7 +71,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
               </p>
             ) : null}
             {shownStats.length > 0 ? (
-              <dl className="grid grid-cols-2 gap-xs md:grid-cols-3">
+              <dl className="flex flex-wrap gap-xs">
                 {shownStats.map(([label, value]) => (
                   <StatTile key={label} label={label} value={value} />
                 ))}

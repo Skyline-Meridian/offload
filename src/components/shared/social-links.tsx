@@ -30,7 +30,7 @@ export function SocialLinks({ links, className }: Props): React.JSX.Element | nu
               title={label}
               rel="noopener noreferrer"
               target="_blank"
-              className="bg-surface text-heading size-badge transition-fast hover:bg-accent hover:text-surface flex items-center justify-center rounded-full"
+              className="bg-accent text-surface size-badge transition-fast hover:bg-surface hover:text-heading flex items-center justify-center rounded-full"
             >
               {Brand ? <Brand /> : <span className="text-chip">{label}</span>}
             </a>
