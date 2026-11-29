@@ -50,7 +50,7 @@ type Props = {
 /** The site footer, as on the WordPress site: a dark photo with the contact details and the links over it. */
 export function Footer({ supportEmail, year }: Props): React.JSX.Element {
   return (
-    <footer className="on-dark bg-heading relative mt-4xl overflow-hidden py-3xl">
+    <footer className="on-dark bg-heading relative overflow-hidden py-3xl">
       <Image src="/images/brand/footer-tackle.png" alt="" fill sizes="100vw" className="object-cover" />
       <div className="bg-overlay fill-parent" aria-hidden="true" />
       <Container className="relative flex flex-col gap-xl">
