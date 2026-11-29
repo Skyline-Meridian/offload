@@ -83,6 +83,7 @@
   --size-icon-sm: 1rem;
   --size-icon-md: 1.25rem;
   --size-icon-lg: 1.5rem;
+  --size-badge: 2.5rem;
   --size-avatar-sm: 2rem;
   --size-avatar-md: 3rem;
   --size-avatar-lg: 6rem;
@@ -99,7 +100,7 @@
   --container-menu: 14rem;
   --container-menu-wide: 22rem;
   --container-sidebar: 17rem;
-  --container-tabs: 52rem;
+  --container-tabs: 60rem;
   --container-pricing: 75rem;
 
   /* Shape */

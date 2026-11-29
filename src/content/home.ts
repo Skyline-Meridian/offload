@@ -58,6 +58,13 @@ export const whyChoose = [
 export const testimonials = [
   {
     quote:
+      '“Playing rugby in different countries and cultures doesn’t just help you grow as an athlete — it transforms you as a person, while enjoying the passion we all share. I know how hard it is to access these kinds of opportunities — especially in the women’s game — and that’s why I’m joining Offload, the only global platform for women’s rugby. Offload gives players and clubs the chance to connect and grow together. This is exactly what women’s rugby has been missing: visibility, opportunity, and a global network.”',
+    name: 'Laura Delgado',
+    role: 'Spain XVs Captain',
+    image: '/images/home/testimonial-3.jpg',
+  },
+  {
+    quote:
       '“I’ve always wantes to play abroad. I wasn’t sure where to start to contact clubs. Offload allowed me to get in touch with Leicester. I recommend it to all players and clubs. It’s easy to use and there is all the information needed on there.”',
     name: 'Eneka Labeyrie',
     role: 'Leicester’s Signing through Offload',
@@ -69,13 +76,6 @@ export const testimonials = [
     name: 'Fraser Goatcher',
     role: 'Leicester’s Women Head Coach',
     image: '/images/home/testimonial-2.png',
-  },
-  {
-    quote:
-      '“Playing rugby in different countries and cultures doesn’t just help you grow as an athlete — it transforms you as a person, while enjoying the passion we all share. I know how hard it is to access these kinds of opportunities — especially in the women’s game — and that’s why I’m joining Offload, the only global platform for women’s rugby. Offload gives players and clubs the chance to connect and grow together. This is exactly what women’s rugby has been missing: visibility, opportunity, and a global network.”',
-    name: 'Laura Delgado',
-    role: 'Spain XVs Captain',
-    image: '/images/home/testimonial-3.jpg',
   },
 ] as const
 

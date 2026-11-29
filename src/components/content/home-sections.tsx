@@ -1,11 +1,11 @@
-import { Check } from 'lucide-react'
 import Image from 'next/image'
 
+import { BenefitsTabs } from '@/components/content/benefits-tabs'
 import { ContentTabs } from '@/components/content/content-tabs'
 import { TestimonialCarousel } from '@/components/content/testimonial-carousel'
 import { Container } from '@/components/layout/container'
 import { LinkButton } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
+import { CheckList } from '@/components/ui/check-list'
 import { benefits, homeIntro, sponsors, testimonials, whyChoose } from '@/content/home'
 import { leagueTables } from '@/content/leagues'
 import { SITE_NAME } from '@/lib/constants'
@@ -133,16 +133,7 @@ export function HomeWhyChoose(): React.JSX.Element {
                   <h3 className="text-h3">{block.title}</h3>
                   <p className="text-body">{block.text}</p>
                 </div>
-                <ul className="border-border mt-auto flex flex-col gap-xs border-t pt-md">
-                  {block.points.map((point) => (
-                    <li key={point} className="flex items-start gap-xs">
-                      <span className="bg-success-surface text-success size-icon-lg flex shrink-0 items-center justify-center rounded-full">
-                        <Icon icon={Check} size="sm" />
-                      </span>
-                      <span className="text-label">{point}</span>
-                    </li>
-                  ))}
-                </ul>
+                <CheckList items={block.points} className="border-border mt-auto border-t pt-md" />
                 <LinkButton href={routes.register} className="w-full">
                   {block.button}
                 </LinkButton>
@@ -173,23 +164,7 @@ export function HomeBenefits(): React.JSX.Element {
       <Container className="relative flex flex-col gap-xl">
         <SectionTitle id="benefits">Offload benefits</SectionTitle>
         <div className="max-w-tabs mx-auto w-full">
-          <ContentTabs
-            label="Benefits by audience"
-            variant="stack"
-            items={benefits.map((b) => ({
-              id: b.id,
-              label: b.label,
-              content: (
-                <div className="bg-surface h-full p-lg">
-                  <ul className="text-body flex list-disc flex-col gap-2xs pl-md">
-                    {b.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                </div>
-              ),
-            }))}
-          />
+          <BenefitsTabs label="Benefits by audience" items={benefits} />
         </div>
       </Container>
     </section>
@@ -203,7 +178,6 @@ export function HomeLeagues(): React.JSX.Element {
         <SectionTitle id="leagues">League table</SectionTitle>
         <ContentTabs
           label="League tables by country"
-          variant="pills"
           items={leagueTables.map((table) => ({
             id: table.id,
             label: table.label,

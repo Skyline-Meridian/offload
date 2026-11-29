@@ -18,6 +18,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `EmptyState` | Nothing to show | `title`, `action` |
 | `Spinner` | Loading indicator | `label` |
 | `Icon` | lucide icon with token sizes | `icon`, `size` |
+| `CheckList` | Lines each with a green tick in a circle (Why choose cards, benefits) | `items`, `size` |
 | `PlaceholderImage` | Missing image | |
 
 ## forms/
@@ -147,7 +148,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
 | `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
-| `ContentTabs` | Keyboard-friendly tabs (benefits, league tables); `variant` stack (blocks beside the panel) or pills |
+| `ContentTabs` | Keyboard-friendly pill tabs above a panel (league tables) |
+| `BenefitsTabs` | The home page benefits: a tab block with an icon for each audience beside a white panel with a `CheckList` |
 | `TestimonialCarousel`, `TestimonialCard` | The home page testimonials: three side by side on a large screen, one at a time on a small one (swipe, buttons, dots); the card is one quote with its author |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |
 
