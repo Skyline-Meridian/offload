@@ -19,6 +19,7 @@ const textStyles = [
   'button',
   'label',
   'hint',
+  'chip',
 ]
 
 // Without this, tailwind-merge takes `text-button` for a text colour and drops it next to `text-white`, and takes

@@ -26,13 +26,16 @@ export function LeagueTable({ table }: Props): React.JSX.Element {
                 {row.dates}
               </p>
             </div>
-            <ul className="md:border-border flex flex-1 flex-wrap content-start gap-xs md:border-l md:pl-lg">
-              {teams.map((team) => (
-                <li key={team} className="bg-surface text-label px-sm py-2xs rounded-pill">
-                  {team}
-                </li>
-              ))}
-            </ul>
+            <div className="md:border-border flex flex-1 flex-col gap-xs md:border-l md:pl-lg">
+              <h4 className="text-h5">Teams</h4>
+              <ul className="flex flex-wrap content-start gap-xs">
+                {teams.map((team) => (
+                  <li key={team} className="bg-surface text-chip px-sm py-2xs rounded-pill">
+                    {team}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </li>
         )
       })}
