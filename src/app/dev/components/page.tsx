@@ -20,7 +20,7 @@ export default function ComponentsPage(): React.JSX.Element {
           <p className="text-h5">Heading 5</p>
           <p className="text-eyebrow">Eyebrow</p>
           <p className="text-body">Body text</p>
-          <p className="text-accent">Accent</p>
+          <p className="text-accent-label">Accent</p>
           <p className="text-hint">Hint</p>
         </section>
         <section className="flex flex-wrap gap-sm">

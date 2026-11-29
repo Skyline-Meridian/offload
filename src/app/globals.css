@@ -224,7 +224,8 @@
   }
 }
 
-@utility text-accent {
+/* Not named text-accent: that is also the colour utility (hover:text-accent, text-accent) and would restyle the font. */
+@utility text-accent-label {
   font-family: var(--font-accent);
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
@@ -361,18 +362,23 @@
   h1 {
     @apply text-h1;
   }
+
   h2 {
     @apply text-h2;
   }
+
   h3 {
     @apply text-h3;
   }
+
   h4 {
     @apply text-h4;
   }
+
   h5 {
     @apply text-h5;
   }
+
   h6 {
     @apply text-eyebrow;
   }
