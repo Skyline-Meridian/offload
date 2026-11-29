@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { LinkButton } from '@/components/ui/button'
-import { Container } from '@/components/layout/container'
+import { ProfileSection } from '@/components/shared/profile-section'
 import { PlayerCard } from '@/components/players/player-card'
 import { OrganisationView } from '@/components/organisations/organisation-view'
 import type { OrgTypeKey } from '@/lib/constants'
@@ -36,14 +36,13 @@ async function OffersSection({ organisationId }: { organisationId: string }): Pr
   const offers = await getCachedOpenOffers(organisationId)
   if (offers.length === 0) return null
   return (
-    <section className="flex flex-col gap-xs">
-      <h2 className="text-h3">Open offers</h2>
+    <ProfileSection title="Open offers">
       <ul className="grid gap-md md:grid-cols-2">
         {offers.map((o) => (
           <OfferCard key={o.id} offer={o} />
         ))}
       </ul>
-    </section>
+    </ProfileSection>
   )
 }
 
@@ -88,33 +87,30 @@ async function PlayersSection({
   const viewer = await getViewer()
   if (!viewer) {
     return (
-      <section className="flex flex-col gap-xs">
-        <h2 className="text-h3">Players</h2>
+      <ProfileSection title="Players">
         <p className="text-body">Log in to view the players at this organisation.</p>
-      </section>
+      </ProfileSection>
     )
   }
   if (!canViewPlayers(viewer)) {
     return (
-      <section className="flex flex-col gap-xs">
-        <h2 className="text-h3">Players</h2>
+      <ProfileSection title="Players">
         <p className="text-body">
           {viewer.role === 'MANAGER' ? messages.playersNeedSubscription : messages.verificationRequired}
         </p>
-      </section>
+      </ProfileSection>
     )
   }
   const players = await listPlayersAtOrganisation(organisationId, type)
   if (players.length === 0) return null
   return (
-    <section className="flex flex-col gap-xs">
-      <h2 className="text-h3">Players</h2>
-      <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-4">
+    <ProfileSection title="Players">
+      <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
         {players.map((p) => (
           <PlayerCard key={p.id} player={p} />
         ))}
       </ul>
-    </section>
+    </ProfileSection>
   )
 }
 
@@ -136,27 +132,25 @@ export async function OrganisationPublicPage({
   const countryNames = await getCachedCountryNames()
   return (
     <main>
-      <Container className="py-xl">
-        <OrganisationView
-          org={org}
-          countryNames={countryNames}
-          actions={
-            <Suspense fallback={null}>
-              <ViewerActions organisationId={org.id} />
-            </Suspense>
-          }
-          offers={
-            <Suspense fallback={null}>
-              <OffersSection organisationId={org.id} />
-            </Suspense>
-          }
-          players={
-            <Suspense fallback={null}>
-              <PlayersSection organisationId={org.id} type={type} />
-            </Suspense>
-          }
-        />
-      </Container>
+      <OrganisationView
+        org={org}
+        countryNames={countryNames}
+        actions={
+          <Suspense fallback={null}>
+            <ViewerActions organisationId={org.id} />
+          </Suspense>
+        }
+        offers={
+          <Suspense fallback={null}>
+            <OffersSection organisationId={org.id} />
+          </Suspense>
+        }
+        players={
+          <Suspense fallback={null}>
+            <PlayersSection organisationId={org.id} type={type} />
+          </Suspense>
+        }
+      />
     </main>
   )
 }

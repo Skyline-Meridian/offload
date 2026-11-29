@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { LoginRequired, SubscriptionRequired, VerificationRequired } from '@/components/gates'
-import { Container } from '@/components/layout/container'
 import { PlayerProfileView } from '@/components/players/player-profile-view'
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
@@ -34,15 +33,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
   return (
     <main>
-      <Container className="py-xl">
-        <PlayerProfileView
-          profile={profile}
-          isOwn={isOwn}
-          canMessage={!isOwn && Boolean(viewer?.user.isEmailVerified)}
-          canViewCv={canViewCv(viewer, profile.userId)}
-          countryNames={Object.fromEntries(countries.map((c) => [c.code, c.name]))}
-        />
-      </Container>
+      <PlayerProfileView
+        profile={profile}
+        isOwn={isOwn}
+        canMessage={!isOwn && Boolean(viewer?.user.isEmailVerified)}
+        canViewCv={canViewCv(viewer, profile.userId)}
+        countryNames={Object.fromEntries(countries.map((c) => [c.code, c.name]))}
+      />
     </main>
   )
 }

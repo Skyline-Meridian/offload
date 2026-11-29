@@ -82,6 +82,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
 | `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (list and Map; offers by who offers) |
 | `ListingMap` | The Map tab of a listing: a pin for each result with a position, loaded only after the "maps" cookies are accepted (or on request) |
+| `ProfileSection`, `FactList`, `ChipList`, `StatTile` | The building blocks of the player and organisation pages: a white block with a title and orange line, label and value pairs, grey pills, a figure with its label |
 | `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted; by `placeId` or a `query` text; `size="tall"` is the full-width contact page map without the address line |
 | `RelativeTime` | "3 hours ago" with the full UK date on hover |
 
@@ -91,7 +92,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 ### players/, organisations/, offers/, applications/
 
-`PlayerCard`, `PlayerDirectory`, `PlayerFilters`, `PlayerProfileView`, badges and the profile editor sections; `OrganisationCard`, `OrganisationDirectory`, `OrganisationFilters`, `OrganisationView` and the organisation editor; `OfferCard`, `OfferView`, `OfferForm`, `ApplyBox`, `ManagerOffers`; `ManagerApplications`, `PlayerApplications`.
+`PlayerCard`, `PlayerDirectory`, `PlayerFilters`, `PlayerProfileView` and the profile editor sections; `PlayerPhoto` (the photo of the card and the profile: EQP and JIFF badges over the top, "Contract ending soon" and "Retired" banners across the bottom, top-aligned, placeholder when missing; `PlayerBadges`, `PlayerStatusBanners` in `badges.tsx`); `OrganisationCard`, `OrganisationDirectory`, `OrganisationFilters`, `OrganisationView` (header with logo and key facts, blocks below), `CoachCard` (photo or placeholder) and the organisation editor; `OfferCard`, `OfferView`, `OfferForm`, `ApplyBox`, `ManagerOffers`; `ManagerApplications`, `PlayerApplications`.
 
 ### messaging/ and notifications/
 
