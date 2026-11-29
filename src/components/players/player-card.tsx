@@ -22,11 +22,19 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
               fill
               unoptimized
               sizes="(min-width: 1025px) 25vw, 50vw"
-              className="object-cover"
+              className="object-cover object-top"
             />
           ) : (
             <PlaceholderImage />
           )}
+          <span className="absolute top-xs right-xs left-xs block">
+            <PlayerBadges
+              hasEqp={player.hasEqp}
+              hasJiff={player.hasJiff}
+              isContractEndingSoon={player.isContractEndingSoon}
+              isRetired={player.isRetired}
+            />
+          </span>
         </span>
         <span className="flex flex-col gap-2xs p-sm">
           <span className="text-h4">{player.name}</span>
@@ -43,12 +51,6 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
               {extra > 0 ? ` +${extra}` : ''}
             </span>
           ) : null}
-          <PlayerBadges
-            hasEqp={player.hasEqp}
-            hasJiff={player.hasJiff}
-            isContractEndingSoon={player.isContractEndingSoon}
-            isRetired={player.isRetired}
-          />
         </span>
       </Link>
     </li>

@@ -90,7 +90,7 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
               alt={profile.name}
               fill
               unoptimized
-              className="object-cover"
+              className="object-cover object-top"
             />
           ) : (
             <PlaceholderImage />
