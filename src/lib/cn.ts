@@ -20,12 +20,17 @@ const textStyles = [
   'label',
   'hint',
   'chip',
+  'signature',
 ]
 
 // Without this, tailwind-merge takes `text-button` for a text colour and drops it next to `text-white`, and takes
 // `border-thin` and `border-strong` (width and style) for a border colour and drops them next to `border-accent`.
+//
+// The spacing names of `globals.css` (`xs`, `lg`, `3xl`, ...) are not in its default scale either, so `px-xs px-lg` would
+// keep both classes and the stylesheet order would decide. Listing them lets the later class replace the earlier one.
 const merge = extendTailwindMerge<'text-style' | 'border-weight'>({
   extend: {
+    theme: { spacing: ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'] },
     classGroups: {
       'text-style': [{ text: textStyles }],
       'border-weight': [{ border: ['thin', 'strong'] }],

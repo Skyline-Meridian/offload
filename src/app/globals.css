@@ -44,6 +44,7 @@
   --font-heading: var(--font-barlow-condensed);
   --font-body: var(--font-urbanist);
   --font-accent: var(--font-barlow);
+  --font-script: var(--font-meow-script);
 
   /* Font sizes */
   --text-sm: 0.875rem;
@@ -93,6 +94,7 @@
   --size-thread: 32rem;
   --size-list: 16rem;
   --size-sponsor: 10rem;
+  --size-gallery: 12.5rem;
   --size-map: 37.5rem;
   --size-map-mobile: 25rem;
   --size-hero: 44rem;
@@ -301,6 +303,16 @@
   color: var(--color-heading);
 }
 
+/* The handwritten signature under the CEO statement */
+@utility text-signature {
+  font-family: var(--font-script);
+  font-size: var(--text-4xl);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-normal);
+  color: var(--color-heading);
+}
+
 /* Small pills such as the team names of the league table */
 @utility text-chip {
   font-family: var(--font-body);
@@ -382,6 +394,10 @@
   @media (width >= theme(--breakpoint-md)) {
     height: var(--size-map);
   }
+}
+
+@utility h-gallery {
+  height: var(--size-gallery);
 }
 
 @utility min-h-thread {

@@ -38,7 +38,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `Container` | Page width (`content`, `narrow`, `form`) |
 | `Navbar`, `Footer` | Site header and footer |
 | `PageHeader` | Title block |
-| `DirectoryHeader` | Header of a listing page: photo, centred title and breadcrumb (`focus` top or center) |
+| `DirectoryHeader` | Header on a photo: centred title and breadcrumb (listings, About, Contact; `focus` top or center) |
 | `AuthPage` | Narrow centred page for sign-in style forms |
 | `CookieConsentBanner`, `CookieSettingsLink` | Cookie banner and reopen link |
 
@@ -147,7 +147,6 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
-| `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
 | `ContentTabs` | Keyboard-friendly pill tabs above a panel (two by two on a small screen); all panels share one cell so the height does not change |
 | `LeagueTable` | The leagues of one country: a card per league with the season and a chip per team (`splitTeams` in `src/content/leagues.ts`) |
 | `SectionTitle`, `TitleBar` | A centred capitals title with the orange line under it (home, contact); `TitleBar` alone sits under left-aligned titles |
