@@ -19,7 +19,11 @@ type Props = {
 export function Badge({ variant = 'neutral', children, className }: Props): React.JSX.Element {
   return (
     <span
-      className={cn('text-accent inline-flex items-center rounded-pill px-xs py-2xs', variants[variant], className)}
+      className={cn(
+        'text-accent-label inline-flex items-center rounded-pill px-xs py-2xs',
+        variants[variant],
+        className,
+      )}
     >
       {children}
     </span>
