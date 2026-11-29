@@ -13,15 +13,17 @@ const base =
   'text-button inline-flex items-center justify-center gap-xs border-strong rounded-none transition-fast cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
-  // The border is drawn in the text colour (border-current), so it follows the text on hover.
+  // As on offloadagency.com (Elementor kit): the border is always the colour of the fill, so it matches the text
+  // colour once the colours swap on hover. `ghost` is the site's outline button: orange text and border on white,
+  // filled orange on hover.
   primary:
-    'bg-accent border-current text-surface hover:bg-surface hover:text-accent data-hovered:bg-surface data-hovered:text-accent',
+    'bg-accent border-accent text-surface hover:bg-surface hover:text-accent data-hovered:bg-surface data-hovered:text-accent',
   secondary:
-    'bg-secondary border-current text-surface hover:bg-surface hover:text-secondary data-hovered:bg-surface data-hovered:text-secondary',
+    'bg-secondary border-secondary text-surface hover:bg-surface hover:text-secondary data-hovered:bg-surface data-hovered:text-secondary',
   ghost:
-    'bg-transparent border-border text-heading hover:border-current hover:text-accent data-hovered:border-current data-hovered:text-accent',
+    'bg-white border-accent text-accent hover:bg-accent hover:text-surface data-hovered:bg-accent data-hovered:text-surface',
   danger:
-    'bg-error border-current text-white hover:bg-white hover:text-error data-hovered:bg-white data-hovered:text-error',
+    'bg-error border-error text-white hover:bg-white hover:text-error data-hovered:bg-white data-hovered:text-error',
 }
 
 const sizes: Record<ButtonSize, string> = {
