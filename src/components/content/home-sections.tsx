@@ -2,6 +2,7 @@ import Image from 'next/image'
 
 import { BenefitsTabs } from '@/components/content/benefits-tabs'
 import { ContentTabs } from '@/components/content/content-tabs'
+import { LeagueTable } from '@/components/content/league-table'
 import { TestimonialCarousel } from '@/components/content/testimonial-carousel'
 import { Container } from '@/components/layout/container'
 import { LinkButton } from '@/components/ui/button'
@@ -181,37 +182,7 @@ export function HomeLeagues(): React.JSX.Element {
           items={leagueTables.map((table) => ({
             id: table.id,
             label: table.label,
-            content: (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <caption className="sr-only">{table.label}</caption>
-                  <thead>
-                    <tr className="on-dark bg-accent">
-                      <th scope="col" className="text-label px-sm py-xs">
-                        Label
-                      </th>
-                      <th scope="col" className="text-label px-sm py-xs">
-                        Teams
-                      </th>
-                      <th scope="col" className="text-label px-sm py-xs">
-                        Dates
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {table.rows.map((row, index) => (
-                      <tr key={row.league} className={index % 2 === 0 ? 'bg-surface' : 'bg-white'}>
-                        <th scope="row" className="text-body px-sm py-xs text-left align-top">
-                          {row.league}
-                        </th>
-                        <td className="text-body px-sm py-xs align-top">{row.teams}</td>
-                        <td className="text-body px-sm py-xs align-top whitespace-nowrap">{row.dates}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ),
+            content: <LeagueTable table={table} />,
           }))}
         />
       </Container>

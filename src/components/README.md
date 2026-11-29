@@ -148,7 +148,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
 | `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
-| `ContentTabs` | Keyboard-friendly pill tabs above a panel (league tables) |
+| `ContentTabs` | Keyboard-friendly pill tabs above a panel (two by two on a small screen); all panels share one cell so the height does not change |
+| `LeagueTable` | The leagues of one country: a card per league with the season and a chip per team (`splitTeams` in `src/content/leagues.ts`) |
 | `BenefitsTabs` | The home page benefits: a tab block with an icon for each audience beside a white panel with a `CheckList` |
 | `TestimonialCarousel`, `TestimonialCard` | The home page testimonials: three side by side on a large screen, one at a time on a small one (swipe, buttons, dots); the card is one quote with its author |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |

@@ -3,6 +3,15 @@
 export type LeagueRow = { league: string; teams: string; dates: string }
 export type LeagueTable = { id: string; label: string; rows: LeagueRow[] }
 
+/** The teams of a league as a list: the text is split at the commas and the full stop at the end is dropped. */
+export function splitTeams(teams: string): string[] {
+  return teams
+    .replace(/\.$/, '')
+    .split(',')
+    .map((team) => team.trim())
+    .filter(Boolean)
+}
+
 export const leagueTables: LeagueTable[] = [
   {
     id: 'england',
