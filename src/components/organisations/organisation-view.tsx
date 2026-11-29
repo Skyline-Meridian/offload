@@ -5,6 +5,7 @@ import { Container } from '@/components/layout/container'
 import { CoachCard } from '@/components/organisations/coach-card'
 import { MapEmbed } from '@/components/shared/map-embed'
 import { OrganisationLogo } from '@/components/shared/organisation-logo'
+import { SocialLinks } from '@/components/shared/social-links'
 import { ChipList, FactList, ProfileSection, StatTile } from '@/components/shared/profile-section'
 import { LinkButton } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -216,15 +217,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
 
           {org.social.length > 0 ? (
             <ProfileSection title="Social">
-              <ul className="flex flex-wrap gap-md">
-                {org.social.map((s) => (
-                  <li key={s.label}>
-                    <a href={s.url} className="text-link" rel="noopener noreferrer" target="_blank">
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <SocialLinks links={org.social} />
             </ProfileSection>
           ) : null}
         </aside>

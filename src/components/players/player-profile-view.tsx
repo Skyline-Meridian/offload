@@ -1,8 +1,10 @@
-import { Cake, Flag, Shield } from 'lucide-react'
+import { Cake, Flag, Handshake, Shield } from 'lucide-react'
 
 import { PlayerPhoto } from '@/components/players/player-photo'
 import { Container } from '@/components/layout/container'
+import { OrganisationLink } from '@/components/shared/organisation-link'
 import { ChipList, FactList, ProfileSection, StatTile } from '@/components/shared/profile-section'
+import { SocialLinks } from '@/components/shared/social-links'
 import { LinkButton } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { formatDate, formatMonthYear } from '@/lib/format/date'
@@ -62,12 +64,20 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
     ['LinkedIn', profile.linkedinUrl],
     ['Facebook', profile.facebookUrl],
     ['X', profile.xUrl],
-  ].filter((s): s is [string, string] => Boolean(s[1]))
+  ]
+    .filter((s): s is [string, string] => Boolean(s[1]))
+    .map(([label, url]) => ({ label, url }))
+  // The organisations the player is with now: by the page of the organisation when it is on Offload, else by the text.
+  const organisations = [
+    { kind: 'Club', org: profile.currentClub, text: profile.currentClubText },
+    { kind: 'Union', org: profile.currentUnion, text: profile.currentUnionText },
+    { kind: 'College or university', org: profile.currentInstitution, text: profile.currentInstitutionText },
+  ].filter((o) => o.org || o.text)
+  const hasAffiliations = organisations.length > 0 || profile.isOpenToBrandPartnership || socials.length > 0
   const nationalities = profile.nationalities.map(country).join(', ')
   const stats: [string, React.ReactNode][] = [
     ['Height', profile.heightCm ? `${profile.heightCm} cm` : null],
     ['Weight', profile.weightKg ? `${profile.weightKg} kg` : null],
-    ['Age', profile.age !== null ? `${profile.age}` : null],
     ['Total caps', profile.isCapped && profile.totalCaps !== null ? `${profile.totalCaps}` : null],
   ]
   const shownStats = stats.filter(([, v]) => v !== null)
@@ -87,50 +97,77 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
   return (
     <>
       <header className="bg-surface py-3xl">
-        <Container className="grid items-start gap-xl px-lg lg:grid-cols-3">
-          <PlayerPhoto
-            pictureFileId={profile.pictureFileId}
-            alt={profile.name}
-            variant="header"
-            sizes="(min-width: 1025px) 33vw, 100vw"
-            priority
-            hasEqp={profile.qualifications.some((q) => q.qualification.id === 'eqp')}
-            hasJiff={profile.qualifications.some((q) => q.qualification.id === 'jiff')}
-            isContractEndingSoon={profile.isContractEndingSoon}
-            isRetired={profile.isRetired}
-            className="aspect-4/5 w-full"
-          />
-          <div className="flex flex-col gap-md lg:col-span-2">
-            <div className="flex flex-col gap-xs">
-              {profile.primaryPosition ? <p className="text-eyebrow">{profile.primaryPosition.label}</p> : null}
-              <h1 className="text-title">{profile.name}</h1>
-            </div>
-            <ul className="flex flex-col gap-xs">
-              {nationalities ? <MetaLine icon={Flag}>{nationalities}</MetaLine> : null}
-              {profile.age !== null ? <MetaLine icon={Cake}>{profile.age} years old</MetaLine> : null}
-              {club ? <MetaLine icon={Shield}>{club}</MetaLine> : null}
-            </ul>
-            {shownStats.length > 0 ? (
-              <dl className="grid grid-cols-2 gap-xs md:grid-cols-4">
-                {shownStats.map(([label, value]) => (
-                  <StatTile key={label} label={label} value={value} />
-                ))}
-              </dl>
-            ) : null}
-            <div className="flex flex-wrap gap-sm">
-              {canMessage ? <LinkButton href={`${routes.messages}?to=${profile.userId}`}>Message</LinkButton> : null}
-              {profile.cvFileId && canViewCv ? (
-                <LinkButton href={routes.file(profile.cvFileId)} target="_blank" variant="ghost">
-                  Download CV
-                </LinkButton>
+        <Container className="grid items-start gap-lg px-lg lg:grid-cols-3">
+          <div className="grid items-start gap-xl md:grid-cols-5 lg:col-span-2">
+            <PlayerPhoto
+              pictureFileId={profile.pictureFileId}
+              alt={profile.name}
+              variant="header"
+              sizes="(min-width: 1025px) 27vw, 100vw"
+              priority
+              hasEqp={profile.qualifications.some((q) => q.qualification.id === 'eqp')}
+              hasJiff={profile.qualifications.some((q) => q.qualification.id === 'jiff')}
+              isContractEndingSoon={profile.isContractEndingSoon}
+              isRetired={profile.isRetired}
+              className="aspect-4/5 w-full md:col-span-2"
+            />
+            <div className="flex flex-col gap-md md:col-span-3">
+              <div className="flex flex-col gap-xs">
+                {profile.primaryPosition ? <p className="text-eyebrow">{profile.primaryPosition.label}</p> : null}
+                <h1 className="text-title">{profile.name}</h1>
+              </div>
+              <ul className="flex flex-col gap-xs">
+                {nationalities ? <MetaLine icon={Flag}>{nationalities}</MetaLine> : null}
+                {profile.age !== null ? <MetaLine icon={Cake}>{profile.age} years old</MetaLine> : null}
+                {club ? <MetaLine icon={Shield}>{club}</MetaLine> : null}
+              </ul>
+              {shownStats.length > 0 ? (
+                <dl className="grid grid-cols-2 gap-xs md:grid-cols-3">
+                  {shownStats.map(([label, value]) => (
+                    <StatTile key={label} label={label} value={value} />
+                  ))}
+                </dl>
               ) : null}
-              {isOwn ? (
-                <LinkButton href={`${routes.dashboard}/profile`} variant="ghost">
-                  Edit my profile
-                </LinkButton>
-              ) : null}
+              <div className="flex flex-wrap gap-sm">
+                {canMessage ? <LinkButton href={`${routes.messages}?to=${profile.userId}`}>Message</LinkButton> : null}
+                {profile.cvFileId && canViewCv ? (
+                  <LinkButton href={routes.file(profile.cvFileId)} target="_blank" variant="ghost">
+                    Download CV
+                  </LinkButton>
+                ) : null}
+                {isOwn ? (
+                  <LinkButton href={`${routes.dashboard}/profile`} variant="ghost">
+                    Edit my profile
+                  </LinkButton>
+                ) : null}
+              </div>
             </div>
           </div>
+
+          {hasAffiliations ? (
+            <ProfileSection title="Currently with">
+              {organisations.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-md md:grid-cols-3">
+                  {organisations.map(({ kind, org, text }) => (
+                    <OrganisationLink
+                      key={kind}
+                      kind={kind}
+                      name={org?.name ?? text ?? ''}
+                      logoFileId={org?.logoFileId ?? null}
+                      href={org ? routes.orgPage(org.type, org.slug) : null}
+                    />
+                  ))}
+                </ul>
+              ) : null}
+              {profile.isOpenToBrandPartnership ? (
+                <p className="text-label flex items-center gap-xs">
+                  <Icon icon={Handshake} size="md" className="text-accent" />
+                  Open to brand partnerships
+                </p>
+              ) : null}
+              <SocialLinks links={socials} />
+            </ProfileSection>
+          ) : null}
         </Container>
       </header>
 
@@ -207,9 +244,6 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
             <FactList
               items={[
                 ['Positions', positions.join(', ')],
-                ['Current club', club],
-                ['Current union', profile.currentUnion?.name ?? profile.currentUnionText],
-                ['Current college or university', profile.currentInstitution?.name ?? profile.currentInstitutionText],
                 ['Contract ends', profile.contractEndDate ? formatDate(profile.contractEndDate) : null],
                 [
                   'Code',
@@ -218,7 +252,6 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                     : null,
                 ],
                 ['Keen to relocate', profile.isKeenToRelocate ? 'Yes' : null],
-                ['Open to brand partnerships', profile.isOpenToBrandPartnership ? 'Yes' : null],
                 ['Strengths', profile.strengths],
                 ['Areas to work on', profile.workOns],
                 ['Colour personality', profile.colourPersonality],
@@ -240,12 +273,12 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                 ['Capped', profile.isCapped ? 'Yes' : 'No'],
                 ...(profile.isCapped
                   ? ([
-                    ['Capped for', capped.join(', ')],
-                    ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
-                    ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
-                    ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
-                    ['Total caps', profile.totalCaps?.toString() ?? null],
-                  ] as [string, React.ReactNode][])
+                      ['Capped for', capped.join(', ')],
+                      ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
+                      ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
+                      ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
+                      ['Total caps', profile.totalCaps?.toString() ?? null],
+                    ] as [string, React.ReactNode][])
                   : []),
               ]}
             />
@@ -259,20 +292,6 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
             <ChipList label="Soft skills" items={soft} />
             <ChipList label="Game skills" items={game} />
           </ProfileSection>
-
-          {socials.length > 0 ? (
-            <ProfileSection title="Social">
-              <ul className="flex flex-wrap gap-md">
-                {socials.map(([label, url]) => (
-                  <li key={label}>
-                    <a href={url} className="text-link" rel="noopener noreferrer" target="_blank">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </ProfileSection>
-          ) : null}
         </aside>
       </Container>
     </>

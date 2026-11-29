@@ -16,7 +16,13 @@ export type PlayerCardData = {
 }
 
 type Numeric = { toString(): string }
-type Named = { name: string; slug: string } | null
+/** An organisation the player belongs to: enough to show its logo and name and link to its page. */
+type Named = {
+  name: string
+  slug: string
+  type: 'CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND'
+  logoFileId: string | null
+} | null
 type Labelled = { label: string } | null
 
 export type PlayerProfileData = {

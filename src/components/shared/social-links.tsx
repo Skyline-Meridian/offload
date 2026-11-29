@@ -1,0 +1,40 @@
+import { FacebookIcon, InstagramIcon, LinkedinIcon, XIcon, YoutubeIcon } from '@/components/ui/brand-icons'
+
+const icons = {
+  Facebook: FacebookIcon,
+  Instagram: InstagramIcon,
+  LinkedIn: LinkedinIcon,
+  X: XIcon,
+  YouTube: YoutubeIcon,
+} as const
+
+type Props = {
+  /** The label is one of Facebook, Instagram, LinkedIn, X or YouTube. */
+  links: readonly { label: string; url: string }[]
+}
+
+/** Social links as round icon buttons. The label is the accessible name and the tooltip. */
+export function SocialLinks({ links }: Props): React.JSX.Element | null {
+  if (links.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-xs">
+      {links.map(({ label, url }) => {
+        const Brand = icons[label as keyof typeof icons]
+        return (
+          <li key={label}>
+            <a
+              href={url}
+              aria-label={label}
+              title={label}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="bg-surface text-heading size-badge transition-fast hover:bg-accent hover:text-surface flex items-center justify-center rounded-full"
+            >
+              {Brand ? <Brand /> : <span className="text-chip">{label}</span>}
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
