@@ -82,7 +82,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
 | `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (list and Map; offers by who offers) |
 | `ListingMap` | The Map tab of a listing: a pin for each result with a position, loaded only after the "maps" cookies are accepted (or on request) |
-| `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted |
+| `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted; by `placeId` or a `query` text; `size="tall"` is the full-width contact page map without the address line |
 | `RelativeTime` | "3 hours ago" with the full UK date on hover |
 
 ### gates/
@@ -150,6 +150,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
 | `ContentTabs` | Keyboard-friendly pill tabs above a panel (two by two on a small screen); all panels share one cell so the height does not change |
 | `LeagueTable` | The leagues of one country: a card per league with the season and a chip per team (`splitTeams` in `src/content/leagues.ts`) |
+| `SectionTitle`, `TitleBar` | A centred capitals title with the orange line under it (home, contact); `TitleBar` alone sits under left-aligned titles |
 | `BenefitsTabs` | The home page benefits: a tab block with an icon for each audience beside a white panel with a `CheckList` |
 | `TestimonialCarousel`, `TestimonialCard` | The home page testimonials: three side by side on a large screen, one at a time on a small one (swipe, buttons, dots); the card is one quote with its author |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |

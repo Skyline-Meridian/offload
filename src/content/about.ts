@@ -20,11 +20,16 @@ export const about = {
 } as const
 
 export const contactDetails = {
+  title: 'Contact',
   eyebrow: 'Our Contact Details',
-  title: 'Get in touch with us',
+  heading: 'Get in touch with us',
   intro:
-    'Offload is aimed at improving rugby’s interpersonal relationships by linking a database of players with clubs to help with recruitment and unions to keep track of who is eligible to play for them.',
-  headquarters: '84 Greenford Avenue W7 3QT',
-  hours: 'Monday - Friday, 10 AM - 5 PM',
-  phone: '+44 8754 544 665',
+    'Offload* is aimed at improving rugby’s interpersonal relationships by linking a database of players with clubs to help with recruitment and unions to keep track of who is eligible to play for them.',
+  headquarters: { title: 'Headquarter', text: 'Online Company' },
+  hours: { title: 'Monday - Friday', text: '10 AM - 5 PM' },
+  email: { title: 'Email Address' },
+  phone: { title: 'Phone Number', text: 'Email us first' },
+  formTitle: 'We would love to hear from you',
+  /** The address the WordPress contact page shows on its map. */
+  mapQuery: 'London Eye, London, United Kingdom',
 } as const

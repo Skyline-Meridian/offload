@@ -93,6 +93,8 @@
   --size-thread: 32rem;
   --size-list: 16rem;
   --size-sponsor: 10rem;
+  --size-map: 37.5rem;
+  --size-map-mobile: 25rem;
   --size-hero: 44rem;
 
   --container-content: 87.5rem;
@@ -371,6 +373,15 @@
 
 @utility min-h-hero {
   min-height: var(--size-hero);
+}
+
+/* The tall map of the contact page: 400px on a phone, 600px from tablet width, as on the WordPress page */
+@utility h-map {
+  height: var(--size-map-mobile);
+
+  @media (width >= theme(--breakpoint-md)) {
+    height: var(--size-map);
+  }
 }
 
 @utility min-h-thread {

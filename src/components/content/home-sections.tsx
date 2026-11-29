@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { BenefitsTabs } from '@/components/content/benefits-tabs'
 import { ContentTabs } from '@/components/content/content-tabs'
 import { LeagueTable } from '@/components/content/league-table'
+import { SectionTitle, TitleBar } from '@/components/content/section-title'
 import { TestimonialCarousel } from '@/components/content/testimonial-carousel'
 import { Container } from '@/components/layout/container'
 import { LinkButton } from '@/components/ui/button'
@@ -11,30 +12,6 @@ import { benefits, homeIntro, sponsors, testimonials, whyChoose } from '@/conten
 import { leagueTables } from '@/content/leagues'
 import { SITE_NAME } from '@/lib/constants'
 import { routes } from '@/lib/routes'
-
-/** The orange line under the titles of the WordPress home page. */
-function TitleBar({ narrow }: { narrow?: boolean }): React.JSX.Element {
-  return <span className={narrow ? 'bg-accent h-2xs w-2xl' : 'bg-accent h-2xs w-4xl'} aria-hidden="true" />
-}
-
-function SectionTitle({
-  id,
-  bar = true,
-  children,
-}: {
-  id: string
-  bar?: boolean
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="flex flex-col items-center gap-sm text-center">
-      <h2 id={id} className="text-title">
-        {children}
-      </h2>
-      {bar ? <TitleBar /> : null}
-    </div>
-  )
-}
 
 /** The photo hero: a rounded photo of a player with the outline logo across it. */
 export function HomeHero(): React.JSX.Element {
