@@ -33,11 +33,19 @@ There is no staging environment until the first version is launched. After launc
 3. **Never merge into `main`** (or `staging`), locally or on GitHub. Promotion is done by the user through a pull request. The agent may prepare the pull request description when asked.
 4. **Work on a short-lived branch by default.** Use `feature/*` for new work and `fix/*` for bug fixes. Small, self-contained changes (for example a docs correction) may be committed on `dev` directly.
 5. **Start from the latest `dev`:** `git fetch origin`, then create the branch from `origin/dev`.
-6. **Merge into `dev` only after the checks pass** (lint, type check, tests and build, as listed in the implementation docs). Prefer a pull request; a local merge followed by `git push origin dev` is allowed when the user asks for it.
-7. **No history rewriting on shared branches:** no force push, no `git reset --hard`, no rebase of `dev` or `main`. Rebasing your own unpushed `feature/*` or `fix/*` branch is fine.
-8. **Commit only what was asked,** naming files explicitly in `git add`. Never commit secrets, `.env.*` files (except `.env.example`), database dumps or the `wp-db-export/` folder.
-9. **Commit messages:** one line in the imperative ("Add player directory filters"), with more detail in the body if needed.
-10. **Ask before deleting** a branch that has not been merged.
+6. **Ask before merging into `dev` and before pushing `dev`.** Committing on a `feature/*` or `fix/*` branch is fine; the merge and the push each need the user's go-ahead for that change. Prefer a pull request; a local merge followed by `git push origin dev` is allowed only when the user asks for it. An instruction to merge and push covers the work it names (for example one build phase), not later changes. If unsure, ask.
+7. **Run the same checks as CI before any merge into `dev`,** and fix failures first. Merging with a failing check is not allowed. In this order, each as its own command:
+   - `npm run format:check` (only files outside the untracked `.vscode/`, `AGENTS.md`, `CLAUDE.md` and `README.md` may fail it; those four are expected to be reported)
+   - `npm run lint`
+   - `npm run lint:styles`
+   - `npm run typecheck`
+   - `npm run build` (use `npx next build` if the script is slow; delete a stale `.next` if type errors come from old generated types)
+
+   For a change that touches only docs or non-code files, `format:check` is enough; say so in the report. Tests run too once the project has them. After the push, look at the CI result for `dev` (`gh run list --branch dev --limit 3`) and report it; a failing run is fixed in a new `fix/*` branch, with the user's go-ahead to merge it.
+8. **No history rewriting on shared branches:** no force push, no `git reset --hard`, no rebase of `dev` or `main`. Rebasing your own unpushed `feature/*` or `fix/*` branch is fine.
+9. **Commit only what was asked,** naming files explicitly in `git add`. Never commit secrets, `.env.*` files (except `.env.example`), database dumps or the `wp-db-export/` folder.
+10. **Commit messages:** one line in the imperative ("Add player directory filters"), with more detail in the body if needed.
+11. **Ask before deleting** a branch that has not been merged.
 
 ## Promotion through pull requests
 
