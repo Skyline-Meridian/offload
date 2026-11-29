@@ -135,6 +135,8 @@ export async function deleteOrganisationInTransaction(tx: Tx, organisationId: st
       postcode: null,
       mapAddress: null,
       placeId: null,
+      latitude: null,
+      longitude: null,
       facebookUrl: null,
       linkedinUrl: null,
       instagramUrl: null,

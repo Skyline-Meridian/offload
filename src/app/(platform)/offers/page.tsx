@@ -7,11 +7,12 @@ import { OfferFilters } from '@/components/offers/offer-filters'
 import { ActiveFilters } from '@/components/shared/active-filters'
 import { DirectoryLayout } from '@/components/shared/directory-layout'
 import { DirectoryTabs } from '@/components/shared/directory-tabs'
+import { ListingMap } from '@/components/shared/listing-map'
 import { EmptyState } from '@/components/ui/empty-state'
 import { activeFilterChips, chipLabel, requestParams } from '@/lib/active-filters'
 import { routes } from '@/lib/routes'
 import { offerFiltersToParams, parseOfferFilters } from '@/lib/validation/offer'
-import { getOfferReferenceData, searchOffers } from '@/server/dal/offers'
+import { getOfferReferenceData, listOfferMarkers, searchOffers } from '@/server/dal/offers'
 import { getViewer } from '@/server/dal/viewer'
 
 export const metadata: Metadata = { title: 'Offers' }
@@ -36,23 +37,35 @@ export default async function OffersPage({
   if (!viewer) return <LoginRequired next={routes.offers} />
   const query = await searchParams
   const filters = parseOfferFilters(query)
-  const [page, reference] = await Promise.all([searchOffers(filters), getOfferReferenceData()])
+  const isMapView = (Array.isArray(query.view) ? query.view[0] : query.view) === 'map'
+  const [page, markerResult, reference] = await Promise.all([
+    isMapView ? Promise.resolve(null) : searchOffers(filters),
+    isMapView ? listOfferMarkers(filters) : Promise.resolve(null),
+    getOfferReferenceData(),
+  ])
 
   const positions = reference.positions.map((p) => ({ value: p.id, label: p.label }))
   const skills = reference.skills.map((s) => ({ value: s.id, label: s.label }))
   const names = (list: { value: string; label: string }[]) => new Map(list.map((o) => [o.value, o.label]))
 
   const current = requestParams(query, listKeys)
+  const isMap = isMapView
   const chosenType = filters.organisationTypes.length === 1 ? filters.organisationTypes[0] : undefined
+  // The type tabs open the list; the map tab keeps the chosen type and the other filters.
   const tabHref = (key: string): string => {
     const params = new URLSearchParams(current)
     params.delete('organisationTypes')
-    if (key !== 'ALL') params.set('organisationTypes', key)
+    params.delete('view')
+    if (key === 'MAP') {
+      if (chosenType) params.set('organisationTypes', chosenType)
+      params.set('view', 'map')
+    } else if (key !== 'ALL') params.set('organisationTypes', key)
     return params.size > 0 ? `${routes.offers}?${params.toString()}` : routes.offers
   }
   const keep: Record<string, string> = {}
   if (chosenType) keep.organisationTypes = chosenType
   if (filters.organisation) keep.organisation = filters.organisation
+  if (isMap) keep.view = 'map'
 
   const chips = activeFilterChips(routes.offers, current, (name, value) => {
     switch (name) {
@@ -81,24 +94,41 @@ export default async function OffersPage({
       <DirectoryLayout filters={<OfferFilters filters={filters} positions={positions} skills={skills} keep={keep} />}>
         <DirectoryTabs
           label="Offered by"
-          active={chosenType ?? 'ALL'}
-          tabs={tabs.map((t) => ({ key: t.key, label: t.label, href: tabHref(t.key) }))}
+          active={isMap ? 'MAP' : (chosenType ?? 'ALL')}
+          tabs={[...tabs, { key: 'MAP', label: 'Map' }].map((t) => ({
+            key: t.key,
+            label: t.label,
+            href: tabHref(t.key),
+          }))}
         />
-        <ActiveFilters
-          summary={`${page.total} ${page.total === 1 ? 'offer' : 'offers'}`}
-          chips={chips}
-          clearHref={routes.offers}
-        />
-        {page.offers.length === 0 ? (
-          <EmptyState title="No offers found">Try changing your filters.</EmptyState>
-        ) : (
-          <OfferDirectory
-            key={JSON.stringify(Object.fromEntries(offerFiltersToParams(filters)))}
-            initial={page.offers}
-            initialCursor={page.nextCursor}
-            params={Object.fromEntries(offerFiltersToParams(filters))}
-          />
-        )}
+        {page ? (
+          <>
+            <ActiveFilters
+              summary={`${page.total} ${page.total === 1 ? 'offer' : 'offers'}`}
+              chips={chips}
+              clearHref={routes.offers}
+            />
+            {page.offers.length === 0 ? (
+              <EmptyState title="No offers found">Try changing your filters.</EmptyState>
+            ) : (
+              <OfferDirectory
+                key={JSON.stringify(Object.fromEntries(offerFiltersToParams(filters)))}
+                initial={page.offers}
+                initialCursor={page.nextCursor}
+                params={Object.fromEntries(offerFiltersToParams(filters))}
+              />
+            )}
+          </>
+        ) : markerResult ? (
+          <>
+            <ActiveFilters
+              summary={`${markerResult.markers.length + markerResult.withoutLocation} offers`}
+              chips={chips}
+              clearHref={`${routes.offers}?view=map`}
+            />
+            <ListingMap markers={markerResult.markers} withoutLocation={markerResult.withoutLocation} noun="offers" />
+          </>
+        ) : null}
       </DirectoryLayout>
     </main>
   )

@@ -14,7 +14,7 @@ import type {
 } from '@/lib/validation/organisation'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
-import { placeExists } from '@/server/integrations/places'
+import { placeCoordinates, placeExists, type Coordinates } from '@/server/integrations/places'
 import { notifyStaffPending } from '@/server/services/staff/notify'
 import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server/sanitize'
 
@@ -77,6 +77,13 @@ export async function updateOrganisation(
       throw new DomainError('not-found', 'Organisation not found.')
 
     await assertPlace(data.placeId, current.placeId)
+    // The position is looked up when the place changes (or was never looked up), and kept otherwise.
+    const placeId = typeof data.placeId === 'string' && data.placeId !== '' ? data.placeId : null
+    const coordinates: Coordinates | null = !placeId
+      ? null
+      : placeId === current.placeId && current.latitude !== null && current.longitude !== null
+        ? { latitude: current.latitude, longitude: current.longitude }
+        : await placeCoordinates(placeId)
     await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
     await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
     // A file that is already on the organisation stays valid even when its uploader has left.
@@ -123,6 +130,8 @@ export async function updateOrganisation(
       postcode: str(data.postcode),
       mapAddress: str(data.mapAddress),
       placeId: str(data.placeId),
+      latitude: coordinates?.latitude ?? null,
+      longitude: coordinates?.longitude ?? null,
       facebookUrl: str(data.facebookUrl),
       instagramUrl: str(data.instagramUrl),
       linkedinUrl: str(data.linkedinUrl),

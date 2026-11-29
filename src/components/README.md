@@ -78,7 +78,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `ListingFilterForm` | The filter form of a listing: a GET form that applies a chosen option at once and typed text on Enter; `keep` values stay |
 | `CheckboxFilter`, `FilterGroup`, `FilterSection` | Filter blocks: a titled checkbox list (scrolls when long), a titled group, a collapsible group |
 | `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
-| `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (offers by who offers) |
+| `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (list and Map; offers by who offers) |
+| `ListingMap` | The Map tab of a listing: a pin for each result with a position, loaded only after the "maps" cookies are accepted (or on request) |
 | `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted |
 | `RelativeTime` | "3 hours ago" with the full UK date on hover |
 

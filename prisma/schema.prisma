@@ -737,6 +737,8 @@ model Organisation {
   country      String? @db.Char(2)
   mapAddress   String? // one-line address shown with the map
   placeId      String? // Google place id of the chosen address; null = no map
+  latitude     Float? // position of placeId, for the map tab; set when the place is saved
+  longitude    Float?
 
   facebookUrl  String?
   linkedinUrl  String?
@@ -973,6 +975,8 @@ model Offer {
   paid                 PaidStatus? // required to publish
   locationText         String? // one-line address; defaults to the organisation's address
   locationPlaceId      String? // Google place id
+  locationLat          Float? // position of locationPlaceId, for the map tab
+  locationLng          Float?
   status               OfferStatus  @default(DRAFT)
   publishedAt          DateTime? // set when published
   expiresAt            DateTime? // publishedAt + 30 days, never changed

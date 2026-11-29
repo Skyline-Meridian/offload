@@ -9,6 +9,8 @@ import type { OrganisationFilters as Filters } from '@/lib/validation/organisati
 type Props = {
   type: OrgTypeKey
   action: string
+  /** Values kept while filtering, such as the open tab. */
+  keep?: Record<string, string>
   filters: Filters
   countries: SelectOption[]
   leagues: SelectOption[]
@@ -19,13 +21,14 @@ type Props = {
 export function OrganisationFilters({
   type,
   action,
+  keep,
   filters,
   countries,
   leagues,
   industries,
 }: Props): React.JSX.Element {
   return (
-    <ListingFilterForm action={action}>
+    <ListingFilterForm action={action} keep={keep}>
       <TextField name="q" label="Search" placeholder="Search…" defaultValue={filters.q} />
       {type === 'CLUB' || type === 'UNION' ? (
         <CheckboxFilter name="leagues" title="By Leagues" options={leagues} selected={filters.leagues} scroll />

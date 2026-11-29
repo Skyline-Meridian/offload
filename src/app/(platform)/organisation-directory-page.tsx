@@ -1,21 +1,31 @@
-import { OrganisationDirectory } from '@/components/organisations/organisation-directory'
-import { OrganisationFilters } from '@/components/organisations/organisation-filters'
 import { LoginRequired } from '@/components/gates'
 import { DirectoryHeader } from '@/components/layout/directory-header'
+import { OrganisationDirectory } from '@/components/organisations/organisation-directory'
+import { OrganisationFilters } from '@/components/organisations/organisation-filters'
 import { ActiveFilters } from '@/components/shared/active-filters'
 import { DirectoryLayout } from '@/components/shared/directory-layout'
+import { DirectoryTabs } from '@/components/shared/directory-tabs'
+import { ListingMap } from '@/components/shared/listing-map'
 import { EmptyState } from '@/components/ui/empty-state'
 import { activeFilterChips, chipLabel, requestParams } from '@/lib/active-filters'
 import type { OrgTypeKey } from '@/lib/constants'
 import { routes } from '@/lib/routes'
 import { organisationFiltersToParams, parseOrganisationFilters } from '@/lib/validation/organisation'
-import { getOrganisationReferenceData, searchOrganisations } from '@/server/dal/organisations'
+import { getOrganisationReferenceData, listOrganisationMarkers, searchOrganisations } from '@/server/dal/organisations'
 import { getViewer } from '@/server/dal/viewer'
 
 const titles: Record<OrgTypeKey, string> = {
   CLUB: 'Clubs',
   UNION: 'Unions',
   INSTITUTION: 'Colleges and universities',
+  BRAND: 'Brands',
+}
+
+/** The name of the list tab, as on the WordPress archives. */
+const tabNames: Record<OrgTypeKey, string> = {
+  CLUB: 'Clubs',
+  UNION: 'Unions',
+  INSTITUTION: 'College / Universities',
   BRAND: 'Brands',
 }
 
@@ -41,14 +51,16 @@ export async function OrganisationDirectoryPage({
 
   const query = await searchParams
   const filters = parseOrganisationFilters(query)
-  const [page, reference] = await Promise.all([searchOrganisations(type, filters), getOrganisationReferenceData()])
+  const isMap = (Array.isArray(query.view) ? query.view[0] : query.view) === 'map'
+  const reference = await getOrganisationReferenceData()
   const params = Object.fromEntries(organisationFiltersToParams(filters))
 
   const countries = reference.countries.map((c) => ({ value: c.code, label: c.name }))
   const leagues = reference.leagues.map((l) => ({ value: l.id, label: l.name }))
   const industries = reference.industries.map((i) => ({ value: i.id, label: i.label }))
   const names = (list: { value: string; label: string }[]) => new Map(list.map((o) => [o.value, o.label]))
-  const chips = activeFilterChips(path, requestParams(query, ['leagues']), (name, value) => {
+  const current = requestParams(query, ['leagues'])
+  const chips = activeFilterChips(path, current, (name, value) => {
     switch (name) {
       case 'q':
         return chipLabel('Search', value)
@@ -67,27 +79,27 @@ export async function OrganisationDirectoryPage({
     }
   })
 
-  return (
-    <main>
-      <DirectoryHeader title={titles[type]} image={photos[type]} />
-      <DirectoryLayout
-        filters={
-          <OrganisationFilters
-            type={type}
-            action={path}
-            filters={filters}
-            countries={countries}
-            leagues={leagues}
-            industries={industries}
-          />
-        }
-      >
-        <ActiveFilters
-          summary={`${page.total} ${page.total === 1 ? 'result' : 'results'}`}
-          chips={chips}
-          clearHref={path}
-        />
-        {page.organisations.length === 0 ? (
+  const tabHref = (map: boolean): string => {
+    const next = new URLSearchParams(current)
+    next.delete('view')
+    if (map) next.set('view', 'map')
+    return next.size > 0 ? `${path}?${next.toString()}` : path
+  }
+
+  const body = await (async (): Promise<{ summary: string; content: React.JSX.Element }> => {
+    if (isMap) {
+      const found = await listOrganisationMarkers(type, filters)
+      const total = found.markers.length + found.withoutLocation
+      return {
+        summary: `${total} ${total === 1 ? 'result' : 'results'}`,
+        content: <ListingMap markers={found.markers} withoutLocation={found.withoutLocation} noun="organisations" />,
+      }
+    }
+    const page = await searchOrganisations(type, filters)
+    return {
+      summary: `${page.total} ${page.total === 1 ? 'result' : 'results'}`,
+      content:
+        page.organisations.length === 0 ? (
           <EmptyState title="No results found">Try changing your filters.</EmptyState>
         ) : (
           <OrganisationDirectory
@@ -97,7 +109,36 @@ export async function OrganisationDirectoryPage({
             initialCursor={page.nextCursor}
             params={params}
           />
-        )}
+        ),
+    }
+  })()
+
+  return (
+    <main>
+      <DirectoryHeader title={titles[type]} image={photos[type]} />
+      <DirectoryLayout
+        filters={
+          <OrganisationFilters
+            type={type}
+            action={path}
+            keep={isMap ? { view: 'map' } : undefined}
+            filters={filters}
+            countries={countries}
+            leagues={leagues}
+            industries={industries}
+          />
+        }
+      >
+        <DirectoryTabs
+          label="View"
+          active={isMap ? 'map' : 'list'}
+          tabs={[
+            { key: 'list', label: tabNames[type], href: tabHref(false) },
+            { key: 'map', label: 'Map', href: tabHref(true) },
+          ]}
+        />
+        <ActiveFilters summary={body.summary} chips={chips} clearHref={isMap ? `${path}?view=map` : path} />
+        {body.content}
       </DirectoryLayout>
     </main>
   )
