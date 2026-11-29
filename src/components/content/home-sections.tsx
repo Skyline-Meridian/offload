@@ -121,7 +121,7 @@ export function HomeWhyChoose(): React.JSX.Element {
               key={block.title}
               className="bg-white border-thin border-border transition-fast hover:border-accent flex flex-col"
             >
-              <div className="aspect-21/9 relative">
+              <div className="aspect-3/2 relative">
                 <Image src={block.image} alt="" fill sizes="(min-width: 1025px) 33vw, 100vw" className="object-cover" />
                 <span className="text-accent-label bg-accent px-xs py-2xs absolute top-sm left-sm text-surface">
                   {block.badge}
