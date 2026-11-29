@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import Image from 'next/image'
 
 import { ContentTabs } from '@/components/content/content-tabs'
+import { TestimonialCarousel } from '@/components/content/testimonial-carousel'
 import { Container } from '@/components/layout/container'
 import { LinkButton } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -156,29 +157,10 @@ export function HomeWhyChoose(): React.JSX.Element {
 
 export function HomeTestimonials(): React.JSX.Element {
   return (
-    <section className="py-3xl" aria-labelledby="testimonials">
+    <section className="bg-surface py-3xl" aria-labelledby="testimonials">
       <Container className="flex flex-col gap-xl">
-        <SectionTitle id="testimonials" bar={false}>
-          Testimonials
-        </SectionTitle>
-        <ul className="grid gap-lg md:grid-cols-3">
-          {testimonials.map((t) => (
-            <li key={t.name}>
-              <figure className="flex h-full flex-col items-center gap-sm text-center">
-                <blockquote className="text-h5 italic">{t.quote}</blockquote>
-                <figcaption className="mt-auto flex items-center gap-sm">
-                  <span className="size-avatar-md relative shrink-0 overflow-hidden rounded-full">
-                    <Image src={t.image} alt="" fill sizes="3rem" className="object-cover" />
-                  </span>
-                  <span className="flex flex-col text-left">
-                    <span className="text-label">{t.name}</span>
-                    <span className="text-hint">{t.role}</span>
-                  </span>
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
+        <SectionTitle id="testimonials">Testimonials</SectionTitle>
+        <TestimonialCarousel items={testimonials} />
       </Container>
     </section>
   )

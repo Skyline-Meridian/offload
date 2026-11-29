@@ -113,7 +113,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For |
 |---|---|
-| `PricingTable` | Active plans with the buy button and the reason when buying is blocked |
+| `PricingTable` | The pricing page: monthly / yearly switch and a coloured card for each kind of member (`src/content/pricing.ts`), with the buy button and the reason when buying is blocked |
 | `SubscriptionPanel` | Plan, status, dates, invoices and the cancel, switch and portal actions |
 | `RefreshWhile` | Refreshes the page until a condition is met (waiting for the Stripe webhook) |
 
@@ -148,7 +148,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
 | `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
 | `ContentTabs` | Keyboard-friendly tabs (benefits, league tables); `variant` stack (blocks beside the panel) or pills |
-| `PricingTable` | The pricing page body: monthly / yearly switch and one card for each kind of member (`src/content/pricing.ts`) |
+| `TestimonialCarousel`, `TestimonialCard` | The home page testimonials: three side by side on a large screen, one at a time on a small one (swipe, buttons, dots); the card is one quote with its author |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |
 
 The `on-dark` utility turns the text styles white inside a dark block; `fill-parent` fills a positioned parent.

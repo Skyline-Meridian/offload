@@ -328,6 +328,15 @@
   top: 0;
 }
 
+/* A scrolling row without the scroll bar (carousels). It still scrolls by touch, wheel and keyboard. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility min-h-0 {
   min-height: 0;
 }
