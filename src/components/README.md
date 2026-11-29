@@ -36,6 +36,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `Container` | Page width (`content`, `narrow`, `form`) |
 | `Navbar`, `Footer` | Site header and footer |
 | `PageHeader` | Title block |
+| `DirectoryHeader` | Header of a listing page: photo, centred title and breadcrumb (`focus` top or center) |
 | `AuthPage` | Narrow centred page for sign-in style forms |
 | `CookieConsentBanner`, `CookieSettingsLink` | Cookie banner and reopen link |
 
@@ -73,6 +74,11 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `InfiniteList` | Loads the next page when the end scrolls into view, with a "Load more" fallback; cursor kept in the address |
+| `DirectoryLayout`, `FilterPanel` | A listing body: filters in a column on the left (a button on small screens), results on the right |
+| `ListingFilterForm` | The filter form of a listing: a GET form that applies a chosen option at once and typed text on Enter; `keep` values stay |
+| `CheckboxFilter`, `FilterGroup`, `FilterSection` | Filter blocks: a titled checkbox list (scrolls when long), a titled group, a collapsible group |
+| `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
+| `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (offers by who offers) |
 | `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted |
 | `RelativeTime` | "3 hours ago" with the full UK date on hover |
 

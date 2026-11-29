@@ -89,6 +89,7 @@
   --size-avatar-xl: 16rem;
   --size-control: 3rem;
   --size-thread: 32rem;
+  --size-list: 16rem;
 
   --container-content: 87.5rem;
   --container-narrow: 40rem;
@@ -298,6 +299,10 @@
 
 @utility bottom-0 {
   bottom: 0;
+}
+
+@utility max-h-list {
+  max-height: var(--size-list);
 }
 
 @utility min-w-icon-sm {
