@@ -1,5 +1,6 @@
 # The reverse proxy (docs/implementation/01, section 20.3). Certificates are fetched and renewed automatically.
-# SITE_DOMAIN, ERRORS_DOMAIN and ACME_EMAIL come from .env.prod through compose.prod.yaml.
+# SITE_DOMAIN and ACME_EMAIL come from .env.prod through compose.prod.yaml.
+# Error tracking is deferred. To self-host it later, see docs/implementation/07. build_notes.md section 4.
 {
 	email {$ACME_EMAIL}
 }
@@ -28,8 +29,4 @@ www.{$SITE_DOMAIN} {
 	handle {
 		reverse_proxy web:3000
 	}
-}
-
-{$ERRORS_DOMAIN} {
-	reverse_proxy glitchtip:8000
 }
