@@ -113,9 +113,9 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For |
 |---|---|
-| `DashboardMenu` | The dashboard menu, built on the server from the viewer (`src/lib/dashboard-menu.ts`), with the waiting counts for staff |
-| `StartChecklist` | What a player or manager still has to do (`src/lib/dashboard-start.ts`) |
-| `StatGroup`, `RegistrationsChart` | Staff statistics: titled figures with links, and the weekly registrations chart |
+| `DashboardMenu` | The dark dashboard sidebar with the user, icons and active item, built on the server from the viewer (`src/lib/dashboard-menu.ts`), with the waiting counts for staff; opens with a button on small screens. Icons are mapped in `menu-icons.ts` |
+| `StartChecklist` | What a player or manager still has to do, with a progress bar and numbered steps (`src/lib/dashboard-start.ts`) |
+| `StatGroup`, `RegistrationsChart` | Staff statistics: a tinted panel per group (`icon`, `tone` accent, secondary, success, warning from `tones.ts`) with a card per figure, and the weekly registrations chart |
 | `StaffTable` (`Row`, `Cell`) | Plain table for staff lists; the server sorts, filters and pages |
 | `Pager`, `FilterForm`, `TabNav` | Previous/Next with the total, a GET filter bar, tabs that are links |
 | `QueueView`, `VerificationTable` | A verification list with search, sort and "Approve selected" |

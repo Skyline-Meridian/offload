@@ -26,6 +26,10 @@
   --color-surface: #f3f4f7;
   --color-white: #fff;
   --color-focus: #287fb8;
+  /* Tints and darker edges for the dashboard and button borders: not in WordPress, derived from the palette */
+  --color-accent-surface: #fbeee6;
+  --color-secondary-surface: #e8f1f8;
+  --color-error-hover: #9b2323;
   /* Status colours: not in WordPress, chosen to fit the palette and pass 4.5:1 contrast on white */
   --color-success: #2f855a;
   --color-success-surface: #e8f5ee;
@@ -91,6 +95,7 @@
   --container-form: 30rem;
   --container-menu: 14rem;
   --container-menu-wide: 22rem;
+  --container-sidebar: 17rem;
 
   /* Shape */
   --radius-none: 0;

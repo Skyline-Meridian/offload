@@ -1,3 +1,4 @@
+import { Activity, Building2, Users, Wallet } from 'lucide-react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
@@ -25,11 +26,13 @@ async function StaffStart(): Promise<React.JSX.Element> {
     <main>
       <PageHeader title="Statistics" eyebrow="Staff" />
       <Container className="flex flex-col gap-xl py-xl">
-        <StatGroup title="People" stats={stats.users} />
-        <StatGroup title="Organisations" stats={stats.organisations} />
-        <StatGroup title="Activity" stats={stats.activity} />
+        <StatGroup title="People" stats={stats.users} icon={Users} tone="accent" />
+        <StatGroup title="Organisations" stats={stats.organisations} icon={Building2} tone="secondary" />
+        <StatGroup title="Activity" stats={stats.activity} icon={Activity} tone="success" />
         <StatGroup
           title="Billing"
+          icon={Wallet}
+          tone="warning"
           stats={[
             { label: 'Monthly recurring revenue', value: formatMoney(billing.mrrPence), href: routes.staff.billing },
             {
