@@ -219,6 +219,26 @@ export function PlayerProfileView({
             <p className="text-body whitespace-pre-line">{profile.bio ?? 'Details not provided'}</p>
           </ProfileSection>
 
+          <ProfileSection title="Eligibility and caps">
+            <ChipList label="Eligible to play for" items={eligible} />
+            <FactList
+              emptyText=""
+              columns={2}
+              items={[
+                ['Capped', profile.isCapped ? 'Yes' : 'No'],
+                ...(profile.isCapped
+                  ? ([
+                      ['Capped for', capped.join(', ')],
+                      ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
+                      ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
+                      ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
+                      ['Total caps', profile.totalCaps?.toString() ?? null],
+                    ] as [string, React.ReactNode][])
+                  : []),
+              ]}
+            />
+          </ProfileSection>
+
           <ProfileSection title="Club history">
             {profile.clubHistory.length === 0 ? (
               <p className="text-body">No club history added</p>
@@ -320,25 +340,6 @@ export function PlayerProfileView({
               <FactList items={conditioning} />
             </ProfileSection>
           ) : null}
-
-          <ProfileSection title="Eligibility and caps">
-            <ChipList label="Eligible to play for" items={eligible} />
-            <FactList
-              emptyText=""
-              items={[
-                ['Capped', profile.isCapped ? 'Yes' : 'No'],
-                ...(profile.isCapped
-                  ? ([
-                      ['Capped for', capped.join(', ')],
-                      ['Age groups', profile.ageGroups.map((a) => a.ageGroup).join(', ')],
-                      ['First cap', profile.firstCap ? formatDate(profile.firstCap) : null],
-                      ['Last cap', profile.lastCap ? formatDate(profile.lastCap) : null],
-                      ['Total caps', profile.totalCaps?.toString() ?? null],
-                    ] as [string, React.ReactNode][])
-                  : []),
-              ]}
-            />
-          </ProfileSection>
 
           <ProfileSection title="Qualifications and skills">
             {profile.qualifications.length === 0 && soft.length === 0 && game.length === 0 ? (
