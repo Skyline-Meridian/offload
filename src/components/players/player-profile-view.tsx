@@ -50,7 +50,7 @@ function MetaLine({ icon, children }: { icon: LucideIcon; children: React.ReactN
   )
 }
 
-/** One heading with its line under it and the value, in the narrow column of the header. */
+/** One heading with its line under it and the value, in the header. */
 function SideBlock({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
     <section className="flex flex-col gap-sm">
@@ -61,8 +61,14 @@ function SideBlock({ title, children }: { title: string; children: React.ReactNo
 }
 
 /** The text shown in a side block when there is nothing to show. */
-function None({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <p className="text-hint text-center">{children}</p>
+function None({
+  children,
+  align = 'center',
+}: {
+  children: React.ReactNode
+  align?: 'center' | 'left'
+}): React.JSX.Element {
+  return <p className={align === 'left' ? 'text-hint' : 'text-hint text-center'}>{children}</p>
 }
 
 /** The player profile: a header with the photo, name and key facts, then the details in blocks. */
@@ -159,6 +165,27 @@ export function PlayerProfileView({
                   ))}
                 </dl>
               ) : null}
+              <div className="grid items-start gap-md md:grid-cols-2">
+                <SideBlock title="Your Brands">
+                  {profile.brands.length > 0 ? (
+                    <ul className="flex flex-wrap gap-md">
+                      {profile.brands.map((brand) => (
+                        <OrganisationLink
+                          key={brand.slug}
+                          name={brand.name}
+                          logoFileId={brand.logoFileId}
+                          href={routes.orgPage(brand.type, brand.slug)}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <None align="left">No brands</None>
+                  )}
+                </SideBlock>
+                <SideBlock title="Socials">
+                  {socials.length > 0 ? <SocialLinks links={socials} /> : <None align="left">No socials</None>}
+                </SideBlock>
+              </div>
               <div className="flex flex-wrap gap-sm">
                 {canMessage ? <LinkButton href={`${routes.messages}?to=${profile.userId}`}>Message</LinkButton> : null}
                 {profile.cvFileId && canViewCv ? (
@@ -185,29 +212,6 @@ export function PlayerProfileView({
             </SideBlock>
             <SideBlock title="Current College / University">
               {current(profile.currentInstitution, profile.currentInstitutionText, 'No College / University')}
-            </SideBlock>
-            <SideBlock title="Your Brands">
-              {profile.brands.length > 0 ? (
-                <ul className="flex flex-wrap justify-center gap-md">
-                  {profile.brands.map((brand) => (
-                    <OrganisationLink
-                      key={brand.slug}
-                      name={brand.name}
-                      logoFileId={brand.logoFileId}
-                      href={routes.orgPage(brand.type, brand.slug)}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                <None>No brands</None>
-              )}
-            </SideBlock>
-            <SideBlock title="Socials">
-              {socials.length > 0 ? (
-                <SocialLinks links={socials} className="justify-center" />
-              ) : (
-                <None>No socials</None>
-              )}
             </SideBlock>
           </aside>
         </Container>
