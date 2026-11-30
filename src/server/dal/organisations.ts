@@ -173,18 +173,18 @@ export async function listPlayersAtOrganisation(
   type: OrgTypeKey,
   limit = 12,
 ): Promise<PlayerCardData[]> {
-  const column =
+  // Clubs, unions and colleges are the players' current organisation; a brand has the players who accepted it.
+  const link: Prisma.PlayerProfileWhereInput =
     type === 'CLUB'
-      ? 'currentClubId'
+      ? { currentClubId: organisationId }
       : type === 'UNION'
-        ? 'currentUnionId'
+        ? { currentUnionId: organisationId }
         : type === 'INSTITUTION'
-          ? 'currentInstitutionId'
-          : null
-  if (!column) return []
+          ? { currentInstitutionId: organisationId }
+          : { brandLinks: { some: { organisationId, status: 'ACCEPTED' } } }
   const today = new Date()
   const rows = await db.playerProfile.findMany({
-    where: { [column]: organisationId, listedAt: { not: null }, isHidden: false, user: { status: 'ACTIVE' } },
+    where: { ...link, listedAt: { not: null }, isHidden: false, user: { status: 'ACTIVE' } },
     orderBy: [{ listedAt: 'desc' }, { id: 'desc' }],
     take: limit,
     select: {

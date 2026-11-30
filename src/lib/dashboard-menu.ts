@@ -1,10 +1,12 @@
-import type { UserRole } from '@/generated/prisma/client'
+import type { OrganisationType, UserRole } from '@/generated/prisma/client'
 import type { Permission } from '@/lib/permissions'
 import { routes } from '@/lib/routes'
 
 /** What the menu needs to know about the signed-in user. */
 export type MenuContext = {
   role: UserRole
+  /** The type of the manager's organisation, for the items only some organisations have. */
+  organisationType: OrganisationType | null
   isStaff: boolean
   permissions: ReadonlySet<Permission>
 }
@@ -18,6 +20,8 @@ export type MenuIcon =
   | 'offers'
   | 'applications'
   | 'myApplications'
+  | 'brands'
+  | 'brandPlayers'
   | 'subscription'
   | 'messages'
   | 'notifications'
@@ -70,6 +74,13 @@ const account: Definition[] = [
   { label: 'Offers', href: routes.myOffers, icon: 'offers', show: role('MANAGER') },
   { label: 'Applications', href: routes.applications, icon: 'applications', show: role('MANAGER') },
   { label: 'My applications', href: routes.myApplications, icon: 'myApplications', show: role('PLAYER') },
+  { label: 'Brands', href: routes.myBrands, icon: 'brands', show: role('PLAYER') },
+  {
+    label: 'Brand players',
+    href: routes.brandPlayers,
+    icon: 'brandPlayers',
+    show: (ctx) => ctx.role === 'MANAGER' && ctx.organisationType === 'BRAND',
+  },
   { label: 'Subscription', href: routes.subscription, icon: 'subscription', show: role('MANAGER') },
   { label: 'Messages', href: routes.messages, icon: 'messages', show: () => true },
   { label: 'Notifications', href: routes.notifications, icon: 'notifications', show: () => true },

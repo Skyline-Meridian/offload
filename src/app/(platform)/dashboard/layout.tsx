@@ -33,7 +33,15 @@ async function Menu(): Promise<React.JSX.Element | null> {
   const name = [viewer.user.firstName, viewer.user.lastName].filter(Boolean).join(' ') || viewer.user.email
   return (
     <DashboardMenu
-      sections={buildMenu({ role: viewer.role, isStaff: viewer.isStaff, permissions: viewer.permissions }, counts)}
+      sections={buildMenu(
+        {
+          role: viewer.role,
+          organisationType: viewer.organisation?.type ?? null,
+          isStaff: viewer.isStaff,
+          permissions: viewer.permissions,
+        },
+        counts,
+      )}
       user={{ name, roleLabel: roleLabel(viewer), pictureFileId: viewer.user.profilePictureId }}
     />
   )

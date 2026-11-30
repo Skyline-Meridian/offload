@@ -20,6 +20,8 @@ type Props = {
   /** Country names by code, so the page shows names. */
   countryNames: Record<string, string>
   isOwn: boolean
+  /** Shown beside the buttons for a manager of a brand: the "Add to my brand" button. */
+  brandAction?: React.ReactNode
 }
 
 function Video({ url, title }: { url: string; title: string }): React.JSX.Element | null {
@@ -64,7 +66,14 @@ function None({ children }: { children: React.ReactNode }): React.JSX.Element {
 }
 
 /** The player profile: a header with the photo, name and key facts, then the details in blocks. */
-export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames, isOwn }: Props): React.JSX.Element {
+export function PlayerProfileView({
+  profile,
+  canMessage,
+  canViewCv,
+  countryNames,
+  isOwn,
+  brandAction,
+}: Props): React.JSX.Element {
   const country = (code: string): string => countryNames[code] ?? code
   const eligible = profile.countries.filter((c) => c.kind === 'ELIGIBLE').map((c) => country(c.country))
   const capped = profile.countries.filter((c) => c.kind === 'CAPPED').map((c) => country(c.country))
@@ -157,6 +166,7 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
                     Download CV
                   </LinkButton>
                 ) : null}
+                {brandAction}
                 {isOwn ? (
                   <LinkButton href={`${routes.dashboard}/profile`} variant="ghost">
                     Edit my profile
@@ -177,7 +187,20 @@ export function PlayerProfileView({ profile, canMessage, canViewCv, countryNames
               {current(profile.currentInstitution, profile.currentInstitutionText, 'No College / University')}
             </SideBlock>
             <SideBlock title="Your Brands">
-              <None>No brands</None>
+              {profile.brands.length > 0 ? (
+                <ul className="flex flex-wrap justify-center gap-md">
+                  {profile.brands.map((brand) => (
+                    <OrganisationLink
+                      key={brand.slug}
+                      name={brand.name}
+                      logoFileId={brand.logoFileId}
+                      href={routes.orgPage(brand.type, brand.slug)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <None>No brands</None>
+              )}
             </SideBlock>
             <SideBlock title="Socials">
               {socials.length > 0 ? (

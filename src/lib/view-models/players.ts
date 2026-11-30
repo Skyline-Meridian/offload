@@ -68,6 +68,8 @@ export type PlayerProfileData = {
   currentClub: Named
   currentUnion: Named
   currentInstitution: Named
+  /** The brands that added the player and that she accepted. */
+  brands: NonNullable<Named>[]
   primaryPosition: Labelled
   secondaryPosition: Labelled
   otherPosition: Labelled

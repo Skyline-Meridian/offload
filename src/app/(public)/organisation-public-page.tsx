@@ -83,7 +83,6 @@ async function PlayersSection({
   organisationId: string
   type: OrgTypeKey
 }): Promise<React.JSX.Element | null> {
-  if (type === 'BRAND') return null
   const viewer = await getViewer()
   if (!viewer) {
     return (
