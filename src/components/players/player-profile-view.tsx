@@ -264,7 +264,7 @@ export function PlayerProfileView({
 
           {hasConditioning ? (
             <ProfileSection title="Strength and conditioning">
-              <FactList items={conditioning} columns={2} />
+              <FactList items={conditioning} columns={3} />
             </ProfileSection>
           ) : null}
 
