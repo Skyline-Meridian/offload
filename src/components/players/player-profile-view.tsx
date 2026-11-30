@@ -262,6 +262,12 @@ export function PlayerProfileView({
             )}
           </ProfileSection>
 
+          {hasConditioning ? (
+            <ProfileSection title="Strength and conditioning">
+              <FactList items={conditioning} columns={2} />
+            </ProfileSection>
+          ) : null}
+
           <ProfileSection title="Achievements">
             {profile.achievements.length === 0 ? (
               <p className="text-body">No achievements added</p>
@@ -334,12 +340,6 @@ export function PlayerProfileView({
               ]}
             />
           </ProfileSection>
-
-          {hasConditioning ? (
-            <ProfileSection title="Strength and conditioning">
-              <FactList items={conditioning} />
-            </ProfileSection>
-          ) : null}
 
           <ProfileSection title="Qualifications and skills">
             {profile.qualifications.length === 0 && soft.length === 0 && game.length === 0 ? (
