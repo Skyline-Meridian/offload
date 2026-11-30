@@ -2,6 +2,7 @@ import { Cake, Flag, type LucideIcon } from 'lucide-react'
 
 import { PlayerPhoto } from '@/components/players/player-photo'
 import { Container } from '@/components/layout/container'
+import { BrandLogoLink } from '@/components/shared/brand-logo-link'
 import { OrganisationLink } from '@/components/shared/organisation-link'
 import { ChipList, FactList, ProfileSection, StatTile } from '@/components/shared/profile-section'
 import { SocialLinks } from '@/components/shared/social-links'
@@ -170,7 +171,7 @@ export function PlayerProfileView({
                   {profile.brands.length > 0 ? (
                     <ul className="flex flex-wrap gap-md">
                       {profile.brands.map((brand) => (
-                        <OrganisationLink
+                        <BrandLogoLink
                           key={brand.slug}
                           name={brand.name}
                           logoFileId={brand.logoFileId}

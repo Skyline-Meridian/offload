@@ -95,6 +95,7 @@
   --size-list: 16rem;
   --size-sponsor: 10rem;
   --size-gallery: 12.5rem;
+  --size-brand-logo: 4.5rem;
   --size-map: 37.5rem;
   --size-map-mobile: 25rem;
   --size-hero: 44rem;
@@ -394,6 +395,11 @@
   @media (width >= theme(--breakpoint-md)) {
     height: var(--size-map);
   }
+}
+
+/* A brand logo in its own shape: this height, the width follows the picture */
+@utility h-brand-logo {
+  height: var(--size-brand-logo);
 }
 
 @utility h-gallery {
