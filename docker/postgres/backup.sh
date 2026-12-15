@@ -1,6 +1,7 @@
 #!/bin/sh
-# The `backup` service: creates the pgBackRest stanza, then takes a full backup every night at 03:00 UTC.
-# WAL files are archived continuously by the database itself (archive_command in compose.prod.yaml).
+# The `backup` service: creates the pgBackRest stanza, takes a first full backup if there is none, then takes a full
+# backup every night at 03:00 UTC. WAL files are archived continuously by the database itself (archive_command in
+# compose.prod.yaml), so a stanza that cannot be created is retried until it works instead of being skipped.
 set -eu
 
 until pg_isready -h /var/run/postgresql -U postgres >/dev/null 2>&1; do
@@ -8,7 +9,15 @@ until pg_isready -h /var/run/postgresql -U postgres >/dev/null 2>&1; do
   sleep 5
 done
 
-pgbackrest --stanza=offload stanza-create || true
+until pgbackrest --stanza=offload stanza-create; do
+  echo "stanza-create failed, trying again in 60 seconds"
+  sleep 60
+done
+
+if ! pgbackrest --stanza=offload info | grep -q "full backup:"; then
+  echo "no backup yet, taking the first full backup"
+  pgbackrest --stanza=offload --type=full backup || echo "first backup failed"
+fi
 
 while true; do
   now=$(date -u +%s)
