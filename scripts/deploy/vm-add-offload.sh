@@ -5,8 +5,8 @@
 #   gcloud compute ssh sportlyn-vm --zone=europe-west2-b --command "sudo bash /tmp/vm-add-offload.sh"
 #
 # - Creates /opt/offload for the deploy user.
-# - Creates a second SSH key for the Offload workflow (the private half goes into the SSH_KEY secret of the GitHub
-#   environment `production`; it is printed once, at the end).
+# - Creates a second SSH key for the Offload workflow. The private half is never printed: it is read straight into the
+#   SSH_KEY secret of the GitHub environment `production` (sudo cat /home/deploy/.ssh/github_deploy_offload).
 # It does not create .env.prod. The settings live in the GitHub environment `production`, and every deploy writes
 # /opt/offload/.env.prod from them (docs/implementation/08. shared_vm_hosting.md, section 3).
 set -euo pipefail
@@ -27,8 +27,5 @@ if [ ! -f "$KEY" ]; then
 fi
 
 echo "done: $APP"
-if [ "$FRESH_KEY" = true ]; then
-  echo
-  echo "Private key for the SSH_KEY secret of the GitHub environment production (shown once, copy all lines):"
-  cat "$KEY"
-fi
+if [ "$FRESH_KEY" = true ]; then echo "created the deploy key $KEY (public half: $(cut -d' ' -f1,2 "$KEY.pub" | cut -c1-40)...)"; fi
+echo "The private key is not printed. Read it into the SSH_KEY secret with: sudo cat $KEY"
