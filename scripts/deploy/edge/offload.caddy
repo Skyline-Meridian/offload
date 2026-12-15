@@ -1,0 +1,47 @@
+# The site block for Offload, in the Caddy that runs on the VM and is shared with Sportlyn (like an nginx server block).
+# On the VM: /etc/caddy/sites/offload.caddy. After a change: sudo caddy validate --config /etc/caddy/Caddyfile
+# && sudo systemctl reload caddy. Set-up steps: docs/implementation/08. shared_vm_hosting.md.
+#
+# Offload's containers publish on 127.0.0.1 only: web on 3000 (the site and its API routes) and realtime on 3010
+# (chat). Nothing but Caddy is reachable from the internet.
+#
+# TEST PHASE. When the test is done and offloadagency.com points at the VM:
+#   1. change the address below to offloadagency.com,
+#   2. delete the X-Robots-Tag line (and the basic_auth lines if you used them),
+#   3. add the www block at the bottom,
+#   4. set APP_URL and NEXT_PUBLIC_REALTIME_URL (and the PROD_NEXT_PUBLIC_REALTIME_URL secret), and deploy again.
+test.offloadagency.com {
+	encode zstd gzip
+
+	header {
+		-Server
+		# Keeps search engines away from the test site.
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	# Optional while testing with imported data: ask for a password in front of the whole site, except the calls
+	# that Stripe, SMTP2GO and Kit make. Make the hash with `caddy hash-password`, then remove the leading '#'.
+	# @private not path /api/stripe/webhook /api/webhooks/*
+	# basic_auth @private {
+	# 	tester PASTE_THE_HASH_HERE
+	# }
+
+	# Chat connections
+	handle /ws* {
+		reverse_proxy 127.0.0.1:3010
+	}
+
+	# Scheduled jobs are called by the worker inside the network, never from outside.
+	handle /api/jobs/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
+
+# For go-live (step 3 above):
+# www.offloadagency.com {
+# 	redir https://offloadagency.com{uri} permanent
+# }
