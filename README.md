@@ -16,7 +16,7 @@ Offload is a recruitment platform for women's rugby. Players build verified prof
 | Maps | Google Maps and Places |
 | Chat | A separate WebSocket server (`realtime/`) |
 | Background jobs | A worker process (`worker/`) |
-| Hosting | Docker Compose on one VM, Caddy as the reverse proxy, GitHub Actions for CI/CD |
+| Hosting | Docker Compose on a VM shared with Sportlyn, one Caddy on the VM as the reverse proxy, GitHub Actions for CI/CD |
 
 ## Getting started
 
@@ -63,7 +63,7 @@ CI runs the checks (format, lint, style lint, type check, tests, build) on every
 | `src/content/` | Page text copied from the WordPress site |
 | `prisma/` | Schema, migrations, seed and reference data |
 | `worker/`, `realtime/` | The background worker and the chat server |
-| `docker/`, `compose*.yaml` | Images, Caddy, database set-up and backups |
+| `docker/`, `compose*.yaml` | Images, database set-up and backups |
 | `scripts/` | Build, deploy and Stripe set-up scripts |
 | `docs/` | Requirements, design, implementation notes and the migration guide |
 | `.kiro/steering/` | Rules for working on the project: workflow, coding standards, shell commands |
