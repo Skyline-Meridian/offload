@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
+import { countryName } from '@/lib/countries'
 import { formatDate } from '@/lib/format/date'
 import { routes } from '@/lib/routes'
 import { parseOrganisationFilters } from '@/lib/validation/staff-filters'
@@ -103,7 +104,7 @@ export default async function StaffOrganisationsPage({
                     <Badge variant="warning">{statusLabels[o.status]}</Badge>
                   )}
                 </Cell>
-                <Cell>{o.country ?? ''}</Cell>
+                <Cell>{countryName(o.country)}</Cell>
                 <Cell>
                   {o.subscriptionStatus
                     ? subscriptionLabels[o.subscriptionStatus as keyof typeof subscriptionLabels]

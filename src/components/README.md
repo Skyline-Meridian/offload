@@ -7,7 +7,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For | Main props |
 |---|---|---|
-| `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost, danger; `size` md, sm |
+| `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost (orange outline), outline (dark outline), danger; `size` md, sm |
+| `FacebookIcon`, `YoutubeIcon`, `LinkedinIcon`, `InstagramIcon` | Brand marks for social links (the icon set has none) | `className` |
 | `TextField` | Labelled text input or textarea with hint and errors | `label`, `hint`, `errors`, `multiline` |
 | `Select` | Labelled native select, single or multiple | `options`, `multiple`, `placeholder`, `errors` |
 | `Checkbox` | Labelled checkbox | children as label |
@@ -17,6 +18,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `EmptyState` | Nothing to show | `title`, `action` |
 | `Spinner` | Loading indicator | `label` |
 | `Icon` | lucide icon with token sizes | `icon`, `size` |
+| `CheckList` | Lines each with a green tick in a circle (Why choose cards, benefits) | `items`, `size` |
 | `PlaceholderImage` | Missing image | |
 
 ## forms/
@@ -36,6 +38,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `Container` | Page width (`content`, `narrow`, `form`) |
 | `Navbar`, `Footer` | Site header and footer |
 | `PageHeader` | Title block |
+| `DirectoryHeader` | Header on a photo: centred title and breadcrumb (listings, About, Contact; `focus` top or center) |
 | `AuthPage` | Narrow centred page for sign-in style forms |
 | `CookieConsentBanner`, `CookieSettingsLink` | Cookie banner and reopen link |
 
@@ -73,7 +76,14 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `InfiniteList` | Loads the next page when the end scrolls into view, with a "Load more" fallback; cursor kept in the address |
-| `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted |
+| `DirectoryLayout`, `FilterPanel` | A listing body: filters in a column on the left (a button on small screens), results on the right |
+| `ListingFilterForm` | The filter form of a listing: a GET form that applies a chosen option at once and typed text on Enter; `keep` values stay |
+| `CheckboxFilter`, `FilterGroup`, `FilterSection` | Filter blocks: a titled checkbox list (scrolls when long), a titled group, a collapsible group |
+| `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
+| `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (list and Map; offers by who offers) |
+| `ListingMap` | The Map tab of a listing: a pin for each result with a position, loaded only after the "maps" cookies are accepted (or on request) |
+| `ProfileSection`, `FactList`, `ChipList`, `StatTile` | The building blocks of the player and organisation pages: a white block with a title and orange line, label and value pairs, grey pills, a figure with its label |
+| `MapEmbed` | Address text, and the Google map only after the "maps" cookie category is accepted; by `placeId` or a `query` text; `size="tall"` is the full-width contact page map without the address line |
 | `RelativeTime` | "3 hours ago" with the full UK date on hover |
 
 ### gates/
@@ -82,7 +92,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 ### players/, organisations/, offers/, applications/
 
-`PlayerCard`, `PlayerDirectory`, `PlayerFilters`, `PlayerProfileView`, badges and the profile editor sections; `OrganisationCard`, `OrganisationDirectory`, `OrganisationFilters`, `OrganisationView` and the organisation editor; `OfferCard`, `OfferView`, `OfferForm`, `ApplyBox`, `ManagerOffers`; `ManagerApplications`, `PlayerApplications`.
+`PlayerCard`, `PlayerDirectory`, `PlayerFilters`, `PlayerProfileView` and the profile editor sections; `AddToBrand` (the button on a player profile for a brand manager), `BrandPlayers` (the brand's players with Remove), `PlayerBrands` (a player's requests to accept or decline and her brands) and `LinkActionForm` (one button for one brand-link action), all in `brands/`; `OrganisationLink` (logo with the name, clickable), `BrandLogoLink` (a brand logo in its own shape, the name as a tooltip) and `SocialLinks` (icon-only round buttons) in `shared/`; `PlayerPhoto` (the photo of the card and the profile: EQP and JIFF badges over the top, "Contract ending soon" and "Retired" banners across the bottom, top-aligned, placeholder when missing; `PlayerBadges`, `PlayerStatusBanners` in `badges.tsx`); `OrganisationCard`, `OrganisationDirectory`, `OrganisationFilters`, `OrganisationView` (header with logo and key facts, blocks below), `CoachCard` (photo or placeholder) and the organisation editor; `OfferCard`, `OfferView`, `OfferForm`, `ApplyBox`, `ManagerOffers`; `ManagerApplications`, `PlayerApplications`.
 
 ### messaging/ and notifications/
 
@@ -105,7 +115,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For |
 |---|---|
-| `PricingTable` | Active plans with the buy button and the reason when buying is blocked |
+| `PricingTable` | The pricing page: monthly / yearly switch and a coloured card for each kind of member (`src/content/pricing.ts`), with the buy button and the reason when buying is blocked |
 | `SubscriptionPanel` | Plan, status, dates, invoices and the cancel, switch and portal actions |
 | `RefreshWhile` | Refreshes the page until a condition is met (waiting for the Stripe webhook) |
 
@@ -113,9 +123,9 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 
 | Component | For |
 |---|---|
-| `DashboardMenu` | The dashboard menu, built on the server from the viewer (`src/lib/dashboard-menu.ts`), with the waiting counts for staff |
-| `StartChecklist` | What a player or manager still has to do (`src/lib/dashboard-start.ts`) |
-| `StatGroup`, `RegistrationsChart` | Staff statistics: titled figures with links, and the weekly registrations chart |
+| `DashboardMenu` | The dark dashboard sidebar with the user, icons and active item, built on the server from the viewer (`src/lib/dashboard-menu.ts`), with the waiting counts for staff; opens with a button on small screens. Icons are mapped in `menu-icons.ts` |
+| `StartChecklist` | What a player or manager still has to do, with a progress bar and numbered steps (`src/lib/dashboard-start.ts`) |
+| `StatGroup`, `RegistrationsChart` | Staff statistics: a tinted panel per group (`icon`, `tone` accent, secondary, success, warning from `tones.ts`) with a card per figure, and the weekly registrations chart |
 | `StaffTable` (`Row`, `Cell`) | Plain table for staff lists; the server sorts, filters and pages |
 | `Pager`, `FilterForm`, `TabNav` | Previous/Next with the total, a GET filter bar, tabs that are links |
 | `QueueView`, `VerificationTable` | A verification list with search, sort and "Approve selected" |
@@ -138,8 +148,11 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `LegalPage`, `InlineText` | Legal pages from `src/content/legal.ts`; `**bold**` and `[text](https://…)` in a line of site text |
-| `ImageHeader` | Page header on a photo with a dark overlay (About, Contact) |
-| `ContentTabs` | Keyboard-friendly tabs (benefits, league tables) |
+| `ContentTabs` | Keyboard-friendly pill tabs above a panel (two by two on a small screen); all panels share one cell so the height does not change |
+| `LeagueTable` | The leagues of one country: a card per league with the season and a chip per team (`splitTeams` in `src/content/leagues.ts`) |
+| `SectionTitle`, `TitleBar` | A centred capitals title with the orange line under it (home, contact); `TitleBar` alone sits under left-aligned titles |
+| `BenefitsTabs` | The home page benefits: a tab block with an icon for each audience beside a white panel with a `CheckList` |
+| `TestimonialCarousel`, `TestimonialCard` | The home page testimonials: three side by side on a large screen, one at a time on a small one (swipe, buttons, dots); the card is one quote with its author |
 | `home-sections` | The sections of the home page; their text is in `src/content/home.ts` and `src/content/leagues.ts` |
 
 The `on-dark` utility turns the text styles white inside a dark block; `fill-parent` fills a positioned parent.

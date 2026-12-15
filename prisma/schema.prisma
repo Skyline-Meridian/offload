@@ -52,6 +52,12 @@ enum AgeGroup {
   SEVENS
 }
 
+// A brand adds a player (PENDING); the player confirms (ACCEPTED). Either side ends the link by deleting the row.
+enum BrandLinkStatus {
+  PENDING
+  ACCEPTED
+}
+
 enum CountryKind {
   ELIGIBLE
   CAPPED
@@ -609,6 +615,7 @@ model PlayerProfile {
   achievements   Achievement[]
   featuredVideos FeaturedVideo[]
   applications   Application[]
+  brandLinks     PlayerBrand[]
 
   @@index([listedAt(sort: Desc), id])
   @@index([primaryPositionId])
@@ -621,6 +628,24 @@ model PlayerProfile {
   @@index([currentClubId])
   @@index([currentUnionId])
   @@index([currentInstitutionId])
+}
+
+// A player linked to a brand organisation. Only ACCEPTED links are shown; the organisation must be of type BRAND (checked in the service).
+model PlayerBrand {
+  playerId       String          @db.Uuid
+  organisationId String          @db.Uuid
+  status         BrandLinkStatus @default(PENDING)
+  acceptedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  createdById    String?         @db.Uuid
+  updatedById    String?         @db.Uuid
+
+  player       PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  organisation Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, organisationId])
+  @@index([organisationId, status])
 }
 
 model PlayerCountry {
@@ -737,6 +762,8 @@ model Organisation {
   country      String? @db.Char(2)
   mapAddress   String? // one-line address shown with the map
   placeId      String? // Google place id of the chosen address; null = no map
+  latitude     Float? // position of placeId, for the map tab; set when the place is saved
+  longitude    Float?
 
   facebookUrl  String?
   linkedinUrl  String?
@@ -785,6 +812,7 @@ model Organisation {
   playersAtUnion       PlayerProfile[] @relation("PlayerCurrentUnion")
   playersAtInstitution PlayerProfile[] @relation("PlayerCurrentInstitution")
   pathwayLinks         ClubPathway[]   @relation("PathwayInstitution")
+  playerLinks          PlayerBrand[]
 
   @@index([type, status, name])
   @@index([type, status, country])
@@ -973,6 +1001,8 @@ model Offer {
   paid                 PaidStatus? // required to publish
   locationText         String? // one-line address; defaults to the organisation's address
   locationPlaceId      String? // Google place id
+  locationLat          Float? // position of locationPlaceId, for the map tab
+  locationLng          Float?
   status               OfferStatus  @default(DRAFT)
   publishedAt          DateTime? // set when published
   expiresAt            DateTime? // publishedAt + 30 days, never changed

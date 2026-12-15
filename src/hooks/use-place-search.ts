@@ -1,9 +1,8 @@
 'use client'
 
-import { importLibrary, setOptions } from '@googlemaps/js-api-loader'
 import { useCallback, useEffect, useRef } from 'react'
 
-const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY
+import { loadPlacesLibrary, mapsKey as key } from '@/lib/google-maps'
 
 export type PickedPlace = {
   placeId: string
@@ -14,8 +13,6 @@ export type PickedPlace = {
   postcode: string
   country: string
 }
-
-let configured = false
 
 function component(components: google.maps.places.AddressComponent[], type: string, short = false): string {
   const found = components.find((c) => c.types.includes(type))
@@ -39,12 +36,8 @@ export function usePlaceSearch(onPick: (place: PickedPlace) => void): {
   const mount = useCallback((container: HTMLElement | null) => {
     if (!container || mounted.current || !key) return
     mounted.current = true
-    if (!configured) {
-      setOptions({ key, v: 'weekly', language: 'en-GB', region: 'GB' })
-      configured = true
-    }
-    void importLibrary('places').then((library) => {
-      const { PlaceAutocompleteElement } = library as google.maps.PlacesLibrary
+    void loadPlacesLibrary().then((library) => {
+      const { PlaceAutocompleteElement } = library
       const element = new PlaceAutocompleteElement({})
       element.addEventListener('gmp-select', async (event) => {
         const { placePrediction } = event as unknown as { placePrediction: google.maps.places.PlacePrediction }

@@ -29,6 +29,10 @@ export const routes = {
   billingSuccess: '/billing/success',
   myOffers: '/dashboard/offers',
   myApplications: '/dashboard/my-applications',
+  /** A player's brand requests and brands. */
+  myBrands: '/dashboard/brands',
+  /** The players of a brand organisation. */
+  brandPlayers: '/dashboard/brand-players',
   applications: '/dashboard/applications',
   about: '/about',
   refundPolicy: '/refund-policy',

@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { OrganisationType, Prisma } from '@/generated/prisma/client'
 import { ORG_TYPE_LABELS, PAGE_SIZE, type OrgTypeKey } from '@/lib/constants'
+import { countryName } from '@/lib/countries'
 import { routes } from '@/lib/routes'
 import type { OrganisationFilters } from '@/lib/validation/organisation'
 import type {
@@ -9,6 +10,7 @@ import type {
   OrganisationPageData,
   OrganisationPickerOption,
 } from '@/lib/view-models/organisations'
+import type { MapMarker, MapMarkers } from '@/lib/view-models/map'
 import type { PlayerCardData } from '@/lib/view-models/players'
 import { db } from '@/server/db'
 import { htmlToText } from '@/server/sanitize'
@@ -171,18 +173,18 @@ export async function listPlayersAtOrganisation(
   type: OrgTypeKey,
   limit = 12,
 ): Promise<PlayerCardData[]> {
-  const column =
+  // Clubs, unions and colleges are the players' current organisation; a brand has the players who accepted it.
+  const link: Prisma.PlayerProfileWhereInput =
     type === 'CLUB'
-      ? 'currentClubId'
+      ? { currentClubId: organisationId }
       : type === 'UNION'
-        ? 'currentUnionId'
+        ? { currentUnionId: organisationId }
         : type === 'INSTITUTION'
-          ? 'currentInstitutionId'
-          : null
-  if (!column) return []
+          ? { currentInstitutionId: organisationId }
+          : { brandLinks: { some: { organisationId, status: 'ACCEPTED' } } }
   const today = new Date()
   const rows = await db.playerProfile.findMany({
-    where: { [column]: organisationId, listedAt: { not: null }, isHidden: false, user: { status: 'ACTIVE' } },
+    where: { ...link, listedAt: { not: null }, isHidden: false, user: { status: 'ACTIVE' } },
     orderBy: [{ listedAt: 'desc' }, { id: 'desc' }],
     take: limit,
     select: {
@@ -234,11 +236,8 @@ function decodeCursor(cursor: string | undefined): { sort: string; id: string } 
 
 export type OrganisationPage = { organisations: OrganisationCardData[]; nextCursor: string | null; total: number }
 
-export async function searchOrganisations(
-  type: OrgTypeKey,
-  filters: OrganisationFilters,
-  cursor?: string,
-): Promise<OrganisationPage> {
+/** The directory rules, shared by the list and the map: published, not deleted, and the chosen filters. */
+async function directoryWhere(type: OrgTypeKey, filters: OrganisationFilters): Promise<Prisma.OrganisationWhereInput> {
   const and: Prisma.OrganisationWhereInput[] = [{ type, status: 'PUBLISHED', deletedAt: null }]
   if (filters.q) {
     const rows = await db.$queryRaw<{ id: string }[]>`
@@ -253,8 +252,48 @@ export async function searchOrganisations(
   if (filters.institutionKind) and.push({ institutionKind: filters.institutionKind })
   if (filters.industry) and.push({ industryId: filters.industry })
   if (filters.hasOffer) and.push({ offers: { some: { status: 'PUBLISHED', expiresAt: { gt: new Date() } } } })
-  const where: Prisma.OrganisationWhereInput = { AND: and }
+  return { AND: and }
+}
 
+/** Every organisation of the directory that has a position, for the map tab. Those without one are only counted. */
+export async function listOrganisationMarkers(type: OrgTypeKey, filters: OrganisationFilters): Promise<MapMarkers> {
+  const where = await directoryWhere(type, filters)
+  const rows = await db.organisation.findMany({
+    where,
+    select: {
+      id: true,
+      type: true,
+      slug: true,
+      name: true,
+      city: true,
+      country: true,
+      latitude: true,
+      longitude: true,
+    },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    take: 1000,
+  })
+  const markers: MapMarker[] = []
+  for (const r of rows) {
+    if (r.latitude === null || r.longitude === null) continue
+    markers.push({
+      id: r.id,
+      title: r.name,
+      subtitle: [r.city, countryName(r.country)].filter(Boolean).join(', ') || null,
+      href: routes.orgPage(r.type as OrgTypeKey, r.slug),
+      lat: r.latitude,
+      lng: r.longitude,
+    })
+  }
+  return { markers, withoutLocation: rows.length - markers.length }
+}
+
+export async function searchOrganisations(
+  type: OrgTypeKey,
+  filters: OrganisationFilters,
+  cursor?: string,
+): Promise<OrganisationPage> {
+  const where = await directoryWhere(type, filters)
   const byName = filters.sort === 'name'
   const position = decodeCursor(cursor)
   const cursorWhere: Prisma.OrganisationWhereInput | undefined = position

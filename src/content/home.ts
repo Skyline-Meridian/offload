@@ -6,6 +6,7 @@ export const homeIntro = {
   tagline: 'No agent. No politics. Just your game.',
   text: 'At Offload, we empower female rugby players by helping create meaningful connections between players, clubs, and unions. Our platform showcases player talent, skills, and ambition, while providing clubs and unions with an efficient tool for recruitment and eligibility tracking. We believe in the power of transparency, integrity, and relentless effort to support every player’s journey to achieving their goals — whether it’s playing for their dream club or representing their country. Offload is here to simplify communication and elevate rugby’s reach and inclusivity worldwide.',
   button: 'Build your free player profile',
+  photo: { src: '/images/home/intro-background.png', alt: 'A player waving to the crowd after a match' },
   images: [
     { src: '/images/home/intro-1.jpg', alt: 'Players celebrating on the pitch' },
     { src: '/images/home/intro-2.jpg', alt: 'A team photo' },
@@ -13,15 +14,16 @@ export const homeIntro = {
 } as const
 
 export const sponsors = [
-  { src: '/images/home/sponsor-1.jpg', alt: 'Sponsor: UBWB' },
   { src: '/images/home/sponsor-2.png', alt: 'Sponsor' },
   { src: '/images/home/sponsor-3.png', alt: 'Sponsor' },
   { src: '/images/home/sponsor-4.png', alt: 'Sponsor' },
+  { src: '/images/home/sponsor-1.jpg', alt: 'Sponsor: UBWB' },
 ] as const
 
 export const whyChoose = [
   {
     title: 'Players',
+    badge: 'For players',
     image: '/images/home/why-players.jpg',
     text: 'You know what you bring to the game. Now it’s time the world knows too. Build a profile with your highlights, experience, and stats — and put yourself in front of the clubs and unions that matter.',
     points: ['Build a digital rugby CV', 'Be discoverable by clubs worldwide', 'Built for women’s rugby'],
@@ -29,7 +31,8 @@ export const whyChoose = [
   },
   {
     title: 'Clubs, Unions',
-    image: null,
+    badge: 'For clubs and unions',
+    image: '/images/directories/unions.png',
     text: 'Discover talent faster. Stay connected. Make smarter decisions. Offload gives you direct access to a verified pool of rugby players. Find the right fit — from local gems to global prospects.',
     points: [
       'Scout talent with filters',
@@ -40,6 +43,7 @@ export const whyChoose = [
   },
   {
     title: 'Universities, Colleges',
+    badge: 'For universities and colleges',
     image: '/images/home/why-universities.png',
     text: 'Find your next rugby scholar — on and off the pitch. Offload connects you with student-athletes looking to study and compete at the highest level.',
     points: [
@@ -54,6 +58,13 @@ export const whyChoose = [
 export const testimonials = [
   {
     quote:
+      '“Playing rugby in different countries and cultures doesn’t just help you grow as an athlete — it transforms you as a person, while enjoying the passion we all share. I know how hard it is to access these kinds of opportunities — especially in the women’s game — and that’s why I’m joining Offload, the only global platform for women’s rugby. Offload gives players and clubs the chance to connect and grow together. This is exactly what women’s rugby has been missing: visibility, opportunity, and a global network.”',
+    name: 'Laura Delgado',
+    role: 'Spain XVs Captain',
+    image: '/images/home/testimonial-3.jpg',
+  },
+  {
+    quote:
       '“I’ve always wantes to play abroad. I wasn’t sure where to start to contact clubs. Offload allowed me to get in touch with Leicester. I recommend it to all players and clubs. It’s easy to use and there is all the information needed on there.”',
     name: 'Eneka Labeyrie',
     role: 'Leicester’s Signing through Offload',
@@ -65,13 +76,6 @@ export const testimonials = [
     name: 'Fraser Goatcher',
     role: 'Leicester’s Women Head Coach',
     image: '/images/home/testimonial-2.png',
-  },
-  {
-    quote:
-      '“Playing rugby in different countries and cultures doesn’t just help you grow as an athlete — it transforms you as a person, while enjoying the passion we all share. I know how hard it is to access these kinds of opportunities — especially in the women’s game — and that’s why I’m joining Offload, the only global platform for women’s rugby. Offload gives players and clubs the chance to connect and grow together. This is exactly what women’s rugby has been missing: visibility, opportunity, and a global network.”',
-    name: 'Laura Delgado',
-    role: 'Spain XVs Captain',
-    image: '/images/home/testimonial-3.jpg',
   },
 ] as const
 

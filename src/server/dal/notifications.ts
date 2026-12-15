@@ -8,6 +8,8 @@ const labels: Record<string, string> = {
   'application.new': 'You have a new application',
   'application.new_locked': 'You have a new application. Subscribe to view it',
   'application.status': 'The status of your application changed',
+  'brand-link.requested': 'A brand asked to add you',
+  'brand-link.accepted': 'A player accepted your request',
   'message.new': 'New message',
   'offer.expiring': 'Your offer expires in 3 days',
   'offer.expired': 'Your offer has expired',

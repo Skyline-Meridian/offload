@@ -2,7 +2,9 @@ import 'server-only'
 
 import type { Prisma } from '@/generated/prisma/client'
 import { PAGE_SIZE, type OrgTypeKey } from '@/lib/constants'
+import { routes } from '@/lib/routes'
 import type { OfferFilters } from '@/lib/validation/offer'
+import type { MapMarker, MapMarkers } from '@/lib/view-models/map'
 import type { ManagerOfferRow, OfferCardData, OfferEditorData, OfferPageData } from '@/lib/view-models/offers'
 import { db } from '@/server/db'
 
@@ -56,7 +58,8 @@ function decodeCursor(cursor: string | undefined): { publishedAt: Date; id: stri
 
 export type OfferPage = { offers: OfferCardData[]; nextCursor: string | null; total: number }
 
-export async function searchOffers(filters: OfferFilters, cursor?: string): Promise<OfferPage> {
+/** The listing rules, shared by the list and the map: open offers of published organisations, and the chosen filters. */
+async function listingWhere(filters: OfferFilters): Promise<Prisma.OfferWhereInput> {
   const now = new Date()
   const and: Prisma.OfferWhereInput[] = [
     { status: 'PUBLISHED', expiresAt: { gt: now }, organisation: { status: 'PUBLISHED', deletedAt: null } },
@@ -82,7 +85,41 @@ export async function searchOffers(filters: OfferFilters, cursor?: string): Prom
   if (filters.skills.length) and.push({ skills: { some: { skillId: { in: filters.skills } } } })
   if (filters.organisation) and.push({ organisationId: filters.organisation })
   if (filters.paid) and.push({ paid: filters.paid })
-  const where: Prisma.OfferWhereInput = { AND: and }
+  return { AND: and }
+}
+
+/** Every open offer of the listing that has a position, for the map tab. Those without one are only counted. */
+export async function listOfferMarkers(filters: OfferFilters): Promise<MapMarkers> {
+  const rows = await db.offer.findMany({
+    where: await listingWhere(filters),
+    select: {
+      id: true,
+      title: true,
+      locationText: true,
+      locationLat: true,
+      locationLng: true,
+      organisation: { select: { name: true } },
+    },
+    orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+    take: 1000,
+  })
+  const markers: MapMarker[] = []
+  for (const r of rows) {
+    if (r.locationLat === null || r.locationLng === null) continue
+    markers.push({
+      id: r.id,
+      title: r.title ?? 'Offer',
+      subtitle: r.organisation.name,
+      href: routes.offer(r.id),
+      lat: r.locationLat,
+      lng: r.locationLng,
+    })
+  }
+  return { markers, withoutLocation: rows.length - markers.length }
+}
+
+export async function searchOffers(filters: OfferFilters, cursor?: string): Promise<OfferPage> {
+  const where = await listingWhere(filters)
 
   const position = decodeCursor(cursor)
   const cursorWhere: Prisma.OfferWhereInput | undefined = position

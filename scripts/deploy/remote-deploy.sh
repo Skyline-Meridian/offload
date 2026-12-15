@@ -1,6 +1,8 @@
 #!/bin/bash
 # Runs on the production VM, from the deploy workflow:  ssh deploy@vm 'bash -s' < scripts/deploy/remote-deploy.sh <image tag>
-# The files compose.yaml, compose.prod.yaml and docker/ were copied to /opt/offload just before. .env.prod lives only here.
+# The files compose.yaml, compose.prod.yaml and docker/ were copied to /opt/offload just before, together with
+# .env.prod.new: the settings the workflow built from the GitHub environment `production`. They replace .env.prod here
+# on every deploy, so .env.prod is never edited by hand. Only IMAGE_TAG is kept from the old file.
 # If the new version does not become healthy within 60 seconds, the previous image tag is started again.
 set -euo pipefail
 
@@ -9,7 +11,11 @@ cd /opt/offload
 
 compose() { docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod "$@"; }
 
-PREVIOUS_TAG="$(grep -E '^IMAGE_TAG=' .env.prod | cut -d= -f2- || true)"
+PREVIOUS_TAG="$(grep -sE '^IMAGE_TAG=' .env.prod | cut -d= -f2- || true)"
+
+[ -s .env.prod.new ] || { echo ".env.prod.new is missing: the workflow did not copy the settings"; exit 1; }
+chmod 600 .env.prod.new
+mv -f .env.prod.new .env.prod
 
 set_tag() {
   if grep -qE '^IMAGE_TAG=' .env.prod; then

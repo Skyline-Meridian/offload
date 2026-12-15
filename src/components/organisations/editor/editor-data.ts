@@ -1,5 +1,6 @@
 import type { OrganisationEditorData } from '@/components/organisations/editor/types'
 import type { OrgTypeKey } from '@/lib/constants'
+import { countryName } from '@/lib/countries'
 import { toDateInputValue } from '@/lib/format/date'
 
 type Own = {
@@ -139,7 +140,12 @@ export function toOrganisationEditorData(org: Own, viewerUserId: string): Organi
     })),
     pendingChanges: Object.entries(pending).map(([key, value]) => ({
       label: changeLabels[key] ?? key,
-      value: key === 'documentFileId' ? 'New document' : String(value ?? ''),
+      value:
+        key === 'documentFileId'
+          ? 'New document'
+          : key === 'country'
+            ? countryName(String(value ?? ''))
+            : String(value ?? ''),
     })),
     otherManagers: org.members
       .filter((m) => m.userId !== viewerUserId)

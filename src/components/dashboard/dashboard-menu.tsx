@@ -1,13 +1,19 @@
 'use client'
 
+import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 
-import { Container } from '@/components/layout/container'
+import { menuIcons } from '@/components/dashboard/menu-icons'
+import { UserAvatar } from '@/components/shared/user-avatar'
 import { Badge } from '@/components/ui/badge'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/cn'
 import type { MenuSection } from '@/lib/dashboard-menu'
 import { routes } from '@/lib/routes'
+
+export type MenuUser = { name: string; roleLabel: string; pictureFileId: string | null }
 
 function isActive(pathname: string, href: string, match?: string): boolean {
   if (href === routes.dashboard) return pathname === href
@@ -15,16 +21,40 @@ function isActive(pathname: string, href: string, match?: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
-/** The dashboard menu, built on the server from the viewer. The current page is marked for screen readers (ADM-1.1). */
-export function DashboardMenu({ sections }: { sections: MenuSection[] }): React.JSX.Element {
+/**
+ * The dashboard sidebar, built on the server from the viewer. On small screens it sits above the page and opens
+ * with a button. The current page is marked for screen readers (ADM-1.1).
+ */
+export function DashboardMenu({ sections, user }: { sections: MenuSection[]; user: MenuUser }): React.JSX.Element {
   const pathname = usePathname()
+  const [open, setOpen] = useState(false)
   return (
-    <nav aria-label="Dashboard" className="bg-surface">
-      <Container className="flex flex-col gap-xs py-sm">
+    <nav aria-label="Dashboard" className="on-dark bg-heading lg:w-sidebar lg:shrink-0">
+      <div className="flex items-center justify-between gap-sm p-md">
+        <div className="flex min-w-0 items-center gap-sm">
+          <UserAvatar fileId={user.pictureFileId} name={user.name} size="md" />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-h5 truncate">{user.name}</span>
+            <span className="text-hint truncate">{user.roleLabel}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="text-white lg:hidden"
+          aria-expanded={open}
+          aria-controls="dashboard-menu"
+          aria-label={open ? 'Close the dashboard menu' : 'Open the dashboard menu'}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Icon icon={open ? X : Menu} size="lg" />
+        </button>
+      </div>
+
+      <div id="dashboard-menu" className={cn('flex-col gap-md pb-md', open ? 'flex' : 'hidden', 'lg:flex')}>
         {sections.map((section) => (
-          <div key={section.id} className="flex flex-col gap-2xs md:flex-row md:items-center md:gap-md">
-            <p className="text-eyebrow md:min-w-menu">{section.label}</p>
-            <ul className="flex flex-wrap gap-x-md gap-y-2xs">
+          <div key={section.id} className="flex flex-col gap-2xs">
+            <p className="text-accent-label text-text-light px-md">{section.label}</p>
+            <ul className="flex flex-col">
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href, item.match)
                 return (
@@ -32,10 +62,15 @@ export function DashboardMenu({ sections }: { sections: MenuSection[] }): React.
                     <Link
                       href={item.href}
                       aria-current={active ? 'page' : undefined}
-                      className={cn('text-body inline-flex items-center gap-2xs', active && 'text-heading')}
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        'text-body transition-fast flex items-center gap-xs px-md py-xs',
+                        active ? 'bg-accent' : 'hover:bg-text',
+                      )}
                     >
-                      {item.label}
-                      {item.count ? <Badge variant="accent">{item.count}</Badge> : null}
+                      <Icon icon={menuIcons[item.icon]} size="md" />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      {item.count ? <Badge variant={active ? 'neutral' : 'accent'}>{item.count}</Badge> : null}
                     </Link>
                   </li>
                 )
@@ -43,7 +78,7 @@ export function DashboardMenu({ sections }: { sections: MenuSection[] }): React.
             </ul>
           </div>
         ))}
-      </Container>
+      </div>
     </nav>
   )
 }

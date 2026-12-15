@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error'
 
 const variants: Record<AlertVariant, string> = {
-  info: 'bg-surface border-border text-heading',
+  info: 'bg-secondary-surface border-secondary text-heading',
   success: 'bg-success-surface border-success text-success',
   warning: 'bg-warning-surface border-warning text-warning',
   error: 'bg-error-surface border-error text-error',

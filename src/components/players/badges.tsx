@@ -1,15 +1,13 @@
 import { Badge } from '@/components/ui/badge'
 
-type Props = {
+type BadgeProps = {
   hasEqp?: boolean
   hasJiff?: boolean
-  isContractEndingSoon?: boolean
-  isRetired?: boolean
 }
 
-/** Qualification, contract and retirement badges, shared by the card and the profile page. */
-export function PlayerBadges({ hasEqp, hasJiff, isContractEndingSoon, isRetired }: Props): React.JSX.Element | null {
-  if (!hasEqp && !hasJiff && !isContractEndingSoon && !isRetired) return null
+/** The qualification badges (EQP, JIFF), shown over the top of a player photo. */
+export function PlayerBadges({ hasEqp, hasJiff }: BadgeProps): React.JSX.Element | null {
+  if (!hasEqp && !hasJiff) return null
   return (
     <ul className="flex flex-wrap gap-2xs">
       {hasEqp ? (
@@ -22,16 +20,28 @@ export function PlayerBadges({ hasEqp, hasJiff, isContractEndingSoon, isRetired 
           <Badge variant="accent">JIFF</Badge>
         </li>
       ) : null}
-      {isContractEndingSoon ? (
-        <li>
-          <Badge variant="warning">Contract ending soon</Badge>
+    </ul>
+  )
+}
+
+type BannerProps = {
+  isContractEndingSoon?: boolean
+  isRetired?: boolean
+}
+
+/** The status banners ("Contract ending soon", "Retired"), shown across the bottom of a player photo. */
+export function PlayerStatusBanners({ isContractEndingSoon, isRetired }: BannerProps): React.JSX.Element | null {
+  const texts = [isContractEndingSoon ? 'Contract ending soon' : null, isRetired ? 'Retired' : null].filter(
+    (t): t is string => t !== null,
+  )
+  if (texts.length === 0) return null
+  return (
+    <ul className="flex flex-col">
+      {texts.map((text) => (
+        <li key={text} className="text-chip bg-warning-surface text-warning px-sm py-xs text-center">
+          {text}
         </li>
-      ) : null}
-      {isRetired ? (
-        <li>
-          <Badge>Retired</Badge>
-        </li>
-      ) : null}
+      ))}
     </ul>
   )
 }

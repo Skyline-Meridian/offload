@@ -5,9 +5,10 @@ export type NavItem = { label: string; href?: string; children?: readonly NavIte
 /** The main menu, copied from the WordPress "Main Menu". */
 export const mainNav: readonly NavItem[] = [
   { label: 'Home', href: routes.home },
+  { label: 'About Us', href: routes.about },
   { label: 'Players', href: routes.players },
   {
-    label: 'Organisations',
+    label: 'Organizations',
     children: [
       { label: 'Clubs', href: routes.clubs },
       { label: 'Unions', href: routes.unions },
@@ -17,7 +18,6 @@ export const mainNav: readonly NavItem[] = [
   },
   { label: 'Offers', href: routes.offers },
   { label: 'Pricing', href: routes.pricing },
-  { label: 'About Us', href: routes.about },
   { label: 'Contact', href: routes.contact },
 ]
 

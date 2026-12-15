@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type { OrganisationType, Prisma } from '@/generated/prisma/client'
+import { countryName } from '@/lib/countries'
 import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
 import type { ChangeRow, QueueRow, ReviewData } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
@@ -166,6 +167,13 @@ const changeLabels: Record<string, string> = {
   documentFileId: 'Document',
 }
 
+/** A changed value as text: a document as a word, a country by its name, anything else as it is. */
+function changeValue(key: string, value: unknown, documentText: string): string {
+  if (key === 'documentFileId') return value ? documentText : 'None'
+  if (key === 'country') return countryName(String(value ?? '')) || 'None'
+  return String(value ?? 'None')
+}
+
 /** Pending organisation changes with the current and the requested values side by side. */
 export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>> {
   const where = { status: 'PENDING' as const }
@@ -194,9 +202,8 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
         requestedAt: r.createdAt,
         changes: Object.entries(changes).map(([key, value]) => ({
           label: changeLabels[key] ?? key,
-          before:
-            key === 'documentFileId' ? (current[key] ? 'Current document' : 'None') : String(current[key] ?? 'None'),
-          after: key === 'documentFileId' ? (value ? 'New document' : 'None') : String(value ?? 'None'),
+          before: changeValue(key, current[key], 'Current document'),
+          after: changeValue(key, value, 'New document'),
         })),
       }
     }),

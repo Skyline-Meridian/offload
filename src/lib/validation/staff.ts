@@ -93,7 +93,7 @@ export const termsVersionSchema = z.object({ version: z.string().trim().min(1, '
 export const contactSchema = z.object({
   name: z.string().trim().min(1, 'Your name is required.').max(100),
   email: emailSchema,
-  subject: z.string().trim().min(1, 'A subject is required.').max(150),
+  phone: z.string().trim().max(30, 'Use at most 30 characters.').optional(),
   message: z
     .string()
     .trim()

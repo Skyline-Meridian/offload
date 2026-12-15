@@ -262,9 +262,15 @@ export const publicProfileSelect = {
   primaryPosition: { select: { label: true } },
   secondaryPosition: { select: { label: true } },
   otherPosition: { select: { label: true } },
-  currentClub: { select: { name: true, slug: true } },
-  currentUnion: { select: { name: true, slug: true } },
-  currentInstitution: { select: { name: true, slug: true } },
+  currentClub: { select: { name: true, slug: true, type: true, logoFileId: true } },
+  currentUnion: { select: { name: true, slug: true, type: true, logoFileId: true } },
+  currentInstitution: { select: { name: true, slug: true, type: true, logoFileId: true } },
+  // Only accepted links, and only brands that are published: a link to an unpublished brand is hidden.
+  brandLinks: {
+    where: { status: 'ACCEPTED', organisation: { type: 'BRAND', status: 'PUBLISHED', deletedAt: null } },
+    orderBy: { acceptedAt: 'asc' },
+    select: { organisation: { select: { name: true, slug: true, type: true, logoFileId: true } } },
+  },
   countries: { select: { country: true, kind: true }, orderBy: { country: 'asc' } },
   ageGroups: { select: { ageGroup: true } },
   qualifications: { select: { qualification: { select: { id: true, label: true } } } },
@@ -295,9 +301,10 @@ export async function getPlayerProfile(id: string): Promise<PlayerProfileData | 
   })
   if (!row) return null
   const today = new Date()
-  const { user, listedAt, ...rest } = row
+  const { user, listedAt, brandLinks, ...rest } = row
   return {
     ...rest,
+    brands: brandLinks.map((l) => l.organisation),
     name: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim(),
     age: user.dateOfBirth ? ageOn(user.dateOfBirth, today) : null,
     bio: user.bio,

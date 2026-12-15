@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Barlow, Barlow_Condensed, Barlow_Semi_Condensed, Urbanist } from 'next/font/google'
+import { Barlow, Barlow_Condensed, Barlow_Semi_Condensed, Meow_Script, Urbanist } from 'next/font/google'
 import { Suspense } from 'react'
 
 import './globals.css'
@@ -29,6 +29,12 @@ const urbanist = Urbanist({
   display: 'swap',
   variable: '--font-urbanist',
 })
+const meowScript = Meow_Script({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400'],
+  display: 'swap',
+  variable: '--font-meow-script',
+})
 const barlow = Barlow({ subsets: ['latin', 'latin-ext'], weight: ['500'], display: 'swap', variable: '--font-barlow' })
 
 export const metadata: Metadata = {
@@ -43,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }):
   return (
     <html
       lang="en-GB"
-      className={`${barlowSemiCondensed.variable} ${barlowCondensed.variable} ${urbanist.variable} ${barlow.variable}`}
+      className={`${barlowSemiCondensed.variable} ${barlowCondensed.variable} ${urbanist.variable} ${barlow.variable} ${meowScript.variable}`}
     >
       <body className="flex min-h-screen flex-col">
         <a

@@ -1,17 +1,47 @@
-import type { UserRole } from '@/generated/prisma/client'
+import type { OrganisationType, UserRole } from '@/generated/prisma/client'
 import type { Permission } from '@/lib/permissions'
 import { routes } from '@/lib/routes'
 
 /** What the menu needs to know about the signed-in user. */
 export type MenuContext = {
   role: UserRole
+  /** The type of the manager's organisation, for the items only some organisations have. */
+  organisationType: OrganisationType | null
   isStaff: boolean
   permissions: ReadonlySet<Permission>
 }
 
+/** Names the sidebar maps to icons (`components/dashboard/menu-icons.ts`). */
+export type MenuIcon =
+  | 'dashboard'
+  | 'profile'
+  | 'verification'
+  | 'organisation'
+  | 'offers'
+  | 'applications'
+  | 'myApplications'
+  | 'brands'
+  | 'brandPlayers'
+  | 'subscription'
+  | 'messages'
+  | 'notifications'
+  | 'settings'
+  | 'verifyUsers'
+  | 'verifyOrganisations'
+  | 'changes'
+  | 'users'
+  | 'organisations'
+  | 'discounts'
+  | 'plans'
+  | 'reference'
+  | 'audit'
+  | 'staffAccounts'
+  | 'siteSettings'
+
 export type MenuItem = {
   label: string
   href: string
+  icon: MenuIcon
   count?: number
   /** Path that marks the item as the current page. Defaults to the link. */ match?: string
 }
@@ -20,6 +50,7 @@ export type MenuSection = { id: string; label: string; items: MenuItem[] }
 type Definition = {
   label: string
   href: string
+  icon: MenuIcon
   show: (ctx: MenuContext) => boolean
   countKey?: string
   match?: string
@@ -36,42 +67,63 @@ const role =
  * manager (verification, subscription) stay in the menu and lead to a page that explains the next step (ADM-1.6).
  */
 const account: Definition[] = [
-  { label: 'Dashboard', href: routes.dashboard, show: () => true },
-  { label: 'My profile', href: routes.profile, show: role('PLAYER', 'MANAGER') },
-  { label: 'Verification', href: routes.verification, show: role('PLAYER', 'MANAGER') },
-  { label: 'Organisation', href: routes.myOrganisation, show: role('MANAGER') },
-  { label: 'Offers', href: routes.myOffers, show: role('MANAGER') },
-  { label: 'Applications', href: routes.applications, show: role('MANAGER') },
-  { label: 'My applications', href: routes.myApplications, show: role('PLAYER') },
-  { label: 'Subscription', href: routes.subscription, show: role('MANAGER') },
-  { label: 'Messages', href: routes.messages, show: () => true },
-  { label: 'Notifications', href: routes.notifications, show: () => true },
-  { label: 'Settings', href: routes.settings, show: () => true },
+  { label: 'Dashboard', href: routes.dashboard, icon: 'dashboard', show: () => true },
+  { label: 'My profile', href: routes.profile, icon: 'profile', show: role('PLAYER', 'MANAGER') },
+  { label: 'Verification', href: routes.verification, icon: 'verification', show: role('PLAYER', 'MANAGER') },
+  { label: 'Organisation', href: routes.myOrganisation, icon: 'organisation', show: role('MANAGER') },
+  { label: 'Offers', href: routes.myOffers, icon: 'offers', show: role('MANAGER') },
+  { label: 'Applications', href: routes.applications, icon: 'applications', show: role('MANAGER') },
+  { label: 'My applications', href: routes.myApplications, icon: 'myApplications', show: role('PLAYER') },
+  { label: 'Brands', href: routes.myBrands, icon: 'brands', show: role('PLAYER') },
+  {
+    label: 'Brand players',
+    href: routes.brandPlayers,
+    icon: 'brandPlayers',
+    show: (ctx) => ctx.role === 'MANAGER' && ctx.organisationType === 'BRAND',
+  },
+  { label: 'Subscription', href: routes.subscription, icon: 'subscription', show: role('MANAGER') },
+  { label: 'Messages', href: routes.messages, icon: 'messages', show: () => true },
+  { label: 'Notifications', href: routes.notifications, icon: 'notifications', show: () => true },
+  { label: 'Settings', href: routes.settings, icon: 'settings', show: () => true },
 ]
 
 const staff: Definition[] = [
-  { label: 'Verify users', href: routes.staff.verifyUsers, show: has('verification.review'), countKey: 'users' },
+  {
+    label: 'Verify users',
+    href: routes.staff.verifyUsers,
+    icon: 'verifyUsers',
+    show: has('verification.review'),
+    countKey: 'users',
+  },
   {
     label: 'Verify organisations',
     href: routes.staff.verifyOrganisations,
+    icon: 'verifyOrganisations',
     show: has('verification.review'),
     countKey: 'organisations',
   },
-  { label: 'Changes', href: routes.staff.changes, show: has('verification.review'), countKey: 'changes' },
-  { label: 'Users', href: routes.staff.users, show: has('users.view') },
-  { label: 'Organisations', href: routes.staff.organisations, show: has('organisations.view') },
-  { label: 'Subscriptions', href: routes.staff.billing, show: has('billing.view') },
-  { label: 'Discount codes', href: routes.staff.discountCodes, show: has('billing.view') },
-  { label: 'Plans', href: routes.staff.plans, show: has('billing.view') },
+  {
+    label: 'Changes',
+    href: routes.staff.changes,
+    icon: 'changes',
+    show: has('verification.review'),
+    countKey: 'changes',
+  },
+  { label: 'Users', href: routes.staff.users, icon: 'users', show: has('users.view') },
+  { label: 'Organisations', href: routes.staff.organisations, icon: 'organisations', show: has('organisations.view') },
+  { label: 'Subscriptions', href: routes.staff.billing, icon: 'subscription', show: has('billing.view') },
+  { label: 'Discount codes', href: routes.staff.discountCodes, icon: 'discounts', show: has('billing.view') },
+  { label: 'Plans', href: routes.staff.plans, icon: 'plans', show: has('billing.view') },
   {
     label: 'Reference data',
     href: routes.staff.reference('positions'),
+    icon: 'reference',
     show: has('reference.manage'),
     match: '/dashboard/staff/reference',
   },
-  { label: 'Audit log', href: routes.staff.audit, show: has('audit.view') },
-  { label: 'Staff accounts', href: routes.staff.staffAccounts, show: has('staff.manage') },
-  { label: 'Site settings', href: routes.staff.settings, show: has('settings.manage') },
+  { label: 'Audit log', href: routes.staff.audit, icon: 'audit', show: has('audit.view') },
+  { label: 'Staff accounts', href: routes.staff.staffAccounts, icon: 'staffAccounts', show: has('staff.manage') },
+  { label: 'Site settings', href: routes.staff.settings, icon: 'siteSettings', show: has('settings.manage') },
 ]
 
 export type MenuCounts = { users: number; organisations: number; changes: number }
@@ -81,7 +133,13 @@ function build(definitions: Definition[], ctx: MenuContext, counts?: MenuCounts)
     .filter((d) => d.show(ctx))
     .map((d) => {
       const count = d.countKey && counts ? counts[d.countKey as keyof MenuCounts] : undefined
-      return { label: d.label, href: d.href, ...(d.match ? { match: d.match } : {}), ...(count ? { count } : {}) }
+      return {
+        label: d.label,
+        href: d.href,
+        icon: d.icon,
+        ...(d.match ? { match: d.match } : {}),
+        ...(count ? { count } : {}),
+      }
     })
 }
 
