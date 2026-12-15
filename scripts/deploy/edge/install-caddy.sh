@@ -12,7 +12,7 @@
 # and 443, Caddy cannot start. The last message says how to start it.
 set -euo pipefail
 
-EMAIL="${1:?email for Let's Encrypt missing}"
+EMAIL="${1:?the email address for the certificates is missing}"
 shift
 [ "$#" -ge 1 ] || { echo "give at least one site file"; exit 1; }
 
