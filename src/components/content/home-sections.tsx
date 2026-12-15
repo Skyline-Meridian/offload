@@ -1,0 +1,168 @@
+import Image from 'next/image'
+
+import { BenefitsTabs } from '@/components/content/benefits-tabs'
+import { ContentTabs } from '@/components/content/content-tabs'
+import { LeagueTable } from '@/components/content/league-table'
+import { SectionTitle, TitleBar } from '@/components/content/section-title'
+import { TestimonialCarousel } from '@/components/content/testimonial-carousel'
+import { Container } from '@/components/layout/container'
+import { LinkButton } from '@/components/ui/button'
+import { CheckList } from '@/components/ui/check-list'
+import { benefits, homeIntro, sponsors, testimonials, whyChoose } from '@/content/home'
+import { leagueTables } from '@/content/leagues'
+import { SITE_NAME } from '@/lib/constants'
+import { routes } from '@/lib/routes'
+
+/** The photo hero: a rounded photo of a player with the outline logo across it. */
+export function HomeHero(): React.JSX.Element {
+  return (
+    <section className="px-xs pt-xs" aria-labelledby="home-title">
+      <div className="on-dark bg-heading min-h-hero rounded-pill relative flex items-center justify-center overflow-hidden">
+        <Image src="/images/home/hero-background.jpeg" alt="" fill priority sizes="100vw" className="object-cover" />
+        <h1 id="home-title" className="sr-only">
+          {SITE_NAME}: women’s rugby recruitment
+        </h1>
+        <Image
+          src="/images/brand/logo-white-outline.svg"
+          alt={SITE_NAME}
+          width={1200}
+          height={347}
+          priority
+          className="max-w-content relative h-auto w-3/4"
+        />
+      </div>
+    </section>
+  )
+}
+
+export function HomeIntro(): React.JSX.Element {
+  return (
+    <section className="py-4xl" aria-labelledby="what-is-offload">
+      <Container className="grid items-start gap-xl px-lg lg:grid-cols-2">
+        <div className="relative aspect-2/3 overflow-hidden">
+          <Image
+            src={homeIntro.photo.src}
+            alt={homeIntro.photo.alt}
+            fill
+            sizes="(min-width: 1025px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="flex flex-col items-start gap-sm">
+          <p className="text-eyebrow">{homeIntro.eyebrow}</p>
+          <h2 id="what-is-offload" className="text-title">
+            {homeIntro.title}
+          </h2>
+          <TitleBar narrow />
+          <p className="text-h4">{homeIntro.tagline}</p>
+          <p className="text-body text-justify">{homeIntro.text}</p>
+          <div className="grid w-full grid-cols-2 gap-xs">
+            {homeIntro.images.map((image) => (
+              <div key={image.src} className="relative aspect-4/3">
+                <Image src={image.src} alt={image.alt} fill sizes="25vw" className="object-cover" />
+              </div>
+            ))}
+          </div>
+          <LinkButton href={routes.register} className="self-center">
+            {homeIntro.button}
+          </LinkButton>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
+export function HomeSponsors(): React.JSX.Element {
+  return (
+    <section className="bg-surface py-3xl" aria-labelledby="sponsors">
+      <Container className="flex flex-col gap-xl">
+        <SectionTitle id="sponsors">Our sponsors</SectionTitle>
+        <ul className="flex flex-wrap items-center justify-around gap-lg">
+          {sponsors.map((sponsor) => (
+            <li key={sponsor.src} className="size-sponsor relative">
+              <Image src={sponsor.src} alt={sponsor.alt} fill sizes="10rem" className="object-contain" />
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  )
+}
+
+export function HomeWhyChoose(): React.JSX.Element {
+  return (
+    <section className="py-3xl" aria-labelledby="why-offload">
+      <Container className="flex flex-col gap-xl">
+        <SectionTitle id="why-offload">Why choose Offload ?</SectionTitle>
+        <ul className="grid gap-md lg:grid-cols-3">
+          {whyChoose.map((block) => (
+            <li
+              key={block.title}
+              className="bg-white border-thin border-border transition-fast hover:border-accent flex flex-col"
+            >
+              <div className="aspect-3/2 relative">
+                <Image src={block.image} alt="" fill sizes="(min-width: 1025px) 33vw, 100vw" className="object-cover" />
+                <span className="text-accent-label bg-accent px-xs py-2xs absolute top-sm left-sm text-surface">
+                  {block.badge}
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col gap-md p-lg">
+                <div className="flex flex-col gap-xs">
+                  <h3 className="text-h3">{block.title}</h3>
+                  <p className="text-body">{block.text}</p>
+                </div>
+                <CheckList items={block.points} className="border-border mt-auto border-t pt-md" />
+                <LinkButton href={routes.register} className="w-full">
+                  {block.button}
+                </LinkButton>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  )
+}
+
+export function HomeTestimonials(): React.JSX.Element {
+  return (
+    <section className="bg-surface py-3xl" aria-labelledby="testimonials">
+      <Container className="flex flex-col gap-xl">
+        <SectionTitle id="testimonials">Testimonials</SectionTitle>
+        <TestimonialCarousel items={testimonials} />
+      </Container>
+    </section>
+  )
+}
+
+export function HomeBenefits(): React.JSX.Element {
+  return (
+    <section className="relative py-4xl" aria-labelledby="benefits">
+      <Image src="/images/home/benefits-background.png" alt="" fill sizes="100vw" className="object-cover object-top" />
+      <Container className="relative flex flex-col gap-xl">
+        <SectionTitle id="benefits">Offload benefits</SectionTitle>
+        <div className="max-w-tabs mx-auto w-full">
+          <BenefitsTabs label="Benefits by audience" items={benefits} />
+        </div>
+      </Container>
+    </section>
+  )
+}
+
+export function HomeLeagues(): React.JSX.Element {
+  return (
+    <section className="py-4xl" aria-labelledby="leagues">
+      <Container className="flex flex-col gap-xl">
+        <SectionTitle id="leagues">League table</SectionTitle>
+        <ContentTabs
+          label="League tables by country"
+          items={leagueTables.map((table) => ({
+            id: table.id,
+            label: table.label,
+            content: <LeagueTable table={table} />,
+          }))}
+        />
+      </Container>
+    </section>
+  )
+}

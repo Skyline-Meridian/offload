@@ -1,0 +1,75 @@
+name: CI
+
+# Runs on every push to dev, feature/** and fix/**, on pull requests, and as the first step of a production deploy.
+on:
+  push:
+    branches: [dev, 'feature/**', 'fix/**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres
+          POSTGRES_DB: offload
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d offload"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # No secrets: the checks and the build run with placeholders (see src/server/env.ts).
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx prisma validate
+      - run: npx prisma generate
+
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run lint:styles
+      - run: npm run typecheck
+
+      - run: npm test
+
+      # The migrations and the seed run against a real database with the same four roles as production.
+      - name: Create the database roles
+        run: bash docker/postgres/init/01-roles.sh
+        env:
+          PGHOST: localhost
+          PGPASSWORD: ci-postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: offload
+          DB_OWNER_PASSWORD: ci-owner
+          DB_APP_PASSWORD: ci-app
+          DB_REALTIME_PASSWORD: ci-realtime
+          DB_RETENTION_PASSWORD: ci-retention
+      - name: Apply the migrations and the seed
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+        env:
+          DATABASE_URL_OWNER: postgresql://offload_owner:ci-owner@localhost:5432/offload
+          DATABASE_URL: postgresql://offload_owner:ci-owner@localhost:5432/offload
+
+      - run: npm run build
+      - run: node scripts/build-workers.mjs
