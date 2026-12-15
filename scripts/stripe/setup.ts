@@ -74,7 +74,7 @@ process.stdout.write(`\nWrote ${file}. Run "npm run db:seed" to store the ids.\n
 process.stdout.write(`
 Set these by hand in the Stripe dashboard (${mode} mode):
   [ ] Settings > Billing > Subscriptions and emails > Retries: Smart Retries on, up to 8 attempts within 2 weeks, then CANCEL the subscription
-  [ ] Settings > Customer emails: turn everything off (successful payments, refunds, failed payments, upcoming renewals, trial reminders). Offload sends its own.
+  [ ] Settings > Customer emails: turn on successful payments, refunds, failed payments and upcoming renewals. Stripe sends the payment emails for now, so Offload's own duplicate billing.* emails have to be switched off when the emails are done.
   [ ] Settings > Tax: Stripe Tax off, no tax ids collected
   [ ] Settings > Payment methods: cards, Apple Pay and Google Pay only
   [ ] Settings > Public details (or Checkout settings): set the Terms of service URL to ${siteUrl}/terms-and-conditions (Checkout needs it for the terms checkbox)
