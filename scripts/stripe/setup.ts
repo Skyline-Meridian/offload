@@ -3,7 +3,7 @@
 //
 //   npx tsx --env-file=.env.local scripts/stripe/setup.ts
 //
-// Use a test-mode key first, then the live key (in .env.prod on the VM or a temporary env file).
+// Use a test-mode key first, then the live key (from a temporary env file; the live key is also a secret of the GitHub environment `production`).
 // It writes prisma/data/plans.<test|live>.json, which `npm run db:seed` reads.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'

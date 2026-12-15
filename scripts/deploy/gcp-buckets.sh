@@ -6,7 +6,7 @@
 #   bash scripts/deploy/gcp-buckets.sh
 # To use other names (bucket names are global, so one may be taken):
 #   PREFIX=offloadagency bash scripts/deploy/gcp-buckets.sh
-# Then put the printed names in /opt/offload/.env.prod on the VM.
+# Then set the printed names as variables in the GitHub environment `production`.
 set -euo pipefail
 
 PROJECT="${PROJECT:-astra-business-os}"
@@ -76,7 +76,7 @@ gcloud iam service-accounts add-iam-policy-binding "$VM_SA" --project="$PROJECT"
   --member="serviceAccount:$VM_SA" --role="roles/iam.serviceAccountTokenCreator" >/dev/null
 
 echo
-echo "Done. Values for /opt/offload/.env.prod:"
+echo "Done. Values for the GitHub environment production (variables):"
 echo "GCP_PROJECT_ID=$PROJECT"
 echo "GCS_UPLOADS_BUCKET=$UPLOADS"
 echo "GCS_USER_CONTENT_BUCKET=$CONTENT"

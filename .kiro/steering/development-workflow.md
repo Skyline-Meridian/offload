@@ -56,15 +56,16 @@ There is no staging environment until the first version is launched. After launc
 
 | Where | What | Stored in |
 |---|---|---|
-| GitHub Actions secrets | Deployment values only: VM host, SSH user and key, registry and Google Cloud identity settings | Repository secrets, prefixed per environment: `PROD_*` now, `STAGING_*` later |
+| GitHub environment `production`, secrets | Every credential: deployment (VM host, SSH user and key, Google Cloud identity) and application (database passwords, Stripe, SMTP2GO, Kit, reCAPTCHA, Google keys, auth secrets) | GitHub, environment-scoped. A `staging` environment later has the same names with its own values |
+| GitHub environment `production`, variables | Every other production setting (domain, bucket names, project id, email mode, public site keys) | GitHub, environment-scoped |
 | `.env.local` | Application secrets and settings for local development | The developer's machine |
-| `.env.prod` | Application secrets and settings for production | The production VM only, readable by the deploy user |
-| `.env.staging` | The same for staging, once it exists | The staging VM only |
+| `.env.prod` | Written on the production VM by every deploy from the GitHub environment (`scripts/deploy/render-env.mjs`). Never edited by hand | The production VM only, readable by the deploy user |
 | `.env.example` | Every variable name with an empty or dummy value, and a comment on what it is for | Committed to the repository |
 
-- `.env.local`, `.env.prod` and `.env.staging` are git-ignored and never committed, copied into images, printed in logs or written to workflow output.
-- A new variable is added to `.env.example` in the same commit as the code that needs it.
-- GitHub Free has no environment-scoped secrets for private repositories, so the per-environment prefix keeps production and staging values apart.
+- The environment `production` accepts deployments from `main` only.
+- `.env.local` and `.env.prod` are git-ignored and never committed, copied into images, printed in logs or written to workflow output.
+- A new variable is added to `.env.example`, to `SETTINGS` in `scripts/deploy/render-env.mjs` and to the "Write the settings file" step of `deploy-production.yml`, in the same commit as the code that needs it. Its value is set in the GitHub environment.
+- Secret values are set with `gh secret set <NAME> --env production` (value on stdin) and are never typed into chat, commits or logs.
 
 ## CI/CD with GitHub Actions and Docker Compose
 
@@ -78,8 +79,8 @@ There is no staging environment until the first version is launched. After launc
 1. Run the CI checks again on the merged code.
 2. Build the `web`, `realtime` and `worker` Docker images, tagged with the commit SHA.
 3. Push them to the container registry (Google Artifact Registry in `europe-west2`).
-4. Connect to the VM over SSH, using the `PROD_*` secrets.
-5. On the VM, with the production Compose file and `.env.prod`: `docker compose pull`, run the database migrations in a one-off `web` container, then `docker compose up -d`.
+4. Build `.env.prod` from the GitHub environment `production`, then connect to the VM over SSH using the environment's SSH secrets and copy the compose files and `.env.prod` there.
+5. On the VM, with the production Compose file and the new `.env.prod`: `docker compose pull`, run the database migrations in a one-off `web` container, then `docker compose up -d`.
 6. Check `/api/health`. If it fails, redeploy the previous image tag and alert.
 
 - **Authentication to Google Cloud** uses Workload Identity Federation (OIDC), so no Google service-account key is stored in GitHub.

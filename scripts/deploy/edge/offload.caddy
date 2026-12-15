@@ -9,7 +9,7 @@
 #   1. change the address below to offloadagency.com,
 #   2. delete the X-Robots-Tag line (and the basic_auth lines if you used them),
 #   3. add the www block at the bottom,
-#   4. set APP_URL and NEXT_PUBLIC_REALTIME_URL (and the PROD_NEXT_PUBLIC_REALTIME_URL secret), and deploy again.
+#   4. set the variables APP_URL and NEXT_PUBLIC_REALTIME_URL in the GitHub environment `production`, and deploy again.
 test.offloadagency.com {
 	encode zstd gzip
 

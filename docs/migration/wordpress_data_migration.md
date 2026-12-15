@@ -323,7 +323,7 @@ Each run writes `wp-db-export/reports/<run-id>/`:
 | 3. Empty the production database (`prisma migrate reset` against production, confirmed twice) | Agent, after the owner says go |
 | 4. Run the import (all steps except Stripe) against production; check the report | Agent |
 | 5. Turn off WordPress renewals | Owner |
-| 6. Put live Stripe keys and `OUTBOUND_MODE=live` in `.env.prod`; restart | Owner |
+| 6. Set the live Stripe keys (secrets) and `OUTBOUND_MODE=live` (variable) in the GitHub environment `production`; deploy again | Owner |
 | 7. Run the Stripe step; check `stripe.csv` | Agent |
 | 8. Point `offloadagency.com` at the VM; Caddy gets the certificate | Owner |
 | 9. Turn on the URL redirects (section 15) | Already in the release |
