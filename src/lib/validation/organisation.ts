@@ -262,7 +262,7 @@ export function parseOrganisationFilters(params: Record<string, string | string[
     institutionKind: kind === 'COLLEGE' || kind === 'UNIVERSITY' ? kind : undefined,
     industry: one(params.industry),
     hasOffer: one(params.hasOffer) === 'yes',
-    sort: one(params.sort) === 'newest' ? 'newest' : 'name',
+    sort: one(params.sort) === 'name' ? 'name' : 'newest',
   }
 }
 
@@ -274,6 +274,6 @@ export function organisationFiltersToParams(f: OrganisationFilters): URLSearchPa
   if (f.institutionKind) out.set('institutionKind', f.institutionKind)
   if (f.industry) out.set('industry', f.industry)
   if (f.hasOffer) out.set('hasOffer', 'yes')
-  if (f.sort === 'newest') out.set('sort', 'newest')
+  if (f.sort === 'name') out.set('sort', 'name')
   return out
 }

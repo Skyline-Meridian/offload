@@ -174,7 +174,7 @@ All accounts use phpass (`$P$B…`). Each value becomes `wp-phpass$<the first 12
 
 ### 7.4 Place ids
 
-For each organisation address and offer location with a `map_address`, the tool calls Places Text Search (New) with the server key, field mask `places.id,places.formattedAddress`, and `regionCode` from the country. One clear result → `placeId`. No result or several unclear ones → `placeId = null`, listed in the report; the managers see "Pick an address from the list to show it on the map". The tool pauses 100 ms between calls.
+For each organisation address and offer location with a `map_address`, the tool calls Places Text Search (New) with the server key, field mask `places.id,places.formattedAddress`, and `regionCode` from the country. One result → `placeId` and the coordinates. Several results → the best match (the first, Google ranks them) is stored, and the row is listed in `places.csv` as "best of several" for the owner to check. No result → the search is repeated with the organisation's name in front of the address; if that finds nothing, `placeId = null` and the row is listed in the report, and the managers see "Pick an address from the list to show it on the map". Without coordinates an organisation is not on the directory maps, so this step decides how many pins the maps show. The tool pauses 100 ms between calls.
 
 ## 8. Offers, applications and messages
 

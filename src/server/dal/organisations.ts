@@ -270,6 +270,7 @@ export async function listOrganisationMarkers(type: OrgTypeKey, filters: Organis
       country: true,
       latitude: true,
       longitude: true,
+      logoFileId: true,
     },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     take: 1000,
@@ -284,6 +285,7 @@ export async function listOrganisationMarkers(type: OrgTypeKey, filters: Organis
       href: routes.orgPage(r.type as OrgTypeKey, r.slug),
       lat: r.latitude,
       lng: r.longitude,
+      logoFileId: r.logoFileId,
     })
   }
   return { markers, withoutLocation: rows.length - markers.length }

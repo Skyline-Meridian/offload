@@ -5,6 +5,12 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader'
 /** The browser key. Without it no Google script is loaded and the map features stay off. */
 export const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY
 
+/**
+ * The Map ID that advanced markers (the rugby pins) need. Create one in Google Cloud (Google Maps Platform > Map
+ * Management) and set NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID. Google's `DEMO_MAP_ID` works for development and until then.
+ */
+export const mapId = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'
+
 let configured = false
 
 function configure(): void {

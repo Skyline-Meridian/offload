@@ -98,6 +98,8 @@
   --size-brand-logo: 4.5rem;
   --size-map: 37.5rem;
   --size-map-mobile: 25rem;
+  --size-map-pin: 2.25rem;
+  --size-map-cluster: 2.75rem;
   --size-hero: 44rem;
 
   --container-content: 87.5rem;
@@ -116,6 +118,7 @@
 
   /* Shadows (menus and dialogs only) */
   --shadow-overlay: 0 0.5rem 1.5rem #2b2a2926;
+  --shadow-pin: 0 0.125rem 0.375rem #2b2a2940;
 
   /* Breakpoints (Elementor) */
   --breakpoint-md: 768px;
@@ -134,6 +137,7 @@
   --duration-loader-delay: 200ms;
   --size-page-loader: 12rem;
   --stroke-page-loader: 4;
+  --stroke-map-pin: 1.6;
 }
 
 :root {
@@ -411,6 +415,93 @@
       stroke-dashoffset: 0;
       animation: none;
     }
+  }
+}
+
+/*
+ * The listing maps (components/shared/listing-map.tsx). Google draws the map; these classes style the markers and the
+ * pop-up that the component builds. map-pin is the rugby ball on an organisation, map-cluster the round badge that
+ * groups pins that are close together, and map-popup the logo and name shown when a pin is clicked.
+ */
+@utility map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-map-pin);
+  height: var(--size-map-pin);
+  border: var(--border-width-strong) solid var(--color-white);
+  border-radius: var(--radius-full);
+  background-color: var(--color-accent);
+  box-shadow: var(--shadow-pin);
+  color: var(--color-white);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out-strong);
+
+  & svg {
+    width: var(--size-icon-lg);
+    height: var(--size-icon-lg);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: var(--stroke-map-pin);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: scale(1.12);
+    }
+  }
+}
+
+@utility map-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-map-cluster);
+  height: var(--size-map-cluster);
+  border: var(--border-width-strong) solid var(--color-white);
+  border-radius: var(--radius-full);
+  background-color: var(--color-heading);
+  box-shadow: var(--shadow-pin);
+  color: var(--color-white);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
+  cursor: pointer;
+}
+
+@utility map-popup {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--color-heading);
+  text-decoration: none;
+
+  & img {
+    width: var(--size-avatar-md);
+    height: var(--size-avatar-md);
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+
+  & strong {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-heading);
+  }
+
+  & small {
+    display: block;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  &:hover strong {
+    color: var(--color-accent);
   }
 }
 
