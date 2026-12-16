@@ -123,8 +123,17 @@
 
   /* Motion */
   --ease-standard: ease;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   --duration-fast: 150ms;
   --duration-normal: 300ms;
+
+  /* Page loader (the logo outline that draws itself): one cycle, the gap between letters, the wait before it shows */
+  --duration-draw: 1800ms;
+  --duration-stagger: 80ms;
+  --duration-loader-delay: 200ms;
+  --size-page-loader: 12rem;
+  --stroke-page-loader: 4;
 }
 
 :root {
@@ -349,6 +358,84 @@
     color var(--duration-fast) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-fast) var(--ease-standard);
+}
+
+/*
+ * The logo outline that draws itself while a page loads (components/ui/page-loader.tsx). Each letter is a path with
+ * pathLength 1, so the dash offset runs from 1 (nothing drawn) to 0 (all drawn). Each cycle draws, holds, then fades
+ * out. The letters start 80ms apart. The whole loader waits 200ms before it fades in, so fast pages never show it.
+ * With reduced motion it is a still outline.
+ */
+@utility page-loader {
+  width: var(--size-page-loader);
+  height: auto;
+  color: var(--color-heading);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--stroke-page-loader);
+  stroke-linejoin: round;
+  animation: page-loader-in var(--duration-normal) var(--ease-out-strong) var(--duration-loader-delay) both;
+
+  & path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: page-loader-draw var(--duration-draw) var(--ease-in-out-strong) infinite both;
+  }
+
+  & path:nth-child(2) {
+    animation-delay: calc(var(--duration-stagger) * 1);
+  }
+
+  & path:nth-child(3) {
+    animation-delay: calc(var(--duration-stagger) * 2);
+  }
+
+  & path:nth-child(4) {
+    animation-delay: calc(var(--duration-stagger) * 3);
+  }
+
+  & path:nth-child(5) {
+    animation-delay: calc(var(--duration-stagger) * 4);
+  }
+
+  & path:nth-child(6) {
+    animation-delay: calc(var(--duration-stagger) * 5);
+  }
+
+  & path:nth-child(7) {
+    animation-delay: calc(var(--duration-stagger) * 6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & path {
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+  }
+}
+
+@keyframes page-loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-loader-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+
+  45%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
 }
 
 @utility top-0 {

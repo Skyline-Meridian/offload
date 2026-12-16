@@ -1,7 +1,18 @@
 import { notFound } from 'next/navigation'
 
 import { Container } from '@/components/layout/container'
-import { Alert, Badge, Button, Card, Checkbox, EmptyState, LinkButton, Spinner, TextField } from '@/components/ui'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  LinkButton,
+  PageLoader,
+  Spinner,
+  TextField,
+} from '@/components/ui'
 import { env } from '@/server/env'
 
 export default function ComponentsPage(): React.JSX.Element {
@@ -38,6 +49,10 @@ export default function ComponentsPage(): React.JSX.Element {
           <Badge variant="warning">Warning</Badge>
           <Badge variant="error">Error</Badge>
           <Spinner />
+        </section>
+        <section className="flex flex-col gap-sm">
+          <h2 className="text-h3">Page loader</h2>
+          <PageLoader className="py-lg" />
         </section>
         <section className="flex max-w-form flex-col gap-md">
           <TextField label="Label" hint="A hint" name="demo" />
