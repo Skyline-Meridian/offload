@@ -474,14 +474,18 @@
 
 @utility map-popup {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs);
+  max-width: var(--container-menu-wide);
+  padding: var(--spacing-2xs) var(--spacing-xs);
   color: var(--color-heading);
+  text-align: center;
   text-decoration: none;
 
   & img {
-    width: var(--size-avatar-md);
-    height: var(--size-avatar-md);
+    width: var(--size-avatar-lg);
+    height: var(--size-avatar-lg);
     flex-shrink: 0;
     object-fit: contain;
   }
