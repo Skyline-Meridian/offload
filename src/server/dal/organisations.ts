@@ -34,6 +34,7 @@ const pageSelect = {
   logoFileId: true,
   officialEmail: true,
   officialPhone: true,
+  registrationNumber: true,
   website: true,
   foundedYear: true,
   addressLine1: true,
@@ -98,6 +99,7 @@ function toPageData(row: PageRow): OrganisationPageData {
     logoFileId: row.logoFileId,
     officialEmail: row.officialEmail,
     officialPhone: row.officialPhone,
+    registrationNumber: row.registrationNumber,
     website: row.website,
     foundedYear: row.foundedYear,
     address: {

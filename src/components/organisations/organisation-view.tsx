@@ -1,13 +1,14 @@
-import { MapPin } from 'lucide-react'
+import { Building2, ExternalLink, Globe, Mail, MessagesSquare, Phone, type LucideIcon } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 
+import { TitleBar } from '@/components/content/section-title'
 import { Container } from '@/components/layout/container'
 import { CoachCard } from '@/components/organisations/coach-card'
 import { MapEmbed } from '@/components/shared/map-embed'
 import { OrganisationLogo } from '@/components/shared/organisation-logo'
 import { SocialLinks } from '@/components/shared/social-links'
-import { ChipList, FactList, ProfileSection, StatTile } from '@/components/shared/profile-section'
-import { LinkButton } from '@/components/ui/button'
+import { ChipList, FactList, ProfileSection } from '@/components/shared/profile-section'
 import { Icon } from '@/components/ui/icon'
 import { formatDate } from '@/lib/format/date'
 import type { OrganisationPageData } from '@/lib/view-models/organisations'
@@ -31,10 +32,19 @@ type Props = {
   players?: React.ReactNode
 }
 
+/** One line of the facts in the header: a blue icon (or none) and the text, with a line under it. */
+function HeroFact({ icon, children }: { icon?: LucideIcon; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <li className="border-border text-body flex w-fit items-center gap-sm border-b py-sm">
+      {icon ? <Icon icon={icon} size="lg" className="text-secondary" /> : null}
+      <span>{children}</span>
+    </li>
+  )
+}
+
 /** The public organisation page: a header with the logo and key facts, then the details in blocks. */
 export function OrganisationView({ org, countryNames, actions, offers, players }: Props): React.JSX.Element {
   const countryText = org.address.country ? countryNames[org.address.country] : null
-  const place = [org.address.city, countryText].filter(Boolean).join(', ')
   const addressText = [
     org.address.line1,
     org.address.line2,
@@ -45,44 +55,68 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
   ]
     .filter(Boolean)
     .join(', ')
-  const stats: [string, React.ReactNode][] = [
-    ['Founded', org.foundedYear?.toString()],
+  const plainFacts: [string, string | null][] = [
+    ['League', org.leagues.length > 0 ? org.leagues.join(', ') : null],
+    ['Founded', org.foundedYear?.toString() ?? null],
     ['Level', org.level],
     ['Industry', org.industry],
   ]
-  const shownStats = stats.filter(([, v]) => Boolean(v))
 
   return (
     <>
-      <header className="bg-surface py-3xl">
-        <Container className="grid items-center gap-xl px-lg lg:grid-cols-4">
-          <div className="bg-white border-thin border-border flex aspect-square items-center justify-center p-lg">
-            <OrganisationLogo fileId={org.logoFileId} name={org.name} className="size-full" />
-          </div>
-          <div className="flex flex-col gap-md lg:col-span-3">
-            <div className="flex flex-col gap-xs">
-              <p className="text-eyebrow">{org.typeLabel}</p>
-              <h1 className="text-title">{org.name}</h1>
+      <header className="relative overflow-hidden py-4xl">
+        <Image
+          src="/images/organisations/hero-background.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-bottom"
+        />
+        <Container className="relative flex justify-end">
+          <div className="bg-white grid w-full gap-xl p-lg md:p-3xl lg:w-3/5 lg:grid-cols-7">
+            <div className="flex flex-col gap-md lg:col-span-5">
+              <div className="flex flex-col gap-sm">
+                <p className="text-eyebrow">{org.typeLabel}</p>
+                <h1 className="text-h1">{org.name}</h1>
+                <TitleBar narrow />
+              </div>
+              <ul className="flex flex-col">
+                {org.registrationNumber ? (
+                  <HeroFact icon={Building2}>Registration No : {org.registrationNumber}</HeroFact>
+                ) : null}
+                {countryText ? <HeroFact icon={Globe}>Country : {countryText}</HeroFact> : null}
+                {plainFacts.map(([label, value]) =>
+                  value ? (
+                    <HeroFact key={label}>
+                      {label} : {value}
+                    </HeroFact>
+                  ) : null,
+                )}
+                {org.officialPhone ? <HeroFact icon={Phone}>Phone : {org.officialPhone}</HeroFact> : null}
+                {org.officialEmail ? <HeroFact icon={Mail}>Email : {org.officialEmail}</HeroFact> : null}
+                {org.website ? (
+                  <HeroFact icon={ExternalLink}>
+                    <a href={org.website} className="text-link" rel="noopener noreferrer" target="_blank">
+                      {org.website}
+                    </a>
+                  </HeroFact>
+                ) : null}
+              </ul>
+              {actions ? <div className="flex flex-wrap gap-sm">{actions}</div> : null}
             </div>
-            {place ? (
-              <p className="text-body flex items-center gap-xs">
-                <Icon icon={MapPin} size="md" className="text-accent" />
-                {place}
-              </p>
-            ) : null}
-            {shownStats.length > 0 ? (
-              <dl className="flex flex-wrap gap-xs">
-                {shownStats.map(([label, value]) => (
-                  <StatTile key={label} label={label} value={value} />
-                ))}
-              </dl>
-            ) : null}
-            <div className="flex flex-wrap gap-sm">
-              {actions}
-              {org.website ? (
-                <LinkButton href={org.website} rel="noopener noreferrer" target="_blank" variant="ghost">
-                  Visit website
-                </LinkButton>
+            <div className="flex flex-col gap-lg lg:col-span-2 lg:pt-xl">
+              <div className="aspect-square w-full max-w-sidebar self-center">
+                <OrganisationLogo fileId={org.logoFileId} name={org.name} className="size-full" />
+              </div>
+              {org.social.length > 0 ? (
+                <div className="flex flex-col gap-sm">
+                  <h2 className="text-h3 border-heading flex items-center gap-xs border-b pb-xs">
+                    <Icon icon={MessagesSquare} size="lg" />
+                    Socials:
+                  </h2>
+                  <SocialLinks links={org.social} />
+                </div>
               ) : null}
             </div>
           </div>

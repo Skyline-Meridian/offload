@@ -23,6 +23,7 @@ export type OrganisationPageData = {
   logoFileId: string | null
   officialEmail: string | null
   officialPhone: string | null
+  registrationNumber: string | null
   website: string | null
   foundedYear: number | null
   address: {
