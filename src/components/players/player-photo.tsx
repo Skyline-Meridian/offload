@@ -64,7 +64,7 @@ export function PlayerPhoto({
             fileId={clubLogo.fileId}
             name={clubLogo.name}
             variant="avatar"
-            className="border-thin border-border p-2xs shrink-0"
+            className="border-thin border-border shrink-0"
           />
         ) : null}
         <PlayerBadges
