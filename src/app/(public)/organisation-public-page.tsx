@@ -34,14 +34,17 @@ async function getCachedOpenOffers(organisationId: string) {
 
 async function OffersSection({ organisationId }: { organisationId: string }): Promise<React.JSX.Element | null> {
   const offers = await getCachedOpenOffers(organisationId)
-  if (offers.length === 0) return null
   return (
     <ProfileSection title="Open offers">
-      <ul className="grid gap-md md:grid-cols-2">
-        {offers.map((o) => (
-          <OfferCard key={o.id} offer={o} />
-        ))}
-      </ul>
+      {offers.length === 0 ? (
+        <p className="text-body">No open offers</p>
+      ) : (
+        <ul className="grid gap-md md:grid-cols-2">
+          {offers.map((o) => (
+            <OfferCard key={o.id} offer={o} />
+          ))}
+        </ul>
+      )}
     </ProfileSection>
   )
 }
@@ -101,14 +104,17 @@ async function PlayersSection({
     )
   }
   const players = await listPlayersAtOrganisation(organisationId, type)
-  if (players.length === 0) return null
   return (
     <ProfileSection title="Players">
-      <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
-        {players.map((p) => (
-          <PlayerCard key={p.id} player={p} />
-        ))}
-      </ul>
+      {players.length === 0 ? (
+        <p className="text-body">No players added</p>
+      ) : (
+        <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
+          {players.map((p) => (
+            <PlayerCard key={p.id} player={p} />
+          ))}
+        </ul>
+      )}
     </ProfileSection>
   )
 }

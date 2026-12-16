@@ -44,6 +44,8 @@ export type OrganisationPageData = {
   institutionKind: 'COLLEGE' | 'UNIVERSITY' | null
   industry: string | null
   leagues: string[]
+  /** The active managers of the organisation, by name only. */
+  managers: { id: string; name: string }[]
   coaches: {
     id: string
     name: string

@@ -59,6 +59,11 @@ const pageSelect = {
   institutionKind: true,
   industryOther: true,
   industry: { select: { label: true } },
+  members: {
+    where: { status: 'ACTIVE' },
+    select: { id: true, user: { select: { firstName: true, lastName: true } } },
+    orderBy: { createdAt: 'asc' },
+  },
   leagues: { select: { league: { select: { name: true, sortOrder: true } } } },
   coaches: {
     select: { id: true, name: true, jobRole: true, photoFileId: true, startDate: true, endDate: true },
@@ -123,6 +128,9 @@ function toPageData(row: PageRow): OrganisationPageData {
         ? row.industryOther
         : row.industry.label
       : null,
+    managers: row.members
+      .map((m) => ({ id: m.id, name: [m.user.firstName, m.user.lastName].filter(Boolean).join(' ') }))
+      .filter((m) => m.name !== ''),
     leagues: [...row.leagues].sort((a, b) => a.league.sortOrder - b.league.sortOrder).map((l) => l.league.name),
     coaches: row.coaches,
     seasons: row.seasons,
