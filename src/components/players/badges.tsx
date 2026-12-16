@@ -1,15 +1,17 @@
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/cn'
 
 type BadgeProps = {
   hasEqp?: boolean
   hasJiff?: boolean
+  className?: string
 }
 
 /** The qualification badges (EQP, JIFF), shown over the top of a player photo. */
-export function PlayerBadges({ hasEqp, hasJiff }: BadgeProps): React.JSX.Element | null {
+export function PlayerBadges({ hasEqp, hasJiff, className }: BadgeProps): React.JSX.Element | null {
   if (!hasEqp && !hasJiff) return null
   return (
-    <ul className="flex flex-wrap gap-2xs">
+    <ul className={cn('flex flex-wrap gap-2xs', className)}>
       {hasEqp ? (
         <li>
           <Badge variant="accent">EQP</Badge>

@@ -17,7 +17,7 @@ export function PlayerDirectory({ initialPlayers, initialCursor, params }: Props
     <InfiniteList
       initialItems={initialPlayers}
       initialCursor={initialCursor}
-      listClassName="grid gap-md md:grid-cols-2 lg:grid-cols-4"
+      listClassName="grid gap-md md:grid-cols-2 lg:grid-cols-3"
       loadMore={async (cursor) => {
         const page = await loadMorePlayers(params, cursor)
         return page ? { items: page.players, nextCursor: page.nextCursor } : null
