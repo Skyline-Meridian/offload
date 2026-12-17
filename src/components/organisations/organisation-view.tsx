@@ -72,6 +72,8 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
   ]
     .filter(Boolean)
     .join(', ')
+  /** Brands have no coaches, training days, grounds, pathways, seasons or results, so those blocks are left out. */
+  const hasSportsFields = org.type !== 'BRAND'
   const extraFacts: [string, LucideIcon, string | null][] = [
     ['Founded', CalendarDays, org.foundedYear?.toString() ?? null],
     ['Level', Layers, org.level],
@@ -82,7 +84,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
     <>
       <header className="relative overflow-hidden py-4xl">
         <Image
-          src="/images/organisations/hero-background.png"
+          src="/images/organisations/hero-goalposts.png"
           alt=""
           fill
           priority
@@ -153,19 +155,50 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
 
           {players}
 
-          <ProfileSection title="Coaches">
-            {org.coaches.length > 0 ? (
-              <ul className="grid gap-md md:grid-cols-2">
-                {org.coaches.map((c) => (
-                  <CoachCard key={c.id} coach={c} />
-                ))}
-              </ul>
-            ) : (
-              <Empty>No coach added</Empty>
-            )}
-          </ProfileSection>
+          {hasSportsFields ? (
+            <ProfileSection title="Coaches">
+              {org.coaches.length > 0 ? (
+                <ul className="grid gap-md md:grid-cols-2">
+                  {org.coaches.map((c) => (
+                    <CoachCard key={c.id} coach={c} />
+                  ))}
+                </ul>
+              ) : (
+                <Empty>No coach added</Empty>
+              )}
+            </ProfileSection>
+          ) : null}
 
           {offers}
+
+          {hasSportsFields ? (
+            <div className="grid items-stretch gap-lg md:grid-cols-2">
+              <ProfileSection title="Seasons">
+                {org.seasons.length > 0 ? (
+                  <ul className="flex flex-col gap-xs">
+                    {org.seasons.map((s) => (
+                      <li key={s.id} className="text-body flex flex-wrap items-baseline justify-between gap-xs">
+                        <span className="text-label">{s.label}</span>
+                        <span className="text-hint">
+                          {formatDate(s.startDate)} to {formatDate(s.endDate)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty>Season layout not provided</Empty>
+                )}
+              </ProfileSection>
+
+              <ProfileSection title="Previous results">
+                {org.previousResults ? (
+                  <p className="text-body whitespace-pre-line">{org.previousResults}</p>
+                ) : (
+                  <Empty>No previous results added</Empty>
+                )}
+              </ProfileSection>
+            </div>
+          ) : null}
         </div>
 
         <aside className="flex flex-col gap-lg">
@@ -193,83 +226,67 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
             )}
           </ProfileSection>
 
-          <ProfileSection title="Training days">
-            {org.trainingSessions.length > 0 ? (
-              <FactList
-                items={org.trainingSessions.map((s) => [dayLabels[s.day] ?? s.day, `${s.startTime} to ${s.endTime}`])}
-              />
-            ) : (
-              <Empty>Training days not provided</Empty>
-            )}
-          </ProfileSection>
+          {hasSportsFields ? (
+            <>
+              <ProfileSection title="Training days">
+                {org.trainingSessions.length > 0 ? (
+                  <FactList
+                    items={org.trainingSessions.map((s) => [
+                      dayLabels[s.day] ?? s.day,
+                      `${s.startTime} to ${s.endTime}`,
+                    ])}
+                  />
+                ) : (
+                  <Empty>Training days not provided</Empty>
+                )}
+              </ProfileSection>
 
-          <ProfileSection title="Playing ground">
-            {org.playingGround ? (
-              <MapEmbed
-                placeId={org.playingGround.placeId ?? undefined}
-                query={org.playingGround.text}
-                address={org.playingGround.text}
-                title="Playing ground map"
-              />
-            ) : (
-              <Empty>No playing ground added</Empty>
-            )}
-          </ProfileSection>
+              <ProfileSection title="Playing ground">
+                {org.playingGround ? (
+                  <MapEmbed
+                    placeId={org.playingGround.placeId ?? undefined}
+                    query={org.playingGround.text}
+                    address={org.playingGround.text}
+                    title="Playing ground map"
+                  />
+                ) : (
+                  <Empty>No playing ground added</Empty>
+                )}
+              </ProfileSection>
 
-          <ProfileSection title="Training ground">
-            {org.trainingGround ? (
-              <MapEmbed
-                placeId={org.trainingGround.placeId ?? undefined}
-                query={org.trainingGround.text}
-                address={org.trainingGround.text}
-                title="Training ground map"
-              />
-            ) : (
-              <Empty>No training ground added</Empty>
-            )}
-          </ProfileSection>
+              <ProfileSection title="Training ground">
+                {org.trainingGround ? (
+                  <MapEmbed
+                    placeId={org.trainingGround.placeId ?? undefined}
+                    query={org.trainingGround.text}
+                    address={org.trainingGround.text}
+                    title="Training ground map"
+                  />
+                ) : (
+                  <Empty>No training ground added</Empty>
+                )}
+              </ProfileSection>
 
-          <ProfileSection title="College and university pathways">
-            {org.pathways.length > 0 ? (
-              <ul className="flex flex-col gap-xs">
-                {org.pathways.map((p) => (
-                  <li key={p.id} className="text-body">
-                    {p.href ? (
-                      <Link href={p.href} className="text-link">
-                        {p.text}
-                      </Link>
-                    ) : (
-                      p.text
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>No pathway added</Empty>
-            )}
-          </ProfileSection>
-
-          <ProfileSection title="Seasons">
-            {org.seasons.length > 0 ? (
-              <ul className="flex flex-col gap-xs">
-                {org.seasons.map((s) => (
-                  <li key={s.id} className="text-body flex flex-wrap items-baseline justify-between gap-xs">
-                    <span className="text-label">{s.label}</span>
-                    <span className="text-hint">
-                      {formatDate(s.startDate)} to {formatDate(s.endDate)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>Season layout not provided</Empty>
-            )}
-          </ProfileSection>
-
-          {org.previousResults ? (
-            <ProfileSection title="Previous results">
-              <p className="text-body whitespace-pre-line">{org.previousResults}</p>
-            </ProfileSection>
+              <ProfileSection title="College and university pathways">
+                {org.pathways.length > 0 ? (
+                  <ul className="flex flex-col gap-xs">
+                    {org.pathways.map((p) => (
+                      <li key={p.id} className="text-body">
+                        {p.href ? (
+                          <Link href={p.href} className="text-link">
+                            {p.text}
+                          </Link>
+                        ) : (
+                          p.text
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty>No pathway added</Empty>
+                )}
+              </ProfileSection>
+            </>
           ) : null}
         </aside>
       </Container>
