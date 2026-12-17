@@ -49,7 +49,7 @@ export default async function VerificationPage(): Promise<React.JSX.Element> {
     viewer.user.documentStatus !== 'AWAITING_REVIEW'
   return (
     <main>
-      <PageHeader title="Verification" />
+      <PageHeader title="Verification" eyebrow="User" />
       <Container size="narrow" className="flex flex-col gap-lg py-xl">
         <Card as="section">
           <div className="flex flex-wrap items-center gap-sm">

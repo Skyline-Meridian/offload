@@ -51,6 +51,7 @@ export function Select({
         aria-describedby={describedBy}
         className={cn(
           'text-body bg-surface border-thin border-border rounded-none px-sm py-xs w-full text-heading focus:border-accent focus:outline-none',
+          !multiple && 'h-control',
           invalid && 'border-error',
         )}
       >

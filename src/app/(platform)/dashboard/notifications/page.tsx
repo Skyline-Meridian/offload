@@ -17,7 +17,7 @@ export default async function NotificationsPage(): Promise<React.JSX.Element> {
   const page = await pageNotifications(viewer.user.id)
   return (
     <main>
-      <PageHeader title="Notifications" />
+      <PageHeader title="Notifications" eyebrow="User" />
       <Container size="narrow" className="py-xl">
         {page.items.length === 0 ? (
           <EmptyState title="No notifications yet" />

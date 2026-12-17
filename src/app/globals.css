@@ -587,6 +587,11 @@
   }
 }
 
+/* The height of a one-line form control (text, date and select), so they line up side by side */
+@utility h-control {
+  height: var(--size-control);
+}
+
 @utility min-h-0 {
   min-height: 0;
 }

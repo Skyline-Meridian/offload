@@ -47,7 +47,7 @@ export function TextField({
       {multiline ? (
         <AriaTextArea className={control} placeholder={placeholder} rows={rows ?? 4} />
       ) : (
-        <AriaInput className={control} placeholder={placeholder} />
+        <AriaInput className={cn(control, 'h-control')} placeholder={placeholder} />
       )}
       {hint ? (
         <Text slot="description" className="text-hint">

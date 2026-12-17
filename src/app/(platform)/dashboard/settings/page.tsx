@@ -24,7 +24,7 @@ export default async function SettingsPage(): Promise<React.JSX.Element> {
   if (!settings) notFound()
   return (
     <main>
-      <PageHeader title="Account settings" />
+      <PageHeader title="Account settings" eyebrow="User" />
       <Container size="narrow" className="flex flex-col gap-lg py-xl">
         <EmailSection email={settings.email} pendingEmail={settings.pendingEmail} />
         <PasswordSection />

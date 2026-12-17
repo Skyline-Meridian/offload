@@ -17,7 +17,7 @@ export default async function AcceptTermsPage(): Promise<React.JSX.Element> {
   if (!viewer.mustAcceptTerms) redirect(routes.dashboard)
   return (
     <main>
-      <PageHeader title="We've updated our terms" />
+      <PageHeader title="We've updated our terms" eyebrow="Terms" />
       <Container size="narrow" className="flex flex-col gap-md py-xl">
         <p className="text-body">
           Please read the{' '}
