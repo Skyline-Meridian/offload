@@ -2,16 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { saveReferenceAction } from '@/actions/staff'
-import { ActionForm, FormTextField } from '@/components/forms/action-form'
 import { ReferenceListEditor } from '@/components/dashboard/reference-list-editor'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
-import { Card } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/cn'
 import { routes } from '@/lib/routes'
-import { referenceLists, referenceTitles, type ReferenceList } from '@/lib/validation/staff'
+import { referenceLists, referenceNouns, referenceTitles, type ReferenceList } from '@/lib/validation/staff'
 import { listCountries, listReference } from '@/server/dal/staff-reference'
 import { requirePermission } from '@/server/policies/staff'
 
@@ -26,7 +22,13 @@ export default async function ReferencePage({
   const { list } = await params
   if (!(referenceLists as readonly string[]).includes(list)) notFound()
   const key = list as ReferenceList
-  const [items, countries] = await Promise.all([listReference(key), key === 'leagues' ? listCountries() : []])
+  const [items, countries] = await Promise.all([listReference(key), key === 'leagues' ? listCountries() : undefined])
+  const toEditorItem = (item: (typeof items)[number]) => ({
+    id: item.id,
+    label: item.label,
+    country: item.country ?? '',
+    isNew: false,
+  })
   return (
     <main>
       <PageHeader title="Reference data" eyebrow="Staff">
@@ -49,74 +51,14 @@ export default async function ReferencePage({
           </ul>
         </nav>
 
-        {key === 'leagues' ? (
-          <ReferenceListEditor
-            list={key}
-            noun="league"
-            countries={countries}
-            active={items
-              .filter((item) => item.isActive)
-              .map((item) => ({ id: item.id, label: item.label, country: item.country ?? '', isNew: false }))}
-            inactive={items
-              .filter((item) => !item.isActive)
-              .map((item) => ({ id: item.id, label: item.label, country: item.country ?? '', isNew: false }))}
-          />
-        ) : null}
-
-        {key === 'leagues' ? null : (
-          <>
-            <Card as="section">
-              <h2 className="text-h4">Add to {referenceTitles[key].toLowerCase()}</h2>
-              <ActionForm
-                action={saveReferenceAction}
-                submitLabel="Add"
-                hidden={{ list: key, isNew: 'true' }}
-                className="md:flex-row md:items-end"
-              >
-                <FormTextField name="id" label="Id (lower case, no spaces)" isRequired />
-                <FormTextField name="label" label="Label" isRequired />
-                <FormTextField
-                  name="sortOrder"
-                  label="Sort order"
-                  type="number"
-                  defaultValue={String((items.at(-1)?.sortOrder ?? 0) + 10)}
-                  isRequired
-                />
-                <Checkbox name="isActive" defaultSelected>
-                  Active
-                </Checkbox>
-              </ActionForm>
-            </Card>
-
-            <ul className="flex flex-col gap-sm">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <Card>
-                    <ActionForm
-                      action={saveReferenceAction}
-                      submitLabel="Save"
-                      size="sm"
-                      hidden={{ list: key, isNew: 'false', id: item.id }}
-                      className="md:flex-row md:items-end"
-                    >
-                      <FormTextField name="label" label={`Label (${item.id})`} defaultValue={item.label} isRequired />
-                      <FormTextField
-                        name="sortOrder"
-                        label="Sort order"
-                        type="number"
-                        defaultValue={String(item.sortOrder)}
-                        isRequired
-                      />
-                      <Checkbox name="isActive" defaultSelected={item.isActive}>
-                        Active
-                      </Checkbox>
-                    </ActionForm>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <ReferenceListEditor
+          key={key}
+          list={key}
+          noun={referenceNouns[key]}
+          countries={countries}
+          active={items.filter((item) => item.isActive).map(toEditorItem)}
+          inactive={items.filter((item) => !item.isActive).map(toEditorItem)}
+        />
       </Container>
     </main>
   )

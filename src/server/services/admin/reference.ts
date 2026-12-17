@@ -3,7 +3,7 @@ import 'server-only'
 import type { z } from 'zod'
 
 import { DomainError } from '@/lib/errors'
-import type { ReferenceList, referenceItemSchema, referenceListSchema } from '@/lib/validation/staff'
+import type { ReferenceList, referenceListSchema } from '@/lib/validation/staff'
 import { audit } from '@/server/audit'
 import { listReference } from '@/server/dal/staff-reference'
 import { db, type Tx } from '@/server/db'
@@ -45,27 +45,6 @@ async function writeItem(tx: Tx, list: ReferenceList, item: ItemValues): Promise
       update: { label, sortOrder, isActive },
     })
   }
-}
-
-/** Adds an entry or changes label, sort order and active state. */
-export async function saveReferenceItem(
-  list: ReferenceList,
-  input: z.output<typeof referenceItemSchema>,
-  isNew: boolean,
-): Promise<void> {
-  await db.$transaction(async (tx) => {
-    const { id, isActive } = input
-    const existing = (await listReference(list)).some((r) => r.id === id)
-    if (isNew && existing) throw new DomainError('exists', 'An entry with this id already exists.')
-    if (!isNew && !existing) throw new DomainError('not-found', 'This entry was not found.')
-    await writeItem(tx, list, { ...input, country: input.country ?? null })
-    await audit(tx, {
-      action: 'reference.saved',
-      subjectType: 'Reference',
-      subjectId: `${list}:${id}`,
-      data: { list, isActive, isNew },
-    })
-  })
 }
 
 /**

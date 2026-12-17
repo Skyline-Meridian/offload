@@ -72,18 +72,15 @@ export const referenceLists = [
 ] as const
 export type ReferenceList = (typeof referenceLists)[number]
 
-export const referenceItemSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .min(1)
-    .max(60)
-    .regex(/^[a-z0-9-]+$/, 'Use lower case letters, numbers and hyphens.'),
-  label: z.string().trim().min(1, 'Enter a label.').max(100),
-  sortOrder: z.coerce.number().int().min(0).max(10000),
-  isActive: z.preprocess((v) => v === 'on' || v === 'true', z.boolean()),
-  country: z.preprocess(emptyToUndefined, z.string().length(2).optional()),
-})
+/** What one entry of each list is called, for the headings and buttons of the editor. */
+export const referenceNouns: Record<ReferenceList, string> = {
+  positions: 'position',
+  'soft-skills': 'soft skill',
+  'game-skills': 'game skill',
+  qualifications: 'qualification',
+  leagues: 'league',
+  industries: 'industry',
+}
 
 const referenceListItemSchema = z.object({
   id: z

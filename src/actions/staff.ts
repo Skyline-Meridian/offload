@@ -10,7 +10,6 @@ import { inapplicableFieldErrors, organisationSchema } from '@/lib/validation/or
 import {
   idSchema,
   reasonSchema,
-  referenceItemSchema,
   referenceListSchema,
   referenceLists,
   settingsSchema,
@@ -35,7 +34,7 @@ import {
   updateStaff,
 } from '@/server/services/accounts/staff'
 import { removeManager } from '@/server/services/admin/organisations'
-import { saveReferenceItem, saveReferenceList } from '@/server/services/admin/reference'
+import { saveReferenceList } from '@/server/services/admin/reference'
 import { publishTermsVersion, saveSettings } from '@/server/services/admin/settings'
 import { sendPasswordResetLink, updateUserAsStaff } from '@/server/services/admin/users'
 import { closeOfferForViolation } from '@/server/services/offers'
@@ -326,15 +325,6 @@ export async function publishTermsAction(_prev: FormState, formData: FormData): 
     () => publishTermsVersion(parsed.data.version),
     'New terms version published. Everyone will be asked to accept it.',
   )
-}
-
-export async function saveReferenceAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const list = z.enum(referenceLists).safeParse(formData.get('list'))
-  if (!list.success) return { status: 'error', message: messages.genericError }
-  const isNew = formData.get('isNew') === 'true'
-  const parsed = parseForm(referenceItemSchema, formData)
-  if (!parsed.ok) return parsed.state
-  return runStaff('reference.manage', () => saveReferenceItem(list.data, parsed.data, isNew))
 }
 
 /** Saves one whole list: the order of the entries, the active and retired ones, and the new ones. */
