@@ -59,22 +59,15 @@ export default async function StaffOrganisationPage({
       <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
         <div className="flex flex-col gap-md lg:col-span-2">
           {can.has('organisations.edit') ? (
-            <>
-              <p className="text-hint">
-                Staff changes are saved straight away, whatever the status of the organisation, and are written to the
-                history below. Managers must wait for approval to change the name, country, registration number or
-                document, but staff do not. The type of the organisation cannot be changed.
-              </p>
-              <DetailsSection
-                data={toOrganisationEditorData(organisation, '')}
-                reference={{
-                  countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
-                  industries: reference.industries.map((i) => ({ value: i.id, label: i.label })),
-                  leagues: reference.leagues.map((l) => ({ value: l.id, label: l.name })),
-                }}
-                staff={{ action: saveOrganisationAsStaff }}
-              />
-            </>
+            <DetailsSection
+              data={toOrganisationEditorData(organisation, '')}
+              reference={{
+                countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
+                industries: reference.industries.map((i) => ({ value: i.id, label: i.label })),
+                leagues: reference.leagues.map((l) => ({ value: l.id, label: l.name })),
+              }}
+              staff={{ action: saveOrganisationAsStaff }}
+            />
           ) : null}
         </div>
 

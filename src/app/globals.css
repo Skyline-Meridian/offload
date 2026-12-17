@@ -592,6 +592,23 @@
   height: var(--size-control);
 }
 
+/* Google's place search box, drawn like a text field. Google draws the inside; only the box around it is ours. */
+@utility place-search {
+  & gmp-place-autocomplete {
+    display: block;
+    width: 100%;
+    height: var(--size-control);
+    color-scheme: light;
+    background-color: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 0;
+  }
+
+  & gmp-place-autocomplete:focus-within {
+    border-color: var(--color-accent);
+  }
+}
+
 @utility min-h-0 {
   min-height: 0;
 }

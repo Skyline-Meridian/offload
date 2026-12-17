@@ -23,7 +23,7 @@ function PlaceSearch({
   return (
     <div className="flex flex-col gap-2xs" onFocus={onFocus}>
       <span className="text-label">Search for an address</span>
-      <div ref={mount} />
+      <div ref={mount} className="place-search" />
       <p className="text-hint">Pick an address from the list to fill the fields below and show it on the map.</p>
     </div>
   )

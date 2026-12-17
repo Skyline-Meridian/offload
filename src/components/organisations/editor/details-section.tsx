@@ -136,30 +136,32 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
                 errors={errors}
               />
             </div>
-            <TextField
-              name="previousResults"
-              label="Previous results"
-              multiline
-              defaultValue={data.previousResults}
-              errors={errors('previousResults')}
-              hint="Up to 2,000 characters."
-            />
+            <div className="grid items-start gap-md md:grid-cols-2">
+              {leagues ? (
+                <Select
+                  name="leagueIds"
+                  label="Leagues"
+                  options={reference.leagues}
+                  multiple
+                  defaultValue={data.leagueIds}
+                  hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
+                />
+              ) : null}
+              <TextField
+                name="previousResults"
+                label="Previous results"
+                multiline
+                defaultValue={data.previousResults}
+                errors={errors('previousResults')}
+                hint="Up to 2,000 characters."
+              />
+            </div>
           </>
         ) : null}
         {leagues ? (
-          <>
-            <Select
-              name="leagueIds"
-              label="Leagues"
-              options={reference.leagues}
-              multiple
-              defaultValue={data.leagueIds}
-              hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
-            />
-            <div className="grid gap-md md:grid-cols-2">
-              <TextField name="level" label="Level" defaultValue={data.level} errors={errors('level')} />
-            </div>
-          </>
+          <div className="grid gap-md md:grid-cols-2">
+            <TextField name="level" label="Level" defaultValue={data.level} errors={errors('level')} />
+          </div>
         ) : null}
         {type === 'INSTITUTION' ? (
           <div className="grid gap-md md:grid-cols-2">
