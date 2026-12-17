@@ -92,6 +92,7 @@
   --size-avatar-xl: 16rem;
   --size-control: 3rem;
   --size-control-tall: 9rem;
+  --size-pin-map: 22rem;
   --size-thread: 32rem;
   --size-list: 16rem;
   --size-sponsor: 10rem;
@@ -613,6 +614,11 @@
 /* The height of a tall form control (a multi-line text box or a multiple choice list), so two of them line up side by side */
 @utility h-control-tall {
   height: var(--size-control-tall);
+}
+
+/* The map where a person places a pin in an address form */
+@utility h-pin-map {
+  height: var(--size-pin-map);
 }
 
 @utility min-h-0 {

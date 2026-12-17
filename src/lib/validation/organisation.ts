@@ -8,6 +8,13 @@ import { emptyToUndefined, optionalDate, optionalInt, optionalText, stringList }
 const opt = <T extends z.ZodType>(schema: T) =>
   z.preprocess(emptyToUndefined, schema.optional()) as unknown as z.ZodType<z.output<T> | undefined>
 
+/** A latitude or longitude sent as text. Empty means "none". */
+const coordinate = (limit: number) =>
+  z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? undefined : Number(v)),
+    z.number('Not a number').min(-limit).max(limit).optional(),
+  ) as unknown as z.ZodType<number | undefined>
+
 const httpsUrl = z
   .string()
   .trim()
@@ -82,6 +89,8 @@ const baseFields = {
   country,
   mapAddress: optionalText(300),
   placeId: opt(z.string().trim().max(300)),
+  latitude: coordinate(90),
+  longitude: coordinate(180),
   facebookUrl: social('facebook'),
   instagramUrl: social('instagram'),
   linkedinUrl: social('linkedin'),

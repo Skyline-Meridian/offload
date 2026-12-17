@@ -22,6 +22,8 @@ export type OrganisationEditorData = {
     country: string
     mapAddress: string
     placeId: string
+    latitude: number | null
+    longitude: number | null
   }
   registrationNumber: string
   trainingGround: string

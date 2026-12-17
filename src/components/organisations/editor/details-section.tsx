@@ -2,7 +2,8 @@
 
 import { saveOrganisation } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { FullAddressField, SingleAddressField } from '@/components/forms/address-field'
+import { SingleAddressField } from '@/components/forms/address-field'
+import { FullAddressField } from '@/components/forms/full-address-field'
 import { RichTextEditor } from '@/components/forms/rich-text-editor'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { UploadField } from '@/components/forms/upload-field'

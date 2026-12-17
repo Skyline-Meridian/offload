@@ -24,6 +24,8 @@ type Own = {
   country: string | null
   mapAddress: string | null
   placeId: string | null
+  latitude: number | null
+  longitude: number | null
   registrationNumber: string | null
   trainingGround: string | null
   trainingGroundPlaceId: string | null
@@ -95,6 +97,8 @@ export function toOrganisationEditorData(org: Own, viewerUserId: string): Organi
       country: s(org.country),
       mapAddress: s(org.mapAddress),
       placeId: s(org.placeId),
+      latitude: org.latitude,
+      longitude: org.longitude,
     },
     registrationNumber: s(org.registrationNumber),
     trainingGround: s(org.trainingGround),

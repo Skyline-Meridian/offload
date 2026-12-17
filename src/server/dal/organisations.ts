@@ -45,6 +45,8 @@ const pageSelect = {
   country: true,
   mapAddress: true,
   placeId: true,
+  latitude: true,
+  longitude: true,
   facebookUrl: true,
   linkedinUrl: true,
   instagramUrl: true,
@@ -117,6 +119,8 @@ function toPageData(row: PageRow): OrganisationPageData {
     },
     mapAddress: row.mapAddress,
     placeId: row.placeId,
+    latitude: row.latitude,
+    longitude: row.longitude,
     social: socials.filter((s): s is [string, string] => Boolean(s[1])).map(([label, url]) => ({ label, url })),
     trainingGround: row.trainingGround ? { text: row.trainingGround, placeId: row.trainingGroundPlaceId } : null,
     playingGround: row.playingGround ? { text: row.playingGround, placeId: row.playingGroundPlaceId } : null,
@@ -313,11 +317,11 @@ export async function searchOrganisations(
     ? byName
       ? { OR: [{ name: { gt: position.sort } }, { name: position.sort, id: { gt: position.id } }] }
       : {
-          OR: [
-            { createdAt: { lt: new Date(position.sort) } },
-            { createdAt: new Date(position.sort), id: { lt: position.id } },
-          ],
-        }
+        OR: [
+          { createdAt: { lt: new Date(position.sort) } },
+          { createdAt: new Date(position.sort), id: { lt: position.id } },
+        ],
+      }
     : undefined
 
   const [rows, total] = await Promise.all([

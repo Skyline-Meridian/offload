@@ -203,8 +203,19 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
 
         <aside className="flex flex-col gap-lg">
           <ProfileSection title="Address">
-            {org.placeId && org.mapAddress ? (
-              <MapEmbed placeId={org.placeId} address={org.mapAddress} title={`Map of ${org.name}`} />
+            {org.placeId ? (
+              <MapEmbed
+                placeId={org.placeId}
+                address={addressText || org.mapAddress || ''}
+                title={`Map of ${org.name}`}
+              />
+            ) : org.latitude !== null && org.longitude !== null ? (
+              <MapEmbed
+                latitude={org.latitude}
+                longitude={org.longitude}
+                address={addressText}
+                title={`Map of ${org.name}`}
+              />
             ) : addressText ? (
               <MapEmbed query={addressText} address={addressText} title={`Map of ${org.name}`} />
             ) : (

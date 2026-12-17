@@ -36,6 +36,8 @@ export type OrganisationPageData = {
   }
   mapAddress: string | null
   placeId: string | null
+  latitude: number | null
+  longitude: number | null
   social: { label: string; url: string }[]
   trainingGround: { text: string; placeId: string | null } | null
   playingGround: { text: string; placeId: string | null } | null

@@ -19,7 +19,9 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://storage.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' ${realtimeOrigin} https://maps.googleapis.com https://places.googleapis.com https://api.stripe.com ${glitchtipHost}`.trim(),
+  `connect-src 'self' ${realtimeOrigin} https://*.googleapis.com https://*.gstatic.com blob: data: https://api.stripe.com ${glitchtipHost}`.trim(),
+  // The Google map (vector tiles) draws in a web worker made from a blob.
+  "worker-src 'self' blob:",
   // storage.googleapis.com: identity documents in the staff review page are PDFs shown in a frame.
   "frame-src 'self' https://www.google.com https://js.stripe.com https://hooks.stripe.com https://storage.googleapis.com",
   "object-src 'none'",

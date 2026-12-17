@@ -4,6 +4,7 @@ import type { z } from 'zod'
 
 import type { OrganisationType } from '@/generated/prisma/client'
 import { DomainError } from '@/lib/errors'
+import { isCoordinate } from '@/lib/locate'
 import type { OrgTypeKey } from '@/lib/constants'
 import type {
   coachSchema,
@@ -77,13 +78,21 @@ export async function updateOrganisation(
       throw new DomainError('not-found', 'Organisation not found.')
 
     await assertPlace(data.placeId, current.placeId)
-    // The position is looked up when the place changes (or was never looked up), and kept otherwise.
+    // The form sends the position it checked on the map (a found address, or a pin the person placed). Without one,
+    // the position of the place id is used.
     const placeId = typeof data.placeId === 'string' && data.placeId !== '' ? data.placeId : null
-    const coordinates: Coordinates | null = !placeId
-      ? null
-      : placeId === current.placeId && current.latitude !== null && current.longitude !== null
-        ? { latitude: current.latitude, longitude: current.longitude }
-        : await placeCoordinates(placeId)
+    const submitted: Coordinates | null = isCoordinate(data.latitude, data.longitude)
+      ? { latitude: data.latitude as number, longitude: data.longitude as number }
+      : null
+    const coordinates: Coordinates | null =
+      submitted ??
+      (placeId
+        ? placeId === current.placeId && current.latitude !== null && current.longitude !== null
+          ? { latitude: current.latitude, longitude: current.longitude }
+          : await placeCoordinates(placeId)
+        : null)
+    const hasAddress = [data.addressLine1, data.city, data.postcode].some((v) => typeof v === 'string' && v !== '')
+    if (hasAddress && !coordinates) throw new DomainError('no-location', 'Check the address on the map before saving.')
     await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
     await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
     // A file that is already on the organisation stays valid even when its uploader has left.

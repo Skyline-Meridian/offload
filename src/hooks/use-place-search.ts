@@ -12,6 +12,9 @@ export type PickedPlace = {
   region: string
   postcode: string
   country: string
+  /** Where the place is. Null when Google does not give it. */
+  latitude: number | null
+  longitude: number | null
 }
 
 function component(components: google.maps.places.AddressComponent[], type: string, short = false): string {
@@ -42,7 +45,7 @@ export function usePlaceSearch(onPick: (place: PickedPlace) => void): {
       element.addEventListener('gmp-select', async (event) => {
         const { placePrediction } = event as unknown as { placePrediction: google.maps.places.PlacePrediction }
         const place = placePrediction.toPlace()
-        await place.fetchFields({ fields: ['id', 'formattedAddress', 'addressComponents'] })
+        await place.fetchFields({ fields: ['id', 'formattedAddress', 'addressComponents', 'location'] })
         const parts = place.addressComponents ?? []
         const streetNumber = component(parts, 'street_number')
         const route = component(parts, 'route')
@@ -54,6 +57,8 @@ export function usePlaceSearch(onPick: (place: PickedPlace) => void): {
           region: component(parts, 'administrative_area_level_2') || component(parts, 'administrative_area_level_1'),
           postcode: component(parts, 'postal_code'),
           country: component(parts, 'country', true),
+          latitude: place.location?.lat() ?? null,
+          longitude: place.location?.lng() ?? null,
         })
       })
       container.appendChild(element)
