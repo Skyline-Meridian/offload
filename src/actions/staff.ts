@@ -15,6 +15,7 @@ import {
   settingsSchema,
   staffInviteSchema,
   staffRoles,
+  staffUpdateSchema,
   staffUserEditSchema,
   termsVersionSchema,
 } from '@/lib/validation/staff'
@@ -26,11 +27,11 @@ import { parseForm, runStaff } from '@/server/staff-action'
 import { reactivateUser, suspendUser } from '@/server/services/accounts/suspend'
 import { deleteAccount } from '@/server/services/accounts/delete'
 import {
-  changeStaffRole,
   inviteStaff,
   promoteToStaff,
   removeFromStaff,
   resendInvite,
+  updateStaff,
 } from '@/server/services/accounts/staff'
 import { removeManager } from '@/server/services/admin/organisations'
 import { saveReferenceItem } from '@/server/services/admin/reference'
@@ -291,14 +292,11 @@ export async function promoteToStaffAction(_prev: FormState, formData: FormData)
   )
 }
 
-export async function changeStaffRoleAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = parseForm(withId('userId').extend({ role: roleField }), formData)
+export async function updateStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('userId').extend(staffUpdateSchema.shape), formData)
   if (!parsed.ok) return parsed.state
-  return runStaff(
-    'users.changeRole',
-    () => changeStaffRole(parsed.data.userId as string, parsed.data.role),
-    'Role changed.',
-  )
+  const { userId, ...fields } = parsed.data as { userId: string } & z.output<typeof staffUpdateSchema>
+  return runStaff('staff.manage', (viewer) => updateStaff(viewer.user.id, userId, fields), 'Saved.')
 }
 
 export async function removeFromStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {

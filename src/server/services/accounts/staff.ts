@@ -8,7 +8,7 @@ import { DAY } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
-import type { staffInviteSchema } from '@/lib/validation/staff'
+import type { staffInviteSchema, staffUpdateSchema } from '@/lib/validation/staff'
 import { audit } from '@/server/audit'
 import { hashPassword } from '@/server/auth/passwords'
 import { db, type Tx } from '@/server/db'
@@ -170,22 +170,40 @@ export async function promoteToStaff(userId: string, role: StaffRole): Promise<v
   })
 }
 
-/** Moves a staff member between the two staff roles. */
-export async function changeStaffRole(userId: string, role: StaffRole): Promise<void> {
+/**
+ * An Administrator edits a staff member: the name and the role. The email stays as it is. A role change ends the
+ * person's sessions, so nobody can change their own role, and the last Administrator cannot be moved down (ADM-4.3).
+ */
+export async function updateStaff(
+  actorId: string,
+  userId: string,
+  input: z.output<typeof staffUpdateSchema>,
+): Promise<void> {
   await db.$transaction(async (tx) => {
     const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } })
     if (user?.role !== 'ADMINISTRATOR' && user?.role !== 'OFFLOAD_ADMIN')
       throw new DomainError('bad-state', 'This user is not staff.')
-    if (user.role === role) return
-    if (user.role === 'ADMINISTRATOR') await assertNotLastAdministrator(tx, userId)
-    await tx.user.update({ where: { id: userId }, data: { role } })
-    await endSessions(tx, userId)
+    const roleChanged = user.role !== input.role
+    if (roleChanged) {
+      if (userId === actorId) throw new DomainError('own-role', 'You cannot change your own role.')
+      if (user.role === 'ADMINISTRATOR') await assertNotLastAdministrator(tx, userId)
+    }
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        firstName: input.firstName,
+        lastName: input.lastName,
+        name: `${input.firstName} ${input.lastName}`,
+        role: input.role,
+      },
+    })
+    if (roleChanged) await endSessions(tx, userId)
     await audit(tx, {
-      action: 'staff.role-changed',
+      action: 'staff.updated',
       subjectType: 'User',
       subjectId: userId,
       relatedUserIds: [userId],
-      data: { from: user.role, to: role },
+      data: roleChanged ? { from: user.role, to: input.role } : {},
     })
   })
 }

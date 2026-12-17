@@ -46,6 +46,9 @@ export const staffInviteSchema = z.object({
   role: z.enum(staffRoles, 'Choose a role.'),
 })
 
+/** Editing a staff member: everything the invitation had except the email, which cannot change. */
+export const staffUpdateSchema = staffInviteSchema.omit({ email: true })
+
 export const acceptInviteSchema = z
   .object({ token: z.string().min(20), password: passwordSchema, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' })

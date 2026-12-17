@@ -25,6 +25,10 @@ type Props = {
   /** Asks "OK or Cancel" before sending. For actions that are hard to undo. */
   confirm?: string
   className?: string
+  /** `inline` puts the fields and the button in one wrapping row, for a bar above a table. */
+  layout?: 'stack' | 'inline'
+  /** Shown next to the submit button, for example a "Cancel" link. */
+  extra?: React.ReactNode
   children?: React.ReactNode
 }
 
@@ -40,11 +44,26 @@ export function ActionForm({
   hidden,
   confirm,
   className,
+  layout = 'stack',
+  extra,
   children,
 }: Props): React.JSX.Element {
   const [state, formAction] = useActionState(action, idleFormState)
   const errors = (name: string): string[] | undefined =>
     state.status === 'error' ? state.fieldErrors?.[name] : undefined
+  const inline = layout === 'inline'
+  const fields = (
+    <>
+      {hidden
+        ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
+        : null}
+      {children}
+      <SubmitButton variant={variant} size={size} className={inline ? 'h-control' : 'self-start'}>
+        {submitLabel}
+      </SubmitButton>
+      {extra}
+    </>
+  )
   return (
     <ErrorsContext.Provider value={errors}>
       <form
@@ -60,13 +79,7 @@ export function ActionForm({
         }
       >
         <FormMessage state={state} />
-        {hidden
-          ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
-          : null}
-        {children}
-        <SubmitButton variant={variant} size={size} className="self-start">
-          {submitLabel}
-        </SubmitButton>
+        {inline ? <div className="flex flex-wrap items-end gap-sm">{fields}</div> : fields}
       </form>
     </ErrorsContext.Provider>
   )

@@ -13,7 +13,7 @@ import {
 import { cn } from '@/lib/cn'
 
 const control =
-  'text-body bg-surface border-thin border-border rounded-none px-sm py-xs w-full text-text-light focus:border-accent focus:text-heading focus:outline-none data-invalid:border-error'
+  'text-body bg-surface border-thin border-border rounded-none px-sm py-xs w-full text-text-light focus:border-accent focus:text-heading focus:outline-none read-only:bg-border read-only:cursor-default data-invalid:border-error'
 
 type Props = Omit<AriaTextFieldProps, 'className' | 'children'> & {
   label: string
