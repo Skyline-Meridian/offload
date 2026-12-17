@@ -7,7 +7,8 @@ import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { MultiSelect } from '@/components/ui/multi-select'
+import { auditEvents } from '@/lib/audit-events'
 import { routes } from '@/lib/routes'
 import { parseAuditFilters } from '@/lib/validation/staff-filters'
 import { listAuditActions, searchAudit } from '@/server/dal/staff-audit'
@@ -22,10 +23,15 @@ export default async function AuditPage({
 }): Promise<React.JSX.Element> {
   await requirePermission('audit.view')
   const filters = parseAuditFilters(await searchParams)
-  const [list, actions] = await Promise.all([searchAudit(filters), listAuditActions()])
-  const { page, ...rest } = filters
+  const [list, recorded] = await Promise.all([searchAudit(filters), listAuditActions()])
+  const { page, actions, ...rest } = filters
   void page
-  const params: Record<string, string | undefined> = { ...rest }
+  const params: Record<string, string | undefined> = { ...rest, action: actions.join(',') || undefined }
+  // Every event the code can log, then any older name still in the table, so nothing in the log is unreachable.
+  const eventOptions = [
+    ...Object.entries(auditEvents).map(([value, label]) => ({ value, label })),
+    ...recorded.filter((name) => !(name in auditEvents)).map((name) => ({ value: name, label: name })),
+  ].sort((a, b) => a.label.localeCompare(b.label))
   return (
     <main>
       <PageHeader title="Audit log" eyebrow="Staff">
@@ -37,12 +43,12 @@ export default async function AuditPage({
           <TextField name="to" label="To" type="date" defaultValue={filters.to ?? ''} />
           <TextField name="user" label="User (name or email)" defaultValue={filters.user ?? ''} />
           <TextField name="organisation" label="Organisation (name)" defaultValue={filters.organisation ?? ''} />
-          <Select
+          <MultiSelect
             name="action"
             label="Event"
-            placeholder="Any"
-            defaultValue={filters.action ?? ''}
-            options={actions.map((action) => ({ value: action, label: action }))}
+            defaultValue={filters.actions}
+            options={eventOptions}
+            className="min-w-menu"
           />
         </FilterForm>
         {list.rows.length === 0 ? (

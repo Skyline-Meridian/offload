@@ -109,7 +109,7 @@ async function findOrganisationIds(text: string): Promise<string[]> {
   return rows.map((r) => r.id)
 }
 
-/** Every event name that has been recorded, for the Event filter. */
+/** Every event name that is in the table. The Event filter adds the ones that are not in `auditEvents` (older data). */
 export async function listAuditActions(): Promise<string[]> {
   const rows = await db.auditEvent.findMany({
     distinct: ['action'],
@@ -136,7 +136,7 @@ export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow
     const ids = await findOrganisationIds(filters.organisation)
     and.push({ OR: [{ relatedOrgId: { in: ids } }, { subjectType: 'Organisation', subjectId: { in: ids } }] })
   }
-  if (filters.action) and.push({ action: { startsWith: filters.action } })
+  if (filters.actions.length > 0) and.push({ action: { in: filters.actions } })
   if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
   if (filters.to)
     and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
