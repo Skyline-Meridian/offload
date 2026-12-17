@@ -283,6 +283,16 @@
   text-transform: uppercase;
 }
 
+/* The main menu links in the middle of the header: text-nav, smaller and semibold */
+@utility text-nav-compact {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+}
+
 /* Section titles of the home page and pricing page: the h2 style in capitals */
 @utility text-title {
   font-family: var(--font-heading);
