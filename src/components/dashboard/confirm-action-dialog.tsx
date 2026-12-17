@@ -1,6 +1,6 @@
 'use client'
 
-import { Archive, ArrowRightLeft, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowRightLeft, Trash2, type LucideIcon } from 'lucide-react'
 import { useActionState, useEffect, useState } from 'react'
 import { Button as AriaButton, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components'
 
@@ -14,9 +14,8 @@ import { idleFormState, type FormState } from '@/lib/form-state'
 
 type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
 
-const icons: Record<'delete' | 'archive' | 'move', { icon: LucideIcon; hover: string }> = {
+const icons: Record<'delete' | 'move', { icon: LucideIcon; hover: string }> = {
   delete: { icon: Trash2, hover: 'hover:text-error' },
-  archive: { icon: Archive, hover: 'hover:text-error' },
   move: { icon: ArrowRightLeft, hover: 'hover:text-accent' },
 }
 

@@ -108,7 +108,7 @@ export default async function PlansPage({
                     <ConfirmActionDialog
                       action={retirePlanAction}
                       hidden={{ planId: plan.id }}
-                      icon="archive"
+                      icon="delete"
                       verify={{ value: plan.key, fieldName: 'confirmKey' }}
                       triggerLabel={`Retire ${plan.name}`}
                       title="Retire this plan"
