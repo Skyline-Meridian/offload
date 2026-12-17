@@ -12,6 +12,8 @@ export const userTabs = {
   'union-managers': { label: 'Union managers', subject: 'MANAGER', type: 'UNION' },
   'college-university-managers': { label: 'College and university managers', subject: 'MANAGER', type: 'INSTITUTION' },
   'brand-managers': { label: 'Brand managers', subject: 'MANAGER', type: 'BRAND' },
+  // Managers whose request has no organisation, which happens for accounts brought over from WordPress.
+  'managers-no-organisation': { label: 'Managers without an organisation', subject: 'MANAGER', type: 'NONE' },
 } as const
 
 export const organisationTabs = {
@@ -55,12 +57,16 @@ export async function getPendingCounts(): Promise<PendingCounts> {
     'union-managers': 0,
     'college-university-managers': 0,
     'brand-managers': 0,
+    'managers-no-organisation': 0,
   }
   const organisations: Record<OrganisationTab, number> = { clubs: 0, unions: 0, 'colleges-universities': 0, brands: 0 }
   for (const g of groups) {
     if (g.subject === 'PLAYER') users.players += g.count
     else if (g.subject === 'MANAGER') {
-      const tab = (Object.keys(userTabs) as UserTab[]).find((t) => userTabs[t].type === g.type)
+      // Only the manager tabs: the Players tab also has no organisation type, so it must not take these.
+      const tab = (Object.keys(userTabs) as UserTab[]).find(
+        (t) => userTabs[t].subject === 'MANAGER' && userTabs[t].type === (g.type ?? 'NONE'),
+      )
       if (tab) users[tab] += g.count
     } else {
       const tab = (Object.keys(organisationTabs) as OrganisationTab[]).find((t) => organisationTabs[t].type === g.type)
@@ -74,7 +80,8 @@ export async function getPendingCounts(): Promise<PendingCounts> {
 
 type QueueQuery = {
   subject: 'PLAYER' | 'MANAGER' | 'ORGANISATION'
-  organisationType: OrganisationType | null
+  /** `NONE` is a manager request that has no organisation. Null means the type does not matter. */
+  organisationType: OrganisationType | 'NONE' | null
   q: string
   sort: QueueSort
   page: number
@@ -89,30 +96,34 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
   const where: Prisma.VerificationRequestWhereInput = {
     status: 'PENDING',
     subject: query.subject,
-    ...(query.organisationType ? { organisation: { type: query.organisationType } } : {}),
+    ...(query.organisationType === 'NONE'
+      ? { organisationId: null }
+      : query.organisationType
+        ? { organisation: { type: query.organisationType } }
+        : {}),
     ...(search
       ? {
-          OR: [
-            {
-              user: {
-                OR: [
-                  { firstName: { contains: search, mode: 'insensitive' } },
-                  { lastName: { contains: search, mode: 'insensitive' } },
-                  { email: { contains: search, mode: 'insensitive' } },
-                ],
-              },
+        OR: [
+          {
+            user: {
+              OR: [
+                { firstName: { contains: search, mode: 'insensitive' } },
+                { lastName: { contains: search, mode: 'insensitive' } },
+                { email: { contains: search, mode: 'insensitive' } },
+              ],
             },
-            { organisation: { name: { contains: search, mode: 'insensitive' } } },
-          ],
-        }
+          },
+          { organisation: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      }
       : {}),
   }
   const orderBy: Prisma.VerificationRequestOrderByWithRelationInput[] =
     query.sort === 'name'
       ? [
-          query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } },
-          { id: 'asc' },
-        ]
+        query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } },
+        { id: 'asc' },
+      ]
       : [{ submittedAt: query.sort === 'newest' ? 'desc' : 'asc' }, { id: 'asc' }]
 
   const [rows, total] = await Promise.all([
@@ -283,9 +294,9 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
   })
   const duplicate = request.possibleDuplicateOfId
     ? await db.organisation.findUnique({
-        where: { id: request.possibleDuplicateOfId },
-        select: { id: true, name: true, city: true },
-      })
+      where: { id: request.possibleDuplicateOfId },
+      select: { id: true, name: true, city: true },
+    })
     : null
 
   return {
@@ -296,28 +307,28 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
     isClaim: request.isClaim,
     person: request.user
       ? {
-          id: request.user.id,
-          name: fullName(request.user),
-          email: request.user.email,
-          role: request.user.role,
-          documentStatus: request.user.documentStatus,
-          isEmailVerified: request.user.isEmailVerified,
-          dateOfBirth: request.user.dateOfBirth,
-          nationalities: request.user.nationalities,
-        }
+        id: request.user.id,
+        name: fullName(request.user),
+        email: request.user.email,
+        role: request.user.role,
+        documentStatus: request.user.documentStatus,
+        isEmailVerified: request.user.isEmailVerified,
+        dateOfBirth: request.user.dateOfBirth,
+        nationalities: request.user.nationalities,
+      }
       : null,
     organisation: request.organisation
       ? {
-          id: request.organisation.id,
-          name: request.organisation.name,
-          type: request.organisation.type,
-          status: request.organisation.status,
-          country: request.organisation.country,
-          registrationNumber: request.organisation.registrationNumber,
-          website: request.organisation.website,
-          city: request.organisation.city,
-          managers: request.organisation.members.map((m) => fullName(m.user)),
-        }
+        id: request.organisation.id,
+        name: request.organisation.name,
+        type: request.organisation.type,
+        status: request.organisation.status,
+        country: request.organisation.country,
+        registrationNumber: request.organisation.registrationNumber,
+        website: request.organisation.website,
+        city: request.organisation.city,
+        managers: request.organisation.members.map((m) => fullName(m.user)),
+      }
       : null,
     duplicate,
     documents,
