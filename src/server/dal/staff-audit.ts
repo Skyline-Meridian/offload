@@ -79,24 +79,63 @@ const select = {
   after: true,
 } as const
 
-/** Staff search the audit log by person, organisation, event type and date range (ADM-12.3). */
+const MATCH_LIMIT = 200
+
+/** Ids of the people whose name or email contains every word of the text. */
+async function findUserIds(text: string): Promise<string[]> {
+  const words = text.split(/\s+/).filter(Boolean)
+  const rows = await db.user.findMany({
+    where: {
+      AND: words.map((word) => ({
+        OR: [
+          { firstName: { contains: word, mode: 'insensitive' as const } },
+          { lastName: { contains: word, mode: 'insensitive' as const } },
+          { email: { contains: word, mode: 'insensitive' as const } },
+        ],
+      })),
+    },
+    select: { id: true },
+    take: MATCH_LIMIT,
+  })
+  return rows.map((r) => r.id)
+}
+
+async function findOrganisationIds(text: string): Promise<string[]> {
+  const rows = await db.organisation.findMany({
+    where: { name: { contains: text, mode: 'insensitive' } },
+    select: { id: true },
+    take: MATCH_LIMIT,
+  })
+  return rows.map((r) => r.id)
+}
+
+/** Every event name that has been recorded, for the Event filter. */
+export async function listAuditActions(): Promise<string[]> {
+  const rows = await db.auditEvent.findMany({
+    distinct: ['action'],
+    select: { action: true },
+    orderBy: { action: 'asc' },
+  })
+  return rows.map((r) => r.action)
+}
+
+/** Staff search the audit log by person, organisation, event and date range (ADM-12.3). */
 export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
   const and: Prisma.AuditEventWhereInput[] = []
-  if (filters.userId)
+  if (filters.user) {
+    const ids = await findUserIds(filters.user)
     and.push({
       OR: [
-        { actorId: filters.userId },
-        { relatedUserIds: { has: filters.userId } },
-        { subjectType: 'User', subjectId: filters.userId },
+        { actorId: { in: ids } },
+        { relatedUserIds: { hasSome: ids } },
+        { subjectType: 'User', subjectId: { in: ids } },
       ],
     })
-  if (filters.organisationId)
-    and.push({
-      OR: [
-        { relatedOrgId: filters.organisationId },
-        { subjectType: 'Organisation', subjectId: filters.organisationId },
-      ],
-    })
+  }
+  if (filters.organisation) {
+    const ids = await findOrganisationIds(filters.organisation)
+    and.push({ OR: [{ relatedOrgId: { in: ids } }, { subjectType: 'Organisation', subjectId: { in: ids } }] })
+  }
   if (filters.action) and.push({ action: { startsWith: filters.action } })
   if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
   if (filters.to)

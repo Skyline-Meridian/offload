@@ -7,9 +7,10 @@ import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { routes } from '@/lib/routes'
 import { parseAuditFilters } from '@/lib/validation/staff-filters'
-import { searchAudit } from '@/server/dal/staff-audit'
+import { listAuditActions, searchAudit } from '@/server/dal/staff-audit'
 import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Audit log' }
@@ -21,7 +22,7 @@ export default async function AuditPage({
 }): Promise<React.JSX.Element> {
   await requirePermission('audit.view')
   const filters = parseAuditFilters(await searchParams)
-  const list = await searchAudit(filters)
+  const [list, actions] = await Promise.all([searchAudit(filters), listAuditActions()])
   const { page, ...rest } = filters
   void page
   const params: Record<string, string | undefined> = { ...rest }
@@ -32,16 +33,17 @@ export default async function AuditPage({
       </PageHeader>
       <Container className="flex flex-col gap-md py-xl">
         <FilterForm basePath={routes.staff.audit}>
-          <TextField name="userId" label="User id" defaultValue={filters.userId ?? ''} />
-          <TextField name="organisationId" label="Organisation id" defaultValue={filters.organisationId ?? ''} />
-          <TextField
-            name="action"
-            label="Event type starts with"
-            defaultValue={filters.action ?? ''}
-            hint="For example verification. or billing."
-          />
           <TextField name="from" label="From" type="date" defaultValue={filters.from ?? ''} />
           <TextField name="to" label="To" type="date" defaultValue={filters.to ?? ''} />
+          <TextField name="user" label="User (name or email)" defaultValue={filters.user ?? ''} />
+          <TextField name="organisation" label="Organisation (name)" defaultValue={filters.organisation ?? ''} />
+          <Select
+            name="action"
+            label="Event"
+            placeholder="Any"
+            defaultValue={filters.action ?? ''}
+            options={actions.map((action) => ({ value: action, label: action }))}
+          />
         </FilterForm>
         {list.rows.length === 0 ? (
           <EmptyState title="No events found" />
