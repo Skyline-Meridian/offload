@@ -23,9 +23,9 @@ export default async function StaffSettingsPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title="Site settings" eyebrow="Administrators" />
-      <Container size="narrow" className="flex flex-col gap-lg py-xl">
+      <Container className="grid gap-lg py-xl md:grid-cols-2">
         <Card as="section">
-          <h2 className="text-h4">Email</h2>
+          <h2 className="text-h4">Email settings</h2>
           <ActionForm action={saveSettingsAction} submitLabel="Save">
             <FormTextField name="emailFromName" label="Sender name" defaultValue={fromName ?? ''} isRequired />
             <FormTextField
