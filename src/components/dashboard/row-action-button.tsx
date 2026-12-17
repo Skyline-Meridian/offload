@@ -1,6 +1,6 @@
 'use client'
 
-import { Send, Trash2, type LucideIcon } from 'lucide-react'
+import { RotateCcw, Send, type LucideIcon } from 'lucide-react'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 
@@ -11,9 +11,9 @@ import { idleFormState, type FormState } from '@/lib/form-state'
 
 type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
 
-const icons: Record<'delete' | 'resend', { icon: LucideIcon; hover: string }> = {
-  delete: { icon: Trash2, hover: 'hover:text-error' },
+const icons: Record<'resend' | 'reactivate', { icon: LucideIcon; hover: string }> = {
   resend: { icon: Send, hover: 'hover:text-accent' },
+  reactivate: { icon: RotateCcw, hover: 'hover:text-success' },
 }
 
 type Props = {
@@ -23,8 +23,6 @@ type Props = {
   label: string
   /** Values sent with the form, such as the id of the row. */
   hidden: Record<string, string>
-  /** Asks "OK or Cancel" before sending. */
-  confirm?: string
 }
 
 function IconSubmit({ icon, label }: Pick<Props, 'icon' | 'label'>): React.JSX.Element {
@@ -47,20 +45,10 @@ function IconSubmit({ icon, label }: Pick<Props, 'icon' | 'label'>): React.JSX.E
 }
 
 /** An icon-only button that sends one Server Action for one table row. A failure message shows under the icon. */
-export function RowActionButton({ action, icon, label, hidden, confirm }: Props): React.JSX.Element {
+export function RowActionButton({ action, icon, label, hidden }: Props): React.JSX.Element {
   const [state, formAction] = useActionState(action, idleFormState)
   return (
-    <form
-      action={formAction}
-      className="flex flex-col gap-xs"
-      onSubmit={
-        confirm
-          ? (event) => {
-              if (!window.confirm(confirm)) event.preventDefault()
-            }
-          : undefined
-      }
-    >
+    <form action={formAction} className="flex flex-col gap-xs">
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

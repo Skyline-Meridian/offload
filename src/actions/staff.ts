@@ -300,9 +300,13 @@ export async function updateStaffAction(_prev: FormState, formData: FormData): P
 }
 
 export async function removeFromStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = parseForm(withId('userId'), formData)
+  const parsed = parseForm(withId('userId').extend({ confirmEmail: z.string().trim() }), formData)
   if (!parsed.ok) return parsed.state
-  return runStaff('users.changeRole', () => removeFromStaff(parsed.data.userId as string), 'Removed from staff.')
+  return runStaff(
+    'users.changeRole',
+    () => removeFromStaff(parsed.data.userId as string, parsed.data.confirmEmail),
+    'Done.',
+  )
 }
 
 // ─── Settings and reference data ────────────────────────────────────────

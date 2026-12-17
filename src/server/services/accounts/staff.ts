@@ -209,14 +209,16 @@ export async function updateStaff(
 }
 
 /** Returns a staff member to their earlier role, or suspends an account that has none (ADM-4.2). */
-export async function removeFromStaff(userId: string): Promise<void> {
+export async function removeFromStaff(userId: string, confirmEmail: string): Promise<void> {
   await db.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
       where: { id: userId },
-      select: { role: true, previousRole: true, documentStatus: true },
+      select: { role: true, previousRole: true, documentStatus: true, email: true },
     })
     if (user?.role !== 'ADMINISTRATOR' && user?.role !== 'OFFLOAD_ADMIN')
       throw new DomainError('bad-state', 'This user is not staff.')
+    if (user.email.toLowerCase() !== confirmEmail.trim().toLowerCase())
+      throw new DomainError('confirm-email', 'Type the email address of this account to confirm.')
     await assertNotLastAdministrator(tx, userId)
     if (user.previousRole) {
       await tx.user.update({ where: { id: userId }, data: { role: user.previousRole, previousRole: null } })

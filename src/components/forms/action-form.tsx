@@ -27,8 +27,6 @@ type Props = {
   className?: string
   /** `inline` puts the fields and the button in one wrapping row, for a bar above a table. */
   layout?: 'stack' | 'inline'
-  /** Shown next to the submit button, for example a "Cancel" link. */
-  extra?: React.ReactNode
   children?: React.ReactNode
 }
 
@@ -45,7 +43,6 @@ export function ActionForm({
   confirm,
   className,
   layout = 'stack',
-  extra,
   children,
 }: Props): React.JSX.Element {
   const [state, formAction] = useActionState(action, idleFormState)
@@ -61,7 +58,6 @@ export function ActionForm({
       <SubmitButton variant={variant} size={size} className={inline ? 'h-control' : 'self-start'}>
         {submitLabel}
       </SubmitButton>
-      {extra}
     </>
   )
   return (

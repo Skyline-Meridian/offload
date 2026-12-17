@@ -2,7 +2,14 @@ import { Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { inviteStaffAction, removeFromStaffAction, resendInviteAction, updateStaffAction } from '@/actions/staff'
+import {
+  inviteStaffAction,
+  reactivateUserAction,
+  removeFromStaffAction,
+  resendInviteAction,
+  updateStaffAction,
+} from '@/actions/staff'
+import { ConfirmEmailDialog } from '@/components/dashboard/confirm-email-dialog'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { RowActionButton } from '@/components/dashboard/row-action-button'
 import { ActionForm, FormSelect, FormTextField } from '@/components/forms/action-form'
@@ -53,13 +60,6 @@ export default async function StaffAccountsPage({
             submitLabel={editing ? 'Save changes' : 'Send invitation'}
             layout="inline"
             hidden={editing ? { userId: editing.id } : undefined}
-            extra={
-              editing ? (
-                <Link href={routes.staff.staffAccounts} className="text-link">
-                  Cancel
-                </Link>
-              ) : null
-            }
           >
             <FormTextField
               name="firstName"
@@ -92,7 +92,13 @@ export default async function StaffAccountsPage({
               className="min-w-4xl flex-1"
             />
           </ActionForm>
-          {editing ? null : <p className="text-hint">The invitation link works for 7 days.</p>}
+          {editing ? (
+            <Link href={routes.staff.staffAccounts} className="text-link self-start">
+              Cancel
+            </Link>
+          ) : (
+            <p className="text-hint">The invitation link works for 7 days.</p>
+          )}
         </Card>
 
         <StaffTable caption="Staff accounts" head={['Name', 'Email', 'Role', 'Status', 'Actions']}>
@@ -137,20 +143,30 @@ export default async function StaffAccountsPage({
                     />
                   ) : null}
                   {member.status === 'ACTIVE' ? (
-                    <RowActionButton
+                    <ConfirmEmailDialog
                       action={removeFromStaffAction}
-                      icon="delete"
-                      label={
+                      hidden={{ userId: member.id }}
+                      email={member.email}
+                      triggerLabel={
                         member.previousRole
                           ? `Return ${member.name} to their previous role`
-                          : `Remove ${member.name} from staff`
+                          : `Suspend ${member.name} from staff`
                       }
-                      hidden={{ userId: member.id }}
-                      confirm={
+                      title={member.previousRole ? 'Return to previous role' : 'Suspend this staff member'}
+                      description={
                         member.previousRole
-                          ? 'Return this person to their earlier role?'
-                          : 'Remove this staff member? The account is suspended.'
+                          ? `${member.name} stops being staff and goes back to their earlier role.`
+                          : `${member.name} is signed out and cannot sign in until the account is reactivated.`
                       }
+                      confirmLabel={member.previousRole ? 'Return to previous role' : 'Suspend'}
+                    />
+                  ) : null}
+                  {member.status === 'SUSPENDED' ? (
+                    <RowActionButton
+                      action={reactivateUserAction}
+                      icon="reactivate"
+                      label={`Reactivate ${member.name}`}
+                      hidden={{ userId: member.id }}
                     />
                   ) : null}
                 </div>
