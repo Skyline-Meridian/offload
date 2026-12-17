@@ -79,7 +79,7 @@ export default async function PlansPage({
               <Cell>{plan.currentPricePence === null ? 'No price' : formatMoney(plan.currentPricePence)}</Cell>
               <Cell>{plan.subscribers}</Cell>
               <Cell>
-                <Badge variant={plan.isActive ? 'success' : 'neutral'}>{plan.isActive ? 'On sale' : 'Retired'}</Badge>
+                <Badge variant={plan.isActive ? 'success' : 'neutral'}>{plan.isActive ? 'Active' : 'Retired'}</Badge>
               </Cell>
               <Cell>
                 {plan.isActive ? (
@@ -112,7 +112,7 @@ export default async function PlansPage({
                       verify={{ value: plan.key, fieldName: 'confirmKey' }}
                       triggerLabel={`Retire ${plan.name}`}
                       title="Retire this plan"
-                      description={`New buyers can no longer choose ${plan.name}. Current subscribers are not changed. A retired plan cannot be put back on sale from this page.`}
+                      description={`New buyers can no longer choose ${plan.name}. Current subscribers are not changed. A retired plan cannot be made active again from this page.`}
                       confirmLabel="Retire the plan"
                     />
                   </div>
