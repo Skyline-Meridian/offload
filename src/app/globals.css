@@ -546,6 +546,37 @@
   }
 }
 
+/* The track of a carousel of cards: one card per view on a phone, two from tablet width, three from desktop width.
+   The cards scroll natively and snap, so it works by touch, trackpad and keyboard. */
+@utility carousel-track {
+  display: flex;
+  gap: var(--spacing-md);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  & > * {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+
+  @media (width >= theme(--breakpoint-md)) {
+    & > * {
+      flex-basis: calc((100% - var(--spacing-md)) / 2);
+    }
+  }
+
+  @media (width >= theme(--breakpoint-lg)) {
+    & > * {
+      flex-basis: calc((100% - 2 * var(--spacing-md)) / 3);
+    }
+  }
+}
+
 @utility min-h-0 {
   min-height: 0;
 }

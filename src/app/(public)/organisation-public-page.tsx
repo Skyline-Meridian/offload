@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { LinkButton } from '@/components/ui/button'
+import { CardCarousel } from '@/components/shared/card-carousel'
 import { ProfileSection } from '@/components/shared/profile-section'
 import { PlayerCard } from '@/components/players/player-card'
 import { OrganisationView } from '@/components/organisations/organisation-view'
@@ -109,11 +110,11 @@ async function PlayersSection({
       {players.length === 0 ? (
         <p className="text-body">No players added</p>
       ) : (
-        <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
+        <CardCarousel label="players">
           {players.map((p) => (
             <PlayerCard key={p.id} player={p} />
           ))}
-        </ul>
+        </CardCarousel>
       )}
     </ProfileSection>
   )

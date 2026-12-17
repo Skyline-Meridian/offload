@@ -1,4 +1,15 @@
-import { Building2, Globe, Mail, MessagesSquare, Phone, Trophy, type LucideIcon } from 'lucide-react'
+import {
+  Briefcase,
+  Building2,
+  CalendarDays,
+  Globe,
+  Layers,
+  Mail,
+  MessagesSquare,
+  Phone,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -61,10 +72,10 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
   ]
     .filter(Boolean)
     .join(', ')
-  const plainFacts: [string, string | null][] = [
-    ['Founded', org.foundedYear?.toString() ?? null],
-    ['Level', org.level],
-    ['Industry', org.industry],
+  const extraFacts: [string, LucideIcon, string | null][] = [
+    ['Founded', CalendarDays, org.foundedYear?.toString() ?? null],
+    ['Level', Layers, org.level],
+    ['Industry', Briefcase, org.industry],
   ]
 
   return (
@@ -94,9 +105,9 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
                 {org.leagues.length > 0 ? <HeroFact icon={Trophy}>League : {org.leagues.join(', ')}</HeroFact> : null}
                 {org.officialPhone ? <HeroFact icon={Phone}>Phone : {org.officialPhone}</HeroFact> : null}
                 {org.officialEmail ? <HeroFact icon={Mail}>Email : {org.officialEmail}</HeroFact> : null}
-                {plainFacts.map(([label, value]) =>
+                {extraFacts.map(([label, icon, value]) =>
                   value ? (
-                    <HeroFact key={label}>
+                    <HeroFact key={label} icon={icon}>
                       {label} : {value}
                     </HeroFact>
                   ) : null,
@@ -142,6 +153,32 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
 
           {players}
 
+          <ProfileSection title="Coaches">
+            {org.coaches.length > 0 ? (
+              <ul className="grid gap-md md:grid-cols-2">
+                {org.coaches.map((c) => (
+                  <CoachCard key={c.id} coach={c} />
+                ))}
+              </ul>
+            ) : (
+              <Empty>No coach added</Empty>
+            )}
+          </ProfileSection>
+
+          {offers}
+        </div>
+
+        <aside className="flex flex-col gap-lg">
+          <ProfileSection title="Address">
+            {org.placeId && org.mapAddress ? (
+              <MapEmbed placeId={org.placeId} address={org.mapAddress} title={`Map of ${org.name}`} />
+            ) : addressText ? (
+              <MapEmbed query={addressText} address={addressText} title={`Map of ${org.name}`} />
+            ) : (
+              <Empty>No address added</Empty>
+            )}
+          </ProfileSection>
+
           <ProfileSection title="Managers">
             {org.managers.length > 0 ? (
               <ul className="flex flex-wrap gap-xs">
@@ -156,65 +193,6 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
             )}
           </ProfileSection>
 
-          <ProfileSection title="Coaches">
-            {org.coaches.length > 0 ? (
-              <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
-                {org.coaches.map((c) => (
-                  <CoachCard key={c.id} coach={c} />
-                ))}
-              </ul>
-            ) : (
-              <Empty>No coach added</Empty>
-            )}
-          </ProfileSection>
-
-          <ProfileSection title="College and university pathways">
-            {org.pathways.length > 0 ? (
-              <ul className="flex flex-col gap-xs">
-                {org.pathways.map((p) => (
-                  <li key={p.id} className="text-body">
-                    {p.href ? (
-                      <Link href={p.href} className="text-link">
-                        {p.text}
-                      </Link>
-                    ) : (
-                      p.text
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>No pathway added</Empty>
-            )}
-          </ProfileSection>
-
-          {offers}
-
-          <ProfileSection title="Seasons">
-            {org.seasons.length > 0 ? (
-              <ul className="flex flex-col gap-xs">
-                {org.seasons.map((s) => (
-                  <li key={s.id} className="text-body flex flex-wrap items-baseline justify-between gap-xs">
-                    <span className="text-label">{s.label}</span>
-                    <span className="text-hint">
-                      {formatDate(s.startDate)} to {formatDate(s.endDate)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>Season layout not provided</Empty>
-            )}
-          </ProfileSection>
-
-          {org.previousResults ? (
-            <ProfileSection title="Previous results">
-              <p className="text-body whitespace-pre-line">{org.previousResults}</p>
-            </ProfileSection>
-          ) : null}
-        </div>
-
-        <aside className="flex flex-col gap-lg">
           <ProfileSection title="Training days">
             {org.trainingSessions.length > 0 ? (
               <FactList
@@ -251,15 +229,48 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
             )}
           </ProfileSection>
 
-          <ProfileSection title="Address">
-            {org.placeId && org.mapAddress ? (
-              <MapEmbed placeId={org.placeId} address={org.mapAddress} title={`Map of ${org.name}`} />
-            ) : addressText ? (
-              <MapEmbed query={addressText} address={addressText} title={`Map of ${org.name}`} />
+          <ProfileSection title="College and university pathways">
+            {org.pathways.length > 0 ? (
+              <ul className="flex flex-col gap-xs">
+                {org.pathways.map((p) => (
+                  <li key={p.id} className="text-body">
+                    {p.href ? (
+                      <Link href={p.href} className="text-link">
+                        {p.text}
+                      </Link>
+                    ) : (
+                      p.text
+                    )}
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <Empty>No address added</Empty>
+              <Empty>No pathway added</Empty>
             )}
           </ProfileSection>
+
+          <ProfileSection title="Seasons">
+            {org.seasons.length > 0 ? (
+              <ul className="flex flex-col gap-xs">
+                {org.seasons.map((s) => (
+                  <li key={s.id} className="text-body flex flex-wrap items-baseline justify-between gap-xs">
+                    <span className="text-label">{s.label}</span>
+                    <span className="text-hint">
+                      {formatDate(s.startDate)} to {formatDate(s.endDate)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>Season layout not provided</Empty>
+            )}
+          </ProfileSection>
+
+          {org.previousResults ? (
+            <ProfileSection title="Previous results">
+              <p className="text-body whitespace-pre-line">{org.previousResults}</p>
+            </ProfileSection>
+          ) : null}
         </aside>
       </Container>
     </>
