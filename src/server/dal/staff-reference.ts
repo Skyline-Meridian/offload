@@ -5,6 +5,11 @@ import { db } from '@/server/db'
 
 export type ReferenceItem = { id: string; label: string; sortOrder: number; isActive: boolean; country: string | null }
 
+/** The countries a league can belong to, by name. */
+export async function listCountries(): Promise<{ code: string; name: string }[]> {
+  return db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } })
+}
+
 /** The six reference lists share one shape: label, sort order and active (ADM-11.1). */
 export async function listReference(list: ReferenceList): Promise<ReferenceItem[]> {
   const order = [{ sortOrder: 'asc' as const }, { id: 'asc' as const }]

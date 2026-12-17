@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { TextField } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { idleFormState, type FormState } from '@/lib/form-state'
 
 export type ReferenceEditorItem = { id: string; label: string; country: string; isNew: boolean }
@@ -29,8 +30,8 @@ type Props = {
   noun: string
   active: ReferenceEditorItem[]
   inactive: ReferenceEditorItem[]
-  /** Shows the country code field (leagues). */
-  withCountry?: boolean
+  /** Shows a country choice for each entry (leagues). The code is taken from the chosen country. */
+  countries?: { code: string; name: string }[]
 }
 
 const DRAG_TYPE = 'application/x-offload-reference-item'
@@ -173,7 +174,7 @@ export function ReferenceListEditor({
   noun,
   active: startActive,
   inactive: startInactive,
-  withCountry,
+  countries,
 }: Props): React.JSX.Element {
   const [active, setActive] = useState(startActive)
   const [inactive, setInactive] = useState(startInactive)
@@ -181,6 +182,8 @@ export function ReferenceListEditor({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const [country, setCountry] = useState('')
+  // The country list is not controlled, so a new key makes it show the value that was just set.
+  const [formKey, setFormKey] = useState(0)
   const [state, formAction, pending] = useActionState(async (previous: FormState, formData: FormData) => {
     const result = await saveReferenceListAction(previous, formData)
     if (result.status === 'ok') {
@@ -202,19 +205,21 @@ export function ReferenceListEditor({
     setEditingId(item.id)
     setLabel(item.label)
     setCountry(item.country)
+    setFormKey((key) => key + 1)
   }
 
   function clearForm(): void {
     setEditingId(null)
     setLabel('')
     setCountry('')
+    setFormKey((key) => key + 1)
   }
 
   function submitEntry(event: React.FormEvent): void {
     event.preventDefault()
     const text = label.trim()
     if (!text) return
-    const code = country.trim().toUpperCase()
+    const code = country
     if (editingId) {
       const apply = (items: ReferenceEditorItem[]): ReferenceEditorItem[] =>
         items.map((item) => (item.id === editingId ? { ...item, label: text, country: code } : item))
@@ -243,13 +248,15 @@ export function ReferenceListEditor({
             autoComplete="off"
             className="min-w-4xl flex-1"
           />
-          {withCountry ? (
-            <TextField
-              label="Country code (optional)"
-              value={country}
-              onChange={setCountry}
-              maxLength={2}
-              autoComplete="off"
+          {countries ? (
+            <Select
+              key={formKey}
+              name="country"
+              label="Country (optional)"
+              placeholder="No country"
+              defaultValue={country}
+              onValueChange={setCountry}
+              options={countries.map((c) => ({ value: c.code, label: c.name }))}
               className="min-w-4xl flex-1"
             />
           ) : null}

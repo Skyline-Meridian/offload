@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/cn'
 import { routes } from '@/lib/routes'
 import { referenceLists, referenceTitles, type ReferenceList } from '@/lib/validation/staff'
-import { listReference } from '@/server/dal/staff-reference'
+import { listCountries, listReference } from '@/server/dal/staff-reference'
 import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Reference data' }
@@ -26,7 +26,7 @@ export default async function ReferencePage({
   const { list } = await params
   if (!(referenceLists as readonly string[]).includes(list)) notFound()
   const key = list as ReferenceList
-  const items = await listReference(key)
+  const [items, countries] = await Promise.all([listReference(key), key === 'leagues' ? listCountries() : []])
   return (
     <main>
       <PageHeader title="Reference data" eyebrow="Staff">
@@ -53,7 +53,7 @@ export default async function ReferencePage({
           <ReferenceListEditor
             list={key}
             noun="league"
-            withCountry
+            countries={countries}
             active={items
               .filter((item) => item.isActive)
               .map((item) => ({ id: item.id, label: item.label, country: item.country ?? '', isNew: false }))}
