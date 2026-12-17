@@ -1,8 +1,9 @@
 import 'server-only'
 
 import type { OrganisationType, Prisma, SubscriptionStatus } from '@/generated/prisma/client'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 export type BillingStats = {
   perPlan: { plan: string; count: number }[]
@@ -79,7 +80,13 @@ export type SubscriptionRow = {
   isCancelledAtPeriodEnd: boolean
 }
 
-export async function listStaffSubscriptions(filters: SubscriptionFilters): Promise<Paged<SubscriptionRow>> {
+/** One database query: up to 35 subscriptions, which is five pages. */
+async function subscriptionsWindow(
+  filters: Omit<SubscriptionFilters, 'page'>,
+  windowIndex: number,
+): Promise<QueryWindow<SubscriptionRow>> {
+  'use cache'
+  cacheStaffWindow()
   const and: Prisma.SubscriptionWhereInput[] = []
   if (filters.status) and.push({ status: filters.status })
   if (filters.planId) and.push({ planId: filters.planId })
@@ -93,8 +100,8 @@ export async function listStaffSubscriptions(filters: SubscriptionFilters): Prom
     db.subscription.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select: {
         id: true,
         organisationId: true,
@@ -110,14 +117,13 @@ export async function listStaffSubscriptions(filters: SubscriptionFilters): Prom
     }),
     db.subscription.count({ where }),
   ])
-  const page = rows.slice(0, STAFF_PAGE_SIZE)
-  const priceIds = page.map((r) => r.planPriceId).filter((id): id is string => Boolean(id))
+  const priceIds = rows.map((r) => r.planPriceId).filter((id): id is string => Boolean(id))
   const prices = priceIds.length
     ? await db.planPrice.findMany({ where: { id: { in: priceIds } }, select: { id: true, amountPence: true } })
     : []
   const priceOf = new Map(prices.map((p) => [p.id, p.amountPence]))
   return {
-    rows: page.map((r) => ({
+    rows: rows.map((r) => ({
       id: r.id,
       organisationId: r.organisationId,
       organisationName: r.organisation.name,
@@ -129,10 +135,13 @@ export async function listStaffSubscriptions(filters: SubscriptionFilters): Prom
       currentPeriodEnd: r.currentPeriodEnd,
       isCancelledAtPeriodEnd: r.isCancelledAtPeriodEnd,
     })),
-    page: filters.page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
+}
+
+export async function listStaffSubscriptions(filters: SubscriptionFilters): Promise<Paged<SubscriptionRow>> {
+  const { page, ...rest } = filters
+  return pageFrom(await subscriptionsWindow(rest, windowOf(page).index), page)
 }
 
 export async function getStaffSubscription(id: string) {

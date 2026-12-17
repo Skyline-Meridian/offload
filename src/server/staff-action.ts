@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
 
 import { DomainError } from '@/lib/errors'
@@ -10,6 +10,7 @@ import { messages } from '@/lib/messages'
 import { runAsUser } from '@/server/context'
 import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { errorInfo, log } from '@/server/log'
+import { STAFF_LISTS_TAG } from '@/server/staff-cache'
 
 function fieldErrorsOf(error: z.ZodError): FormState {
   const flat = z.flattenError(error)
@@ -61,5 +62,7 @@ async function runAs(viewer: Viewer, work: (viewer: Viewer) => Promise<void>, do
     return { status: 'error', message: messages.genericError }
   }
   revalidatePath('/dashboard', 'layout')
+  // The staff lists keep their query results for a short time. After an action they must show the change at once.
+  updateTag(STAFF_LISTS_TAG)
   return { status: 'ok', message: done }
 }

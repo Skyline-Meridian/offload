@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { expireDiscountAction } from '@/actions/staff-billing'
 import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
 import { DiscountForm } from '@/components/dashboard/discount-form'
+import { Pager } from '@/components/dashboard/pager'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
@@ -12,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { formatDate, toDateInputValue } from '@/lib/format/date'
+import { pageNumber, pageOfList } from '@/lib/pagination'
 import { routes } from '@/lib/routes'
 import { listPlanOptions, listStaffDiscountCodes } from '@/server/dal/staff-billing'
 import { requirePermission } from '@/server/policies/staff'
@@ -34,8 +36,9 @@ export default async function DiscountCodesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<React.JSX.Element> {
   const viewer = await requirePermission('billing.view')
-  const { edit } = await searchParams
+  const { edit, page: pageParam } = await searchParams
   const [codes, plans] = await Promise.all([listStaffDiscountCodes(), listPlanOptions()])
+  const list = pageOfList(codes, pageNumber(typeof pageParam === 'string' ? pageParam : undefined))
   const canManage = viewer.permissions.has('billing.manage')
   const editing = typeof edit === 'string' ? codes.find((code) => code.id === edit && code.isActive) : undefined
   const lasts = (code: (typeof codes)[number]): string =>
@@ -77,7 +80,7 @@ export default async function DiscountCodesPage({
           head={['Code', 'Percent off', 'Lasts', 'Plans', 'Used', 'Last day', 'Status', canManage ? 'Actions' : '']}
           empty="No codes yet"
         >
-          {codes.map((code) => (
+          {list.rows.map((code) => (
             <Row key={code.id}>
               <Cell>{code.code}</Cell>
               <Cell>{code.percentOff}%</Cell>
@@ -118,6 +121,13 @@ export default async function DiscountCodesPage({
             </Row>
           ))}
         </StaffTable>
+        <Pager
+          basePath={routes.staff.discountCodes}
+          params={{ edit: editing?.id }}
+          page={list.page}
+          hasNext={list.hasNext}
+          total={list.total}
+        />
       </Container>
     </main>
   )

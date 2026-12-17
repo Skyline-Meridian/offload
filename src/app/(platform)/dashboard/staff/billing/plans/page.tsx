@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { moveSubscribersAction, retirePlanAction } from '@/actions/staff-billing'
 import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
 import { PlanForm } from '@/components/dashboard/plan-form'
+import { Pager } from '@/components/dashboard/pager'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
@@ -13,6 +14,7 @@ import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { ORG_TYPE_LABELS } from '@/lib/constants'
 import { formatMoney } from '@/lib/format/money'
+import { pageNumber, pageOfList } from '@/lib/pagination'
 import { routes } from '@/lib/routes'
 import { listStaffPlans } from '@/server/dal/staff-billing'
 import { requirePermission } from '@/server/policies/staff'
@@ -34,9 +36,10 @@ export default async function PlansPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<React.JSX.Element> {
   await requirePermission('plans.manage')
-  const { edit } = await searchParams
+  const { edit, page: pageParam } = await searchParams
   const plans = await listStaffPlans()
   const editing = typeof edit === 'string' ? plans.find((plan) => plan.id === edit && plan.isActive) : undefined
+  const list = pageOfList(plans, pageNumber(typeof pageParam === 'string' ? pageParam : undefined))
   return (
     <main>
       <PageHeader title="Plans" eyebrow="Administrators">
@@ -71,7 +74,7 @@ export default async function PlansPage({
           empty="No plans yet"
           head={['Name', 'Key', 'Organisation type', 'Billed', 'Price', 'Subscribers', 'Status', 'Actions']}
         >
-          {plans.map((plan) => (
+          {list.rows.map((plan) => (
             <Row key={plan.id}>
               <Cell>{plan.name}</Cell>
               <Cell>{plan.key}</Cell>
@@ -122,6 +125,13 @@ export default async function PlansPage({
             </Row>
           ))}
         </StaffTable>
+        <Pager
+          basePath={routes.staff.plans}
+          params={{ edit: editing?.id }}
+          page={list.page}
+          hasNext={list.hasNext}
+          total={list.total}
+        />
       </Container>
     </main>
   )

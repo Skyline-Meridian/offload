@@ -1,10 +1,11 @@
 import 'server-only'
 
 import type { Prisma } from '@/generated/prisma/client'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { AuditFilters } from '@/lib/validation/staff-filters'
 import type { AuditRow } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 type EventRow = {
   id: string
@@ -119,8 +120,10 @@ export async function listAuditActions(): Promise<string[]> {
   return rows.map((r) => r.action)
 }
 
-/** Staff search the audit log by person, organisation, event and date range (ADM-12.3). */
-export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
+/** One database query: up to 35 events, which is five pages. */
+async function auditWindow(filters: Omit<AuditFilters, 'page'>, windowIndex: number): Promise<QueryWindow<AuditRow>> {
+  'use cache'
+  cacheStaffWindow()
   const and: Prisma.AuditEventWhereInput[] = []
   if (filters.user) {
     const ids = await findUserIds(filters.user)
@@ -145,18 +148,19 @@ export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow
     db.auditEvent.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select,
     }),
     db.auditEvent.count({ where }),
   ])
-  return {
-    rows: await toRows(events.slice(0, STAFF_PAGE_SIZE)),
-    page: filters.page,
-    hasNext: events.length > STAFF_PAGE_SIZE,
-    total,
-  }
+  return { rows: await toRows(events), total }
+}
+
+/** Staff search the audit log by person, organisation, event and date range (ADM-12.3). */
+export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
+  const { page, ...rest } = filters
+  return pageFrom(await auditWindow(rest, windowOf(page).index), page)
 }
 
 /** The timeline on a user or organisation page: events by them, about them or tied to them, newest first. */

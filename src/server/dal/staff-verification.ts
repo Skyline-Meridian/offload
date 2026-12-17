@@ -2,9 +2,10 @@ import 'server-only'
 
 import type { OrganisationType, Prisma } from '@/generated/prisma/client'
 import { countryName } from '@/lib/countries'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { ChangeRow, QueueRow, ReviewData } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 export const userTabs = {
   players: { label: 'Players', subject: 'PLAYER', type: null },
@@ -92,6 +93,14 @@ const fullName = (u: { firstName: string | null; lastName: string | null } | nul
 
 /** The pending requests of one list: oldest first by default, searchable by name or email (ADM-6.1). */
 export async function listVerificationQueue(query: QueueQuery): Promise<Paged<QueueRow>> {
+  const { page, ...rest } = query
+  return pageFrom(await queueWindow(rest, windowOf(page).index), page)
+}
+
+/** One database query: up to 35 pending requests, which is five pages. */
+async function queueWindow(query: Omit<QueueQuery, 'page'>, windowIndex: number): Promise<QueryWindow<QueueRow>> {
+  'use cache'
+  cacheStaffWindow()
   const search = query.q.trim()
   const where: Prisma.VerificationRequestWhereInput = {
     status: 'PENDING',
@@ -103,35 +112,35 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
         : {}),
     ...(search
       ? {
-        OR: [
-          {
-            user: {
-              OR: [
-                { firstName: { contains: search, mode: 'insensitive' } },
-                { lastName: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } },
-              ],
+          OR: [
+            {
+              user: {
+                OR: [
+                  { firstName: { contains: search, mode: 'insensitive' } },
+                  { lastName: { contains: search, mode: 'insensitive' } },
+                  { email: { contains: search, mode: 'insensitive' } },
+                ],
+              },
             },
-          },
-          { organisation: { name: { contains: search, mode: 'insensitive' } } },
-        ],
-      }
+            { organisation: { name: { contains: search, mode: 'insensitive' } } },
+          ],
+        }
       : {}),
   }
   const orderBy: Prisma.VerificationRequestOrderByWithRelationInput[] =
     query.sort === 'name'
       ? [
-        query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } },
-        { id: 'asc' },
-      ]
+          query.subject === 'ORGANISATION' ? { organisation: { name: 'asc' } } : { user: { lastName: 'asc' } },
+          { id: 'asc' },
+        ]
       : [{ submittedAt: query.sort === 'newest' ? 'desc' : 'asc' }, { id: 'asc' }]
 
   const [rows, total] = await Promise.all([
     db.verificationRequest.findMany({
       where,
       orderBy,
-      skip: (query.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select: {
         id: true,
         subject: true,
@@ -144,14 +153,13 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
     }),
     db.verificationRequest.count({ where }),
   ])
-  const page = rows.slice(0, STAFF_PAGE_SIZE)
-  const duplicateIds = page.map((r) => r.possibleDuplicateOfId).filter((id): id is string => Boolean(id))
+  const duplicateIds = rows.map((r) => r.possibleDuplicateOfId).filter((id): id is string => Boolean(id))
   const duplicates = duplicateIds.length
     ? await db.organisation.findMany({ where: { id: { in: duplicateIds } }, select: { id: true, name: true } })
     : []
   const duplicateName = new Map(duplicates.map((d) => [d.id, d.name]))
   return {
-    rows: page.map((r) => ({
+    rows: rows.map((r) => ({
       id: r.id,
       subject: r.subject,
       name: r.subject === 'ORGANISATION' ? (r.organisation?.name ?? 'Unnamed') : fullName(r.user),
@@ -165,8 +173,6 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
         : null,
       duplicateId: r.possibleDuplicateOfId,
     })),
-    page: query.page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
 }
@@ -187,13 +193,20 @@ function changeValue(key: string, value: unknown, documentText: string): string 
 
 /** Pending organisation changes with the current and the requested values side by side. */
 export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>> {
+  return pageFrom(await changesWindow(windowOf(page).index), page)
+}
+
+/** One database query: up to 35 pending changes, which is five pages. */
+async function changesWindow(windowIndex: number): Promise<QueryWindow<ChangeRow>> {
+  'use cache'
+  cacheStaffWindow()
   const where = { status: 'PENDING' as const }
   const [rows, total] = await Promise.all([
     db.organisationChangeRequest.findMany({
       where,
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      skip: (page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       include: {
         organisation: {
           select: { id: true, name: true, country: true, registrationNumber: true, documentFileId: true },
@@ -203,7 +216,7 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
     db.organisationChangeRequest.count({ where }),
   ])
   return {
-    rows: rows.slice(0, STAFF_PAGE_SIZE).map((r) => {
+    rows: rows.map((r) => {
       const changes = r.changes as Record<string, unknown>
       const current: Record<string, unknown> = r.organisation
       return {
@@ -218,8 +231,6 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
         })),
       }
     }),
-    page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
 }
@@ -294,9 +305,9 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
   })
   const duplicate = request.possibleDuplicateOfId
     ? await db.organisation.findUnique({
-      where: { id: request.possibleDuplicateOfId },
-      select: { id: true, name: true, city: true },
-    })
+        where: { id: request.possibleDuplicateOfId },
+        select: { id: true, name: true, city: true },
+      })
     : null
 
   return {
@@ -307,28 +318,28 @@ export async function getReview(requestId: string): Promise<ReviewData | null> {
     isClaim: request.isClaim,
     person: request.user
       ? {
-        id: request.user.id,
-        name: fullName(request.user),
-        email: request.user.email,
-        role: request.user.role,
-        documentStatus: request.user.documentStatus,
-        isEmailVerified: request.user.isEmailVerified,
-        dateOfBirth: request.user.dateOfBirth,
-        nationalities: request.user.nationalities,
-      }
+          id: request.user.id,
+          name: fullName(request.user),
+          email: request.user.email,
+          role: request.user.role,
+          documentStatus: request.user.documentStatus,
+          isEmailVerified: request.user.isEmailVerified,
+          dateOfBirth: request.user.dateOfBirth,
+          nationalities: request.user.nationalities,
+        }
       : null,
     organisation: request.organisation
       ? {
-        id: request.organisation.id,
-        name: request.organisation.name,
-        type: request.organisation.type,
-        status: request.organisation.status,
-        country: request.organisation.country,
-        registrationNumber: request.organisation.registrationNumber,
-        website: request.organisation.website,
-        city: request.organisation.city,
-        managers: request.organisation.members.map((m) => fullName(m.user)),
-      }
+          id: request.organisation.id,
+          name: request.organisation.name,
+          type: request.organisation.type,
+          status: request.organisation.status,
+          country: request.organisation.country,
+          registrationNumber: request.organisation.registrationNumber,
+          website: request.organisation.website,
+          city: request.organisation.city,
+          managers: request.organisation.members.map((m) => fullName(m.user)),
+        }
       : null,
     duplicate,
     documents,

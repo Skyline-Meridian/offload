@@ -10,6 +10,7 @@ import {
   updateStaffAction,
 } from '@/actions/staff'
 import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
+import { Pager } from '@/components/dashboard/pager'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { RowActionButton } from '@/components/dashboard/row-action-button'
 import { ActionForm, FormSelect, FormTextField } from '@/components/forms/action-form'
@@ -18,6 +19,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
+import { pageNumber, pageOfList } from '@/lib/pagination'
 import { routes } from '@/lib/routes'
 import { listStaffAccounts } from '@/server/dal/staff-accounts'
 import { requirePermission } from '@/server/policies/staff'
@@ -39,9 +41,10 @@ export default async function StaffAccountsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<React.JSX.Element> {
   await requirePermission('staff.manage')
-  const { edit } = await searchParams
+  const { edit, page: pageParam } = await searchParams
   const staff = await listStaffAccounts()
   const editing = typeof edit === 'string' ? staff.find((member) => member.id === edit) : undefined
+  const list = pageOfList(staff, pageNumber(typeof pageParam === 'string' ? pageParam : undefined))
   return (
     <main>
       <PageHeader title="Staff accounts" eyebrow="Administrators">
@@ -107,7 +110,7 @@ export default async function StaffAccountsPage({
           head={['Name', 'Email', 'Role', 'Status', 'Actions']}
           empty="No staff accounts yet"
         >
-          {staff.map((member) => (
+          {list.rows.map((member) => (
             <Row key={member.id}>
               <Cell>
                 <Link href={routes.staff.user(member.id)} className="text-link">
@@ -180,6 +183,13 @@ export default async function StaffAccountsPage({
             </Row>
           ))}
         </StaffTable>
+        <Pager
+          basePath={routes.staff.staffAccounts}
+          params={{ edit: editing?.id }}
+          page={list.page}
+          hasNext={list.hasNext}
+          total={list.total}
+        />
       </Container>
     </main>
   )
