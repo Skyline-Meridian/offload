@@ -41,13 +41,24 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
     <SectionCard id="details" title="Organisation details">
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
-        <TextField
-          name="name"
-          label={fieldLabel(type, 'name')}
-          defaultValue={data.name}
-          isRequired
-          errors={errors('name')}
-        />
+        <div className="grid gap-md md:grid-cols-2">
+          <TextField
+            name="name"
+            label={fieldLabel(type, 'name')}
+            defaultValue={data.name}
+            isRequired
+            errors={errors('name')}
+          />
+          {sports ? (
+            <TextField
+              name="registrationNumber"
+              label={fieldLabel(type, 'registrationNumber')}
+              defaultValue={data.registrationNumber}
+              isRequired
+              errors={errors('registrationNumber')}
+            />
+          ) : null}
+        </div>
         {staff ? <input type="hidden" name="organisationId" value={data.id} /> : null}
         {staff ? (
           <input type="hidden" name="logoFileId" value={data.logoFileId} />
@@ -109,27 +120,22 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
 
         {sports ? (
           <>
-            <TextField
-              name="registrationNumber"
-              label={fieldLabel(type, 'registrationNumber')}
-              defaultValue={data.registrationNumber}
-              isRequired
-              errors={errors('registrationNumber')}
-            />
-            <SingleAddressField
-              name="trainingGround"
-              label="Training ground"
-              defaultValue={data.trainingGround}
-              defaultPlaceId={data.trainingGroundPlaceId}
-              errors={errors}
-            />
-            <SingleAddressField
-              name="playingGround"
-              label="Playing ground"
-              defaultValue={data.playingGround}
-              defaultPlaceId={data.playingGroundPlaceId}
-              errors={errors}
-            />
+            <div className="grid items-start gap-md md:grid-cols-2">
+              <SingleAddressField
+                name="trainingGround"
+                label="Training ground"
+                defaultValue={data.trainingGround}
+                defaultPlaceId={data.trainingGroundPlaceId}
+                errors={errors}
+              />
+              <SingleAddressField
+                name="playingGround"
+                label="Playing ground"
+                defaultValue={data.playingGround}
+                defaultPlaceId={data.playingGroundPlaceId}
+                errors={errors}
+              />
+            </div>
             <TextField
               name="previousResults"
               label="Previous results"
@@ -150,24 +156,28 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
               defaultValue={data.leagueIds}
               hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
             />
-            <TextField name="level" label="Level" defaultValue={data.level} errors={errors('level')} />
+            <div className="grid gap-md md:grid-cols-2">
+              <TextField name="level" label="Level" defaultValue={data.level} errors={errors('level')} />
+            </div>
           </>
         ) : null}
         {type === 'INSTITUTION' ? (
-          <Select
-            name="institutionKind"
-            label="Type"
-            required
-            defaultValue={data.institutionKind}
-            options={[
-              { value: 'COLLEGE', label: 'College' },
-              { value: 'UNIVERSITY', label: 'University' },
-            ]}
-            errors={errors('institutionKind')}
-          />
+          <div className="grid gap-md md:grid-cols-2">
+            <Select
+              name="institutionKind"
+              label="Type"
+              required
+              defaultValue={data.institutionKind}
+              options={[
+                { value: 'COLLEGE', label: 'College' },
+                { value: 'UNIVERSITY', label: 'University' },
+              ]}
+              errors={errors('institutionKind')}
+            />
+          </div>
         ) : null}
         {type === 'BRAND' ? (
-          <>
+          <div className="grid gap-md md:grid-cols-2">
             <Select
               name="industryId"
               label="Industry"
@@ -187,19 +197,21 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
                 errors={errors('industryOther')}
               />
             ) : null}
-          </>
+          </div>
         ) : null}
 
-        {socials.map((n) => (
-          <TextField
-            key={n.name}
-            name={n.name}
-            label={n.label}
-            defaultValue={data.social[n.name]}
-            errors={errors(n.name)}
-            hint="A handle or a link."
-          />
-        ))}
+        <div className="grid gap-md md:grid-cols-2">
+          {socials.map((n) => (
+            <TextField
+              key={n.name}
+              name={n.name}
+              label={n.label}
+              defaultValue={data.social[n.name]}
+              errors={errors(n.name)}
+              hint="A handle or a link."
+            />
+          ))}
+        </div>
         {staff ? (
           <input type="hidden" name="documentFileId" value={data.documentFileId} />
         ) : (

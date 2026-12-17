@@ -80,6 +80,11 @@ export type FullAddressValue = {
   placeId: string
 }
 
+/** The one-line address kept with an address that has no map. */
+function fallbackMapAddress(v: FullAddressValue): string {
+  return [v.addressLine1, v.city, v.postcode].filter(Boolean).join(', ')
+}
+
 type FullProps = Common & {
   value: FullAddressValue
   countries: SelectOption[]
@@ -106,21 +111,21 @@ export function FullAddressField({ value, countries, errors, label = 'Address' }
     <fieldset className="flex flex-col gap-md">
       <legend className="text-h5">{label}</legend>
       <PlaceSearch onFocus={() => undefined} mount={mount} isAvailable={isAvailable} />
-      <TextField
-        name="addressLine1"
-        label="Address line 1"
-        value={v.addressLine1}
-        onChange={(x) => edited({ addressLine1: x })}
-        errors={errors?.('addressLine1')}
-      />
-      <TextField
-        name="addressLine2"
-        label="Address line 2"
-        value={v.addressLine2}
-        onChange={(x) => edited({ addressLine2: x })}
-        errors={errors?.('addressLine2')}
-      />
-      <div className="grid gap-md md:grid-cols-3">
+      <div className="grid gap-md md:grid-cols-2">
+        <TextField
+          name="addressLine1"
+          label="Address line 1"
+          value={v.addressLine1}
+          onChange={(x) => edited({ addressLine1: x })}
+          errors={errors?.('addressLine1')}
+        />
+        <TextField
+          name="addressLine2"
+          label="Address line 2"
+          value={v.addressLine2}
+          onChange={(x) => edited({ addressLine2: x })}
+          errors={errors?.('addressLine2')}
+        />
         <TextField
           name="city"
           label="Town or city"
@@ -142,22 +147,23 @@ export function FullAddressField({ value, countries, errors, label = 'Address' }
           onChange={(x) => edited({ postcode: x })}
           errors={errors?.('postcode')}
         />
+        <Select
+          key={v.placeId || 'manual'}
+          name="country"
+          label="Country"
+          options={countries}
+          required
+          defaultValue={v.country}
+          onValueChange={(x) => set({ country: x })}
+          errors={errors?.('country')}
+        />
       </div>
-      <Select
-        name="country"
-        label="Country"
-        options={countries}
-        required
-        defaultValue={v.country}
-        errors={errors?.('country')}
-      />
-      <TextField
-        name="mapAddress"
-        label="Address shown with the map"
-        value={v.mapAddress}
-        onChange={(x) => edited({ mapAddress: x })}
-        errors={errors?.('mapAddress')}
-      />
+      <p className="text-hint">
+        {v.placeId
+          ? `Shown on the map: ${v.mapAddress}`
+          : 'No map is shown for this address. Search for an address above to add one.'}
+      </p>
+      <input type="hidden" name="mapAddress" value={v.placeId ? v.mapAddress : fallbackMapAddress(v)} />
       <input type="hidden" name="placeId" value={v.placeId} />
     </fieldset>
   )
