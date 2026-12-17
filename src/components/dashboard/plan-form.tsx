@@ -55,6 +55,7 @@ export function PlanForm({
         key={editing?.id ?? 'new'}
         action={editing ? changePlanPriceAction : addPlanAction}
         submitLabel={editing ? 'Set the new price' : 'Add the plan'}
+        guard={editing ? 'changed' : 'valid'}
         layout="inline"
         hidden={editing ? { planId: editing.id } : undefined}
         isSubmitDisabled={!editing && (key.length < PLAN_KEY_MIN || taken)}

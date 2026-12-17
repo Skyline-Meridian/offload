@@ -10,8 +10,10 @@ import {
   changePlanAction,
   extendPeriodAction,
   extendTrialAction,
+  moveSubscriptionToCurrentPriceAction,
   refundAction,
 } from '@/actions/staff-billing'
+import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { ActionForm, FormSelect, FormTextField } from '@/components/forms/action-form'
 import { Container } from '@/components/layout/container'
@@ -55,6 +57,7 @@ export default async function StaffSubscriptionPage({
   const sub = await getStaffSubscription(id)
   if (!sub) notFound()
   const canManage = viewer.permissions.has('billing.manage')
+  const canChangePlans = viewer.permissions.has('plans.manage')
   const live = sub.status !== 'ENDED'
   const isTrial = sub.kind === 'TRIAL'
   const hidden = { subscriptionId: id }
@@ -142,6 +145,26 @@ export default async function StaffSubscriptionPage({
             {!isTrial && live ? (
               <Card as="section">
                 <h2 className="text-h4">Subscription actions</h2>
+                {sub.canMoveToCurrentPrice && canChangePlans ? (
+                  <div className="flex flex-col gap-xs">
+                    <p className="text-body">
+                      This subscription pays {sub.pricePence === null ? 'an older price' : formatMoney(sub.pricePence)}.
+                      The current price of {sub.plan.name} is{' '}
+                      {sub.currentPricePence === null ? 'not set' : formatMoney(sub.currentPricePence)}.
+                    </p>
+                    <ConfirmActionDialog
+                      action={moveSubscriptionToCurrentPriceAction}
+                      hidden={{ subscriptionId: id, planId: sub.plan.id }}
+                      icon="move"
+                      variant="primary"
+                      triggerLabel="Move to the current price"
+                      triggerText="Move to the current price"
+                      title="Move to the current price"
+                      description={`${sub.organisation.name} pays the current price of ${sub.plan.name} from its next renewal. The manager is told by email.`}
+                      confirmLabel="Move to the current price"
+                    />
+                  </div>
+                ) : null}
                 <ActionForm action={extendPeriodAction} submitLabel="Extend the period" size="sm" hidden={hidden}>
                   <FormTextField
                     name="endsAt"

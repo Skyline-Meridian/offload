@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useActionState, useContext } from 'react'
+import { createContext, useActionState, useCallback, useContext, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 
 import { FormMessage } from '@/components/forms/form-message'
@@ -29,9 +29,34 @@ type Props = {
   layout?: 'stack' | 'inline'
   /** Keeps the submit button off while the form cannot be sent (for example a duplicate key). */
   isSubmitDisabled?: boolean
+  /**
+   * Keeps the submit button off until the form can be sent. `valid`: every required field is filled and correct.
+   * `changed`: also at least one field differs from the value it was opened with (for forms that edit something;
+   * fields that React controls are not seen as changed).
+   */
+  guard?: 'valid' | 'changed'
   /** Called after the action succeeded, for a form that keeps some of its own state. */
   onSuccess?: () => void
   children?: React.ReactNode
+}
+
+/** True when a field of the form holds something other than the value the form was opened with. */
+function hasChangedFields(form: HTMLFormElement): boolean {
+  return Array.from(form.elements).some((element) => {
+    if (element instanceof HTMLSelectElement)
+      return Array.from(element.options).some((o) => o.selected !== o.defaultSelected)
+    if (element instanceof HTMLTextAreaElement) return element.value !== element.defaultValue
+    if (!(element instanceof HTMLInputElement)) return false
+    if (element.type === 'checkbox' || element.type === 'radio') return element.checked !== element.defaultChecked
+    if (['hidden', 'submit', 'button', 'reset', 'file'].includes(element.type)) return false
+    return element.value !== element.defaultValue
+  })
+}
+
+/** Whether the submit button should be off for this guard. */
+function isGuardOff(form: HTMLFormElement, guard: 'valid' | 'changed'): boolean {
+  if (!form.checkValidity()) return true
+  return guard === 'changed' && !hasChangedFields(form)
 }
 
 /**
@@ -48,14 +73,30 @@ export function ActionForm({
   className,
   layout = 'stack',
   isSubmitDisabled,
+  guard,
   onSuccess,
   children,
 }: Props): React.JSX.Element {
+  const formNode = useRef<HTMLFormElement | null>(null)
+  // Off until the form says it is ready, so a form that is opened empty never shows a button that cannot work.
+  const [guardOff, setGuardOff] = useState(guard !== undefined)
+  const evaluate = useCallback((): void => {
+    if (guard && formNode.current) setGuardOff(isGuardOff(formNode.current, guard))
+  }, [guard])
+  const setForm = useCallback(
+    (node: HTMLFormElement | null): void => {
+      formNode.current = node
+      if (node) evaluate()
+    },
+    [evaluate],
+  )
   const [state, formAction] = useActionState(
-    onSuccess
+    onSuccess || guard
       ? async (previous: FormState, formData: FormData): Promise<FormState> => {
           const result = await action(previous, formData)
-          if (result.status === 'ok') onSuccess()
+          if (result.status === 'ok') onSuccess?.()
+          // React puts the fields back to their starting values once the action is done, then the page brings new ones.
+          if (guard) window.setTimeout(evaluate, 150)
           return result
         }
       : action,
@@ -74,7 +115,7 @@ export function ActionForm({
         variant={variant}
         size={size}
         className={inline ? 'h-control' : 'self-start'}
-        isDisabled={isSubmitDisabled}
+        isDisabled={isSubmitDisabled || guardOff}
       >
         {submitLabel}
       </SubmitButton>
@@ -83,9 +124,12 @@ export function ActionForm({
   return (
     <ErrorsContext.Provider value={errors}>
       <form
+        ref={setForm}
         action={formAction}
         className={cn('flex flex-col gap-sm', className)}
         noValidate
+        onInput={guard ? evaluate : undefined}
+        onChange={guard ? evaluate : undefined}
         onSubmit={
           confirm
             ? (event) => {

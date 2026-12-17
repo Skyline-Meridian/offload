@@ -253,7 +253,23 @@ export async function moveSubscribersAction(_prev: FormState, formData: FormData
   const result = await runStaff('plans.manage', async (viewer) => {
     moved = await moveSubscribersToCurrentPrice(viewer, parsed.data.planId)
   })
-  return result.status === 'ok'
-    ? { status: 'ok', message: `${moved} subscribers will pay the new price from their next renewal. They were told.` }
-    : result
+  if (result.status !== 'ok') return result
+  if (moved === 0) return { status: 'ok', message: 'Nobody needed moving: everyone is on the current price.' }
+  return {
+    status: 'ok',
+    message: `${moved} ${moved === 1 ? 'subscriber' : 'subscribers'} will pay the new price from their next renewal. They were told.`,
+  }
+}
+
+/** Moves one subscription to the current price of its plan, from its next renewal. */
+export async function moveSubscriptionToCurrentPriceAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('subscriptionId').extend({ planId: idSchema }), formData)
+  if (!parsed.ok) return parsed.state
+  let moved = 0
+  const result = await runStaff('plans.manage', async (viewer) => {
+    moved = await moveSubscribersToCurrentPrice(viewer, parsed.data.planId, parsed.data.subscriptionId)
+  })
+  if (result.status !== 'ok') return result
+  if (moved === 0) return { status: 'error', message: 'This subscription is already on the current price.' }
+  return { status: 'ok', message: 'This subscription pays the new price from its next renewal. The manager was told.' }
 }

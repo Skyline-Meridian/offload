@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from 'react'
 import { Button as AriaButton, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components'
 
 import { FormMessage } from '@/components/forms/form-message'
-import { Button } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { TextField } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
@@ -26,6 +26,8 @@ type Props = {
   icon: keyof typeof icons
   /** The accessible name and tooltip of the icon that opens the dialog. */
   triggerLabel: string
+  /** Opens the dialog from a button with this text instead of a bare icon, for use outside a table row. */
+  triggerText?: string
   title: string
   description: string
   /** The text of the button that sends the action. */
@@ -36,7 +38,7 @@ type Props = {
   verify?: { value: string; fieldName: string }
 }
 
-type BodyProps = Omit<Props, 'triggerLabel' | 'icon'> & { close: () => void }
+type BodyProps = Omit<Props, 'triggerLabel' | 'triggerText' | 'icon'> & { close: () => void }
 
 function DialogBody({
   action,
@@ -93,17 +95,21 @@ function DialogBody({
  * An icon in a table row that opens a confirmation dialog instead of a browser alert. With `verify`, the action is
  * only sent after the person types the given text, so a click on the wrong row cannot do it.
  */
-export function ConfirmActionDialog({ triggerLabel, icon, ...body }: Props): React.JSX.Element {
+export function ConfirmActionDialog({ triggerLabel, triggerText, icon, ...body }: Props): React.JSX.Element {
   const { icon: glyph, hover } = icons[icon]
   return (
     <DialogTrigger>
       <span title={triggerLabel} className="inline-flex">
-        <AriaButton
-          aria-label={triggerLabel}
-          className={cn('text-heading transition-fast cursor-pointer p-2xs', hover)}
-        >
-          <Icon icon={glyph} size="md" />
-        </AriaButton>
+        {triggerText ? (
+          <AriaButton className={buttonClasses({ variant: 'ghost', size: 'sm' })}>{triggerText}</AriaButton>
+        ) : (
+          <AriaButton
+            aria-label={triggerLabel}
+            className={cn('text-heading transition-fast cursor-pointer p-2xs', hover)}
+          >
+            <Icon icon={glyph} size="md" />
+          </AriaButton>
+        )}
       </span>
       <ModalOverlay isDismissable className="bg-overlay fixed inset-0 z-modal flex items-center justify-center p-md">
         <Modal className="bg-white border-thin border-border shadow-overlay w-full max-w-form p-lg outline-none">

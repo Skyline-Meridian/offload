@@ -92,17 +92,17 @@ export default async function PlansPage({
                     >
                       <Icon icon={Pencil} size="md" />
                     </Link>
-                    {plan.subscribers === 0 ? <span className="inline-block w-lg" aria-hidden="true" /> : null}
-                    {plan.subscribers > 0 ? (
+                    {plan.movable === 0 ? <span className="inline-block w-lg" aria-hidden="true" /> : null}
+                    {plan.movable > 0 ? (
                       <ConfirmActionDialog
                         action={moveSubscribersAction}
                         hidden={{ planId: plan.id }}
                         icon="move"
                         variant="primary"
-                        triggerLabel={`Move ${plan.name} subscribers to the current price`}
+                        triggerLabel={`Move ${plan.movable} ${plan.movable === 1 ? 'subscriber' : 'subscribers'} of ${plan.name} to the current price`}
                         title="Move subscribers to the current price"
-                        description={`${plan.subscribers} current ${plan.subscribers === 1 ? 'subscriber' : 'subscribers'} of ${plan.name} move to the current price from their next renewal. They are told by email.`}
-                        confirmLabel="Move subscribers"
+                        description={`${plan.movable} ${plan.movable === 1 ? 'subscriber' : 'subscribers'} of ${plan.name} on an older price ${plan.movable === 1 ? 'moves' : 'move'} to the current price from their next renewal and ${plan.movable === 1 ? 'is' : 'are'} told by email.`}
+                        confirmLabel={plan.movable === 1 ? 'Move the subscriber' : 'Move subscribers'}
                       />
                     ) : null}
                     <ConfirmActionDialog

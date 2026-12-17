@@ -139,7 +139,9 @@ export async function getStaffSubscription(id: string) {
   const subscription = await db.subscription.findUnique({
     where: { id },
     include: {
-      plan: { select: { id: true, name: true, interval: true, organisationType: true } },
+      plan: {
+        select: { id: true, name: true, interval: true, organisationType: true, isActive: true, currentPriceId: true },
+      },
       organisation: { select: { id: true, name: true, type: true, status: true } },
       discountCode: { select: { id: true, code: true, percentOff: true, duration: true } },
       payments: { orderBy: { createdAt: 'desc' }, include: { refunds: { orderBy: { createdAt: 'desc' } } } },
@@ -161,7 +163,25 @@ export async function getStaffSubscription(id: string) {
       select: { id: true, code: true, percentOff: true },
     }),
   ])
-  return { ...subscription, pricePence: price?.amountPence ?? null, planOptions: plans, discountOptions: codes }
+  // A paid subscription on an older price than its plan's current one can be moved to the current price.
+  const currentPrice = subscription.plan.currentPriceId
+    ? await db.planPrice.findUnique({ where: { id: subscription.plan.currentPriceId }, select: { amountPence: true } })
+    : null
+  const canMoveToCurrentPrice =
+    subscription.kind === 'PAID' &&
+    subscription.status !== 'ENDED' &&
+    Boolean(subscription.stripeSubscriptionId) &&
+    subscription.plan.isActive &&
+    Boolean(subscription.plan.currentPriceId) &&
+    subscription.planPriceId !== subscription.plan.currentPriceId
+  return {
+    ...subscription,
+    pricePence: price?.amountPence ?? null,
+    currentPricePence: currentPrice?.amountPence ?? null,
+    canMoveToCurrentPrice,
+    planOptions: plans,
+    discountOptions: codes,
+  }
 }
 
 export type StaffSubscription = NonNullable<Awaited<ReturnType<typeof getStaffSubscription>>>
@@ -178,6 +198,16 @@ export async function listStaffPlans() {
     orderBy: [{ organisationType: 'asc' }, { sortOrder: 'asc' }],
     include: { prices: true, _count: { select: { subscriptions: { where: { status: { not: 'ENDED' } } } } } },
   })
+  // Paid subscriptions that are still on an older price than the plan's current one: the ones "move" would change.
+  const paid = await db.subscription.findMany({
+    where: { kind: 'PAID', status: { not: 'ENDED' } },
+    select: { planId: true, planPriceId: true },
+  })
+  const movable = new Map<string, number>()
+  for (const sub of paid) {
+    const current = plans.find((p) => p.id === sub.planId)?.currentPriceId
+    if (current && sub.planPriceId !== current) movable.set(sub.planId, (movable.get(sub.planId) ?? 0) + 1)
+  }
   return plans.map((p) => ({
     id: p.id,
     key: p.key,
@@ -187,6 +217,7 @@ export async function listStaffPlans() {
     isActive: p.isActive,
     currentPricePence: p.prices.find((x) => x.id === p.currentPriceId)?.amountPence ?? null,
     subscribers: p._count.subscriptions,
+    movable: movable.get(p.id) ?? 0,
   }))
 }
 

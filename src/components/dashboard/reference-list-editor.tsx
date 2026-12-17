@@ -191,6 +191,9 @@ export function ReferenceListEditor({
   }, idleFormState)
 
   const dirty = snapshot(active, inactive) !== saved
+  // The entry being edited, with nothing changed yet: there is nothing to update.
+  const editingItem = editingId ? [...active, ...inactive].find((item) => item.id === editingId) : undefined
+  const entryUnchanged = Boolean(editingItem && editingItem.label === label.trim() && editingItem.country === country)
 
   function edit(item: ReferenceEditorItem): void {
     setEditingId(item.id)
@@ -248,7 +251,7 @@ export function ReferenceListEditor({
               className="min-w-4xl flex-1"
             />
           ) : null}
-          <Button type="submit" className="h-control">
+          <Button type="submit" className="h-control" isDisabled={label.trim() === '' || entryUnchanged}>
             {editingId ? 'Update' : 'Add'}
           </Button>
           {editingId ? (

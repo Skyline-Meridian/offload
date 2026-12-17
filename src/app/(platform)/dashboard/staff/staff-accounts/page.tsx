@@ -58,6 +58,7 @@ export default async function StaffAccountsPage({
             key={editing?.id ?? 'invite'}
             action={editing ? updateStaffAction : inviteStaffAction}
             submitLabel={editing ? 'Save changes' : 'Send invitation'}
+            guard={editing ? 'changed' : 'valid'}
             layout="inline"
             hidden={editing ? { userId: editing.id } : undefined}
           >
