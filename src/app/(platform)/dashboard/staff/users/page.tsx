@@ -9,7 +9,6 @@ import { ActionForm } from '@/components/forms/action-form'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
-import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
@@ -100,40 +99,37 @@ export default async function UsersPage({
             hidden={params}
           />
         ) : null}
-        {list.rows.length === 0 ? (
-          <EmptyState title="No users found" />
-        ) : (
-          <StaffTable
-            caption="Users"
-            head={['Name', 'Email', 'Role', 'Organisation', 'Verification', 'Status', 'Joined']}
-          >
-            {list.rows.map((u) => (
-              <Row key={u.id}>
-                <Cell>
-                  <Link href={routes.staff.user(u.id)} className="text-link">
-                    {u.name}
-                  </Link>
-                </Cell>
-                <Cell>{u.email}</Cell>
-                <Cell>{roleLabels[u.role]}</Cell>
-                <Cell>
-                  {u.organisationName
-                    ? `${u.organisationName} (${ORG_TYPE_LABELS[u.organisationType as OrgTypeKey]})`
-                    : ''}
-                </Cell>
-                <Cell>{verificationLabels[u.documentStatus]}</Cell>
-                <Cell>
-                  {u.status === 'ACTIVE' ? (
-                    statusLabels.ACTIVE
-                  ) : (
-                    <Badge variant="warning">{statusLabels[u.status]}</Badge>
-                  )}
-                </Cell>
-                <Cell>{formatDate(u.createdAt)}</Cell>
-              </Row>
-            ))}
-          </StaffTable>
-        )}
+        <StaffTable
+          caption="Users"
+          head={['Name', 'Email', 'Role', 'Organisation', 'Verification', 'Status', 'Joined']}
+          empty="No users found"
+        >
+          {list.rows.map((u) => (
+            <Row key={u.id}>
+              <Cell>
+                <Link href={routes.staff.user(u.id)} className="text-link">
+                  {u.name}
+                </Link>
+              </Cell>
+              <Cell>{u.email}</Cell>
+              <Cell>{roleLabels[u.role]}</Cell>
+              <Cell>
+                {u.organisationName
+                  ? `${u.organisationName} (${ORG_TYPE_LABELS[u.organisationType as OrgTypeKey]})`
+                  : ''}
+              </Cell>
+              <Cell>{verificationLabels[u.documentStatus]}</Cell>
+              <Cell>
+                {u.status === 'ACTIVE' ? (
+                  statusLabels.ACTIVE
+                ) : (
+                  <Badge variant="warning">{statusLabels[u.status]}</Badge>
+                )}
+              </Cell>
+              <Cell>{formatDate(u.createdAt)}</Cell>
+            </Row>
+          ))}
+        </StaffTable>
         <Pager
           basePath={routes.staff.users}
           params={params}

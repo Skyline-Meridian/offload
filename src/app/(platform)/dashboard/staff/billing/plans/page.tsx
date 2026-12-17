@@ -68,6 +68,7 @@ export default async function PlansPage({
 
         <StaffTable
           caption="Plans"
+          empty="No plans yet"
           head={['Name', 'Key', 'Organisation type', 'Billed', 'Price', 'Subscribers', 'Status', 'Actions']}
         >
           {plans.map((plan) => (

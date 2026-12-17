@@ -9,7 +9,7 @@ import type { AuditRow } from '@/lib/view-models/staff'
 /** Audit events, newest first. Used by the audit log and by the timelines on user and organisation pages (ADM-12.3). */
 export function AuditTable({ rows, caption }: { rows: AuditRow[]; caption: string }): React.JSX.Element {
   return (
-    <StaffTable caption={caption} head={['When', 'Who', 'Event', 'About', 'Details']}>
+    <StaffTable caption={caption} head={['When', 'Who', 'Event', 'About', 'Details']} empty="No events found">
       {rows.map((e) => (
         <Row key={e.id}>
           <Cell>{formatDateTime(e.createdAt)}</Cell>

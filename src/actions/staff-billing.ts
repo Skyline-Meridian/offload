@@ -172,10 +172,13 @@ export async function createDiscountAction(_prev: FormState, formData: FormData)
       maxRedemptions: optionalInt,
     }),
     formData,
-    { planIds: formData.getAll('planIds').map(String).filter(Boolean) },
   )
   if (!parsed.ok) return parsed.state
-  const planIds = formData.getAll('planIds').map(String).filter(Boolean)
+  // The plans field sends the chosen plans as one text, separated by commas. Empty means every plan.
+  const planIds = String(formData.get('planIds') ?? '')
+    .split(',')
+    .filter(Boolean)
+  if (!planIds.every((id) => idSchema.safeParse(id).success)) return { status: 'error', message: 'Choose valid plans.' }
   return runStaff(
     'billing.manage',
     async (viewer) => void (await createDiscountCode(viewer, { ...parsed.data, planIds })),

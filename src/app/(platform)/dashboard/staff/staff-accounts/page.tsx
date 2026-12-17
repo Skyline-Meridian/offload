@@ -102,7 +102,11 @@ export default async function StaffAccountsPage({
           )}
         </Card>
 
-        <StaffTable caption="Staff accounts" head={['Name', 'Email', 'Role', 'Status', 'Actions']}>
+        <StaffTable
+          caption="Staff accounts"
+          head={['Name', 'Email', 'Role', 'Status', 'Actions']}
+          empty="No staff accounts yet"
+        >
           {staff.map((member) => (
             <Row key={member.id}>
               <Cell>

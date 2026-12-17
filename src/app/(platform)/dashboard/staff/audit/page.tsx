@@ -5,7 +5,6 @@ import { FilterForm } from '@/components/dashboard/filter-form'
 import { Pager } from '@/components/dashboard/pager'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
-import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { auditEvents } from '@/lib/audit-events'
@@ -51,11 +50,7 @@ export default async function AuditPage({
             className="min-w-menu"
           />
         </FilterForm>
-        {list.rows.length === 0 ? (
-          <EmptyState title="No events found" />
-        ) : (
-          <AuditTable rows={list.rows} caption="Audit events" />
-        )}
+        <AuditTable rows={list.rows} caption="Audit events" />
         <Pager
           basePath={routes.staff.audit}
           params={params}
