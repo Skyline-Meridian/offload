@@ -11,6 +11,7 @@ import {
   idSchema,
   reasonSchema,
   referenceItemSchema,
+  referenceListSchema,
   referenceLists,
   settingsSchema,
   staffInviteSchema,
@@ -34,7 +35,7 @@ import {
   updateStaff,
 } from '@/server/services/accounts/staff'
 import { removeManager } from '@/server/services/admin/organisations'
-import { saveReferenceItem } from '@/server/services/admin/reference'
+import { saveReferenceItem, saveReferenceList } from '@/server/services/admin/reference'
 import { publishTermsVersion, saveSettings } from '@/server/services/admin/settings'
 import { sendPasswordResetLink, updateUserAsStaff } from '@/server/services/admin/users'
 import { closeOfferForViolation } from '@/server/services/offers'
@@ -334,4 +335,19 @@ export async function saveReferenceAction(_prev: FormState, formData: FormData):
   const parsed = parseForm(referenceItemSchema, formData)
   if (!parsed.ok) return parsed.state
   return runStaff('reference.manage', () => saveReferenceItem(list.data, parsed.data, isNew))
+}
+
+/** Saves one whole list: the order of the entries, the active and retired ones, and the new ones. */
+export async function saveReferenceListAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const list = z.enum(referenceLists).safeParse(formData.get('list'))
+  if (!list.success) return { status: 'error', message: messages.genericError }
+  let payload: unknown
+  try {
+    payload = JSON.parse(String(formData.get('payload') ?? ''))
+  } catch {
+    return { status: 'error', message: messages.genericError }
+  }
+  const parsed = referenceListSchema.safeParse(payload)
+  if (!parsed.success) return { status: 'error', message: parsed.error.issues[0]?.message ?? messages.genericError }
+  return runStaff('reference.manage', () => saveReferenceList(list.data, parsed.data), 'Saved.')
 }

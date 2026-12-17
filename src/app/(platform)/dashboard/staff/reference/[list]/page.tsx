@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { saveReferenceAction } from '@/actions/staff'
 import { ActionForm, FormTextField } from '@/components/forms/action-form'
+import { ReferenceListEditor } from '@/components/dashboard/reference-list-editor'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
@@ -48,65 +49,74 @@ export default async function ReferencePage({
           </ul>
         </nav>
 
-        <Card as="section">
-          <h2 className="text-h4">Add to {referenceTitles[key].toLowerCase()}</h2>
-          <ActionForm
-            action={saveReferenceAction}
-            submitLabel="Add"
-            hidden={{ list: key, isNew: 'true' }}
-            className="md:flex-row md:items-end"
-          >
-            <FormTextField name="id" label="Id (lower case, no spaces)" isRequired />
-            <FormTextField name="label" label="Label" isRequired />
-            <FormTextField
-              name="sortOrder"
-              label="Sort order"
-              type="number"
-              defaultValue={String((items.at(-1)?.sortOrder ?? 0) + 10)}
-              isRequired
-            />
-            {key === 'leagues' ? <FormTextField name="country" label="Country code (optional)" maxLength={2} /> : null}
-            <Checkbox name="isActive" defaultSelected>
-              Active
-            </Checkbox>
-          </ActionForm>
-        </Card>
+        {key === 'leagues' ? (
+          <ReferenceListEditor
+            list={key}
+            noun="league"
+            withCountry
+            active={items
+              .filter((item) => item.isActive)
+              .map((item) => ({ id: item.id, label: item.label, country: item.country ?? '', isNew: false }))}
+            inactive={items
+              .filter((item) => !item.isActive)
+              .map((item) => ({ id: item.id, label: item.label, country: item.country ?? '', isNew: false }))}
+          />
+        ) : null}
 
-        <ul className="flex flex-col gap-sm">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Card>
-                <ActionForm
-                  action={saveReferenceAction}
-                  submitLabel="Save"
-                  size="sm"
-                  hidden={{ list: key, isNew: 'false', id: item.id }}
-                  className="md:flex-row md:items-end"
-                >
-                  <FormTextField name="label" label={`Label (${item.id})`} defaultValue={item.label} isRequired />
-                  <FormTextField
-                    name="sortOrder"
-                    label="Sort order"
-                    type="number"
-                    defaultValue={String(item.sortOrder)}
-                    isRequired
-                  />
-                  {key === 'leagues' ? (
-                    <FormTextField
-                      name="country"
-                      label="Country code"
-                      defaultValue={item.country ?? ''}
-                      maxLength={2}
-                    />
-                  ) : null}
-                  <Checkbox name="isActive" defaultSelected={item.isActive}>
-                    Active
-                  </Checkbox>
-                </ActionForm>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        {key === 'leagues' ? null : (
+          <>
+            <Card as="section">
+              <h2 className="text-h4">Add to {referenceTitles[key].toLowerCase()}</h2>
+              <ActionForm
+                action={saveReferenceAction}
+                submitLabel="Add"
+                hidden={{ list: key, isNew: 'true' }}
+                className="md:flex-row md:items-end"
+              >
+                <FormTextField name="id" label="Id (lower case, no spaces)" isRequired />
+                <FormTextField name="label" label="Label" isRequired />
+                <FormTextField
+                  name="sortOrder"
+                  label="Sort order"
+                  type="number"
+                  defaultValue={String((items.at(-1)?.sortOrder ?? 0) + 10)}
+                  isRequired
+                />
+                <Checkbox name="isActive" defaultSelected>
+                  Active
+                </Checkbox>
+              </ActionForm>
+            </Card>
+
+            <ul className="flex flex-col gap-sm">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Card>
+                    <ActionForm
+                      action={saveReferenceAction}
+                      submitLabel="Save"
+                      size="sm"
+                      hidden={{ list: key, isNew: 'false', id: item.id }}
+                      className="md:flex-row md:items-end"
+                    >
+                      <FormTextField name="label" label={`Label (${item.id})`} defaultValue={item.label} isRequired />
+                      <FormTextField
+                        name="sortOrder"
+                        label="Sort order"
+                        type="number"
+                        defaultValue={String(item.sortOrder)}
+                        isRequired
+                      />
+                      <Checkbox name="isActive" defaultSelected={item.isActive}>
+                        Active
+                      </Checkbox>
+                    </ActionForm>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Container>
     </main>
   )

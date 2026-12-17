@@ -85,6 +85,36 @@ export const referenceItemSchema = z.object({
   country: z.preprocess(emptyToUndefined, z.string().length(2).optional()),
 })
 
+const referenceListItemSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9_-]+$/, 'Use lower case letters, numbers, hyphens and underscores.'),
+  label: z.string().trim().min(1, 'Enter a label.').max(100),
+  country: z.preprocess(emptyToUndefined, z.string().trim().length(2, 'Use a two-letter country code.').optional()),
+  isNew: z.boolean(),
+})
+
+/** A whole reference list as the editor sends it: the active entries in order, then the retired ones in order. */
+export const referenceListSchema = z
+  .object({
+    active: z.array(referenceListItemSchema).max(500),
+    inactive: z.array(referenceListItemSchema).max(500),
+  })
+  .refine(
+    (v) => new Set([...v.active, ...v.inactive].map((item) => item.id)).size === v.active.length + v.inactive.length,
+    { message: 'Two entries have the same id.' },
+  )
+  .transform((v) => {
+    const upper = <T extends { country?: string | undefined }>(item: T): T => ({
+      ...item,
+      country: item.country?.toUpperCase(),
+    })
+    return { active: v.active.map(upper), inactive: v.inactive.map(upper) }
+  })
+
 export const settingsSchema = z.object({
   emailFromName: z.string().trim().min(1).max(100),
   emailFromAddress: emailSchema,
