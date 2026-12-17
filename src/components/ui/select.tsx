@@ -13,6 +13,8 @@ type Props = {
   placeholder?: string
   defaultValue?: string | readonly string[]
   className?: string
+  /** Classes for the control itself, for example a fixed height. */
+  controlClassName?: string
   /** Called with the chosen value of a single select. */
   onValueChange?: (value: string) => void
 }
@@ -29,6 +31,7 @@ export function Select({
   placeholder,
   defaultValue,
   className,
+  controlClassName,
   onValueChange,
 }: Props): React.JSX.Element {
   const id = `field-${name}`
@@ -53,6 +56,7 @@ export function Select({
           'text-body bg-surface border-thin border-border rounded-none px-sm py-xs w-full text-heading focus:border-accent focus:outline-none',
           !multiple && 'h-control',
           invalid && 'border-error',
+          controlClassName,
         )}
       >
         {!multiple && placeholder !== undefined ? <option value="">{placeholder}</option> : null}

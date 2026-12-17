@@ -143,6 +143,7 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
                   label="Leagues"
                   options={reference.leagues}
                   multiple
+                  controlClassName="h-control-tall"
                   defaultValue={data.leagueIds}
                   hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
                 />
@@ -151,6 +152,7 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
                 name="previousResults"
                 label="Previous results"
                 multiline
+                controlClassName="h-control-tall"
                 defaultValue={data.previousResults}
                 errors={errors('previousResults')}
                 hint="Up to 2,000 characters."

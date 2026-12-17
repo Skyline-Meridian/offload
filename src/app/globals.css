@@ -91,6 +91,7 @@
   --size-avatar-lg: 6rem;
   --size-avatar-xl: 16rem;
   --size-control: 3rem;
+  --size-control-tall: 9rem;
   --size-thread: 32rem;
   --size-list: 16rem;
   --size-sponsor: 10rem;
@@ -607,6 +608,11 @@
   & gmp-place-autocomplete:focus-within {
     border-color: var(--color-accent);
   }
+}
+
+/* The height of a tall form control (a multi-line text box or a multiple choice list), so two of them line up side by side */
+@utility h-control-tall {
+  height: var(--size-control-tall);
 }
 
 @utility min-h-0 {

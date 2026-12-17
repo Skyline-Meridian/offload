@@ -24,6 +24,8 @@ type Props = Omit<AriaTextFieldProps, 'className' | 'children'> & {
   multiline?: boolean
   rows?: number
   className?: string
+  /** Classes for the control itself, for example a fixed height. */
+  controlClassName?: string
 }
 
 /** A labelled text field. The label, hint and error are linked to the control for screen readers. */
@@ -35,6 +37,7 @@ export function TextField({
   multiline,
   rows,
   className,
+  controlClassName,
   ...rest
 }: Props): React.JSX.Element {
   const invalid = Boolean(errors && errors.length > 0)
@@ -45,9 +48,9 @@ export function TextField({
         {rest.isRequired ? <span aria-hidden="true"> *</span> : null}
       </Label>
       {multiline ? (
-        <AriaTextArea className={control} placeholder={placeholder} rows={rows ?? 4} />
+        <AriaTextArea className={cn(control, controlClassName)} placeholder={placeholder} rows={rows ?? 4} />
       ) : (
-        <AriaInput className={cn(control, 'h-control')} placeholder={placeholder} />
+        <AriaInput className={cn(control, 'h-control', controlClassName)} placeholder={placeholder} />
       )}
       {hint ? (
         <Text slot="description" className="text-hint">
