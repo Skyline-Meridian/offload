@@ -56,7 +56,7 @@ export function EmailSection({
   pendingEmail: string | null
 }): React.JSX.Element {
   return (
-    <Section title="Email address">
+    <Section title="Change email address">
       <p className="text-body">Your email is {email}.</p>
       {pendingEmail ? (
         <div className="flex flex-col gap-xs">
@@ -67,7 +67,7 @@ export function EmailSection({
           </div>
         </div>
       ) : null}
-      <ActionForm action={changeEmail} submitLabel="Change email">
+      <ActionForm action={changeEmail} submitLabel="Change email" guard="valid">
         <FormTextField name="email" label="New email address" type="email" autoComplete="email" isRequired />
         <FormPasswordField name="password" label="Your password" autoComplete="current-password" />
       </ActionForm>
@@ -77,8 +77,8 @@ export function EmailSection({
 
 export function PasswordSection(): React.JSX.Element {
   return (
-    <Section title="Password">
-      <ActionForm action={changePassword} submitLabel="Change password">
+    <Section title="Change password">
+      <ActionForm action={changePassword} submitLabel="Change password" guard="valid">
         <FormPasswordField name="currentPassword" label="Current password" autoComplete="current-password" />
         <PasswordField name="password" label="New password" showRules />
         <FormPasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" />
@@ -104,7 +104,7 @@ export function SessionsSection(): React.JSX.Element {
 export function NewsletterSection({ optedIn }: { optedIn: boolean }): React.JSX.Element {
   return (
     <Section title="Newsletter">
-      <ActionForm action={setNewsletterAction} submitLabel="Save">
+      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed">
         <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
           Send me the Offload newsletter
         </Checkbox>
@@ -135,6 +135,7 @@ export function DeleteSection(): React.JSX.Element {
         action={deleteMyAccount}
         submitLabel="Delete my account"
         variant="danger"
+        guard="valid"
         confirm="Delete your account for good?"
       >
         <FormPasswordField name="password" label="Your password" autoComplete="current-password" />

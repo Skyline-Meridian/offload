@@ -25,13 +25,17 @@ export default async function SettingsPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title="Account settings" eyebrow="User" />
-      <Container size="narrow" className="flex flex-col gap-lg py-xl">
-        <EmailSection email={settings.email} pendingEmail={settings.pendingEmail} />
-        <PasswordSection />
-        <SessionsSection />
-        <NewsletterSection optedIn={settings.isNewsletterOptedIn} />
-        <ExportSection />
-        <DeleteSection />
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-2">
+        <div className="flex flex-col gap-lg">
+          <EmailSection email={settings.email} pendingEmail={settings.pendingEmail} />
+          <NewsletterSection optedIn={settings.isNewsletterOptedIn} />
+          <SessionsSection />
+          <ExportSection />
+        </div>
+        <div className="flex flex-col gap-lg">
+          <PasswordSection />
+          <DeleteSection />
+        </div>
       </Container>
     </main>
   )
