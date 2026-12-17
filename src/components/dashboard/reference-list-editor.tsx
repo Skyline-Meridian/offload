@@ -20,6 +20,7 @@ import { Icon } from '@/components/ui/icon'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { idleFormState, type FormState } from '@/lib/form-state'
+import { keyFromText, uniqueKey } from '@/lib/key'
 
 export type ReferenceEditorItem = { id: string; label: string; country: string; isNew: boolean }
 
@@ -88,16 +89,6 @@ function useListDrag(items: ReferenceEditorItem[], setItems: (next: ReferenceEdi
       <DropIndicator target={target} className="data-drop-target:bg-accent h-2xs data-drop-target:block" />
     ),
   }).dragAndDropHooks
-}
-
-function slug(label: string): string {
-  return label
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 50)
 }
 
 function ItemList({
@@ -226,10 +217,7 @@ export function ReferenceListEditor({
       setActive(apply)
       setInactive(apply)
     } else {
-      const taken = new Set([...active, ...inactive].map((item) => item.id))
-      const base = slug(text) || noun
-      let id = base
-      for (let n = 2; taken.has(id); n += 1) id = `${base}_${n}`
+      const id = uniqueKey(text, new Set([...active, ...inactive].map((item) => item.id)), keyFromText(noun))
       setActive([...active, { id, label: text, country: code, isNew: true }])
     }
     clearForm()

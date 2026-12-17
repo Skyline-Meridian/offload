@@ -3,6 +3,7 @@
 import { z } from 'zod'
 
 import type { FormState } from '@/lib/form-state'
+import { keyFromText } from '@/lib/key'
 import { idSchema } from '@/lib/validation/staff'
 import { runStaff, parseForm } from '@/server/staff-action'
 import {
@@ -210,7 +211,6 @@ export async function expireDiscountAction(_prev: FormState, formData: FormData)
 export async function addPlanAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = parseForm(
     z.object({
-      key: z.string().trim().min(3, 'Use at least 3 characters.'),
       name: z.string().trim().min(1, 'Enter a name.').max(100),
       organisationType: z.enum(['CLUB', 'UNION', 'INSTITUTION', 'BRAND'], 'Choose a type.'),
       interval: z.enum(['MONTH', 'YEAR'], 'Choose an interval.'),
@@ -220,9 +220,12 @@ export async function addPlanAction(_prev: FormState, formData: FormData): Promi
   )
   if (!parsed.ok) return parsed.state
   const { amount, ...rest } = parsed.data
+  // The key always comes from the name, so it cannot be typed or changed in the form.
+  const key = keyFromText(rest.name, 40)
+  if (key.length < 3) return { status: 'error', fieldErrors: { name: ['Use a longer name.'] } }
   return runStaff(
     'plans.manage',
-    async (viewer) => void (await addPlan(viewer, { ...rest, amountPence: amount })),
+    async (viewer) => void (await addPlan(viewer, { ...rest, key, amountPence: amount })),
     'Plan added.',
   )
 }

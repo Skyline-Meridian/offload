@@ -1,6 +1,6 @@
 'use client'
 
-import { Trash2 } from 'lucide-react'
+import { Archive, ArrowRightLeft, Trash2, type LucideIcon } from 'lucide-react'
 import { useActionState, useEffect, useState } from 'react'
 import { Button as AriaButton, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components'
 
@@ -9,30 +9,49 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { TextField } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/cn'
 import { idleFormState, type FormState } from '@/lib/form-state'
 
 type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
+
+const icons: Record<'delete' | 'archive' | 'move', { icon: LucideIcon; hover: string }> = {
+  delete: { icon: Trash2, hover: 'hover:text-error' },
+  archive: { icon: Archive, hover: 'hover:text-error' },
+  move: { icon: ArrowRightLeft, hover: 'hover:text-accent' },
+}
 
 type Props = {
   action: ServerAction
   /** Values sent with the form, such as the id of the row. */
   hidden: Record<string, string>
-  /** The address the person has to type before the button works. */
-  email: string
+  icon: keyof typeof icons
   /** The accessible name and tooltip of the icon that opens the dialog. */
   triggerLabel: string
   title: string
   description: string
   /** The text of the button that sends the action. */
   confirmLabel: string
+  /** `danger` for something that is hard to undo. */
+  variant?: 'primary' | 'danger'
+  /** When set, the person has to type this text before the button works, and it is sent as `fieldName`. */
+  verify?: { value: string; fieldName: string }
 }
 
-type BodyProps = Omit<Props, 'triggerLabel'> & { close: () => void }
+type BodyProps = Omit<Props, 'triggerLabel' | 'icon'> & { close: () => void }
 
-function DialogBody({ action, hidden, email, title, description, confirmLabel, close }: BodyProps): React.JSX.Element {
+function DialogBody({
+  action,
+  hidden,
+  title,
+  description,
+  confirmLabel,
+  variant = 'danger',
+  verify,
+  close,
+}: BodyProps): React.JSX.Element {
   const [state, formAction, pending] = useActionState(action, idleFormState)
   const [typed, setTyped] = useState('')
-  const matches = typed.trim().toLowerCase() === email.toLowerCase()
+  const matches = !verify || typed.trim().toLowerCase() === verify.value.toLowerCase()
 
   useEffect(() => {
     if (state.status === 'ok') close()
@@ -48,19 +67,21 @@ function DialogBody({ action, hidden, email, title, description, confirmLabel, c
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <TextField
-        label={`Type ${email} to confirm`}
-        value={typed}
-        onChange={setTyped}
-        autoComplete="off"
-        autoFocus
-        name="confirmEmail"
-      />
+      {verify ? (
+        <TextField
+          label={`Type ${verify.value} to confirm`}
+          value={typed}
+          onChange={setTyped}
+          autoComplete="off"
+          autoFocus
+          name={verify.fieldName}
+        />
+      ) : null}
       <div className="flex flex-wrap justify-end gap-sm">
         <Button slot="close" type="button" variant="ghost" size="sm">
           Cancel
         </Button>
-        <Button type="submit" variant="danger" size="sm" isDisabled={!matches || pending}>
+        <Button type="submit" variant={variant} size="sm" isDisabled={!matches || pending}>
           {pending ? <Spinner label="Saving" /> : null}
           {confirmLabel}
         </Button>
@@ -70,18 +91,19 @@ function DialogBody({ action, hidden, email, title, description, confirmLabel, c
 }
 
 /**
- * A trash icon that opens a dialog. The action is only sent after the person types the email of the account it
- * affects, so a click on the wrong row cannot do it.
+ * An icon in a table row that opens a confirmation dialog instead of a browser alert. With `verify`, the action is
+ * only sent after the person types the given text, so a click on the wrong row cannot do it.
  */
-export function ConfirmEmailDialog({ triggerLabel, ...body }: Props): React.JSX.Element {
+export function ConfirmActionDialog({ triggerLabel, icon, ...body }: Props): React.JSX.Element {
+  const { icon: glyph, hover } = icons[icon]
   return (
     <DialogTrigger>
       <span title={triggerLabel} className="inline-flex">
         <AriaButton
           aria-label={triggerLabel}
-          className="text-heading hover:text-error transition-fast cursor-pointer p-2xs"
+          className={cn('text-heading transition-fast cursor-pointer p-2xs', hover)}
         >
-          <Icon icon={Trash2} size="md" />
+          <Icon icon={glyph} size="md" />
         </AriaButton>
       </span>
       <ModalOverlay isDismissable className="bg-overlay fixed inset-0 z-modal flex items-center justify-center p-md">

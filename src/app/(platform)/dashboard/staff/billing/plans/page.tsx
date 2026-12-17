@@ -1,101 +1,126 @@
+import { Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
-import { addPlanAction, changePlanPriceAction, moveSubscribersAction, retirePlanAction } from '@/actions/staff-billing'
-import { ActionForm, FormSelect, FormTextField } from '@/components/forms/action-form'
+import { moveSubscribersAction, retirePlanAction } from '@/actions/staff-billing'
+import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
+import { PlanForm } from '@/components/dashboard/plan-form'
+import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { Icon } from '@/components/ui/icon'
 import { ORG_TYPE_LABELS } from '@/lib/constants'
 import { formatMoney } from '@/lib/format/money'
+import { routes } from '@/lib/routes'
 import { listStaffPlans } from '@/server/dal/staff-billing'
 import { requirePermission } from '@/server/policies/staff'
 
 export const metadata: Metadata = { title: 'Plans' }
 
-/** Administrators only: add a plan, change its price, move subscribers to the new price, retire it. */
-export default async function PlansPage(): Promise<React.JSX.Element> {
+const intervalOptions = [
+  { value: 'MONTH', label: 'Monthly' },
+  { value: 'YEAR', label: 'Yearly' },
+]
+
+/**
+ * Administrators only: one form to add a plan or set a new price, and the table of plans below it. Choosing the
+ * pencil of a row opens that plan in the form through `?edit=<id>`.
+ */
+export default async function PlansPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   await requirePermission('plans.manage')
+  const { edit } = await searchParams
   const plans = await listStaffPlans()
+  const editing = typeof edit === 'string' ? plans.find((plan) => plan.id === edit && plan.isActive) : undefined
   return (
     <main>
       <PageHeader title="Plans" eyebrow="Administrators">
         A new price applies to new buyers at once. Current subscribers keep their price until you move them, and they
         are told.
       </PageHeader>
-      <Container className="grid gap-lg py-xl md:grid-cols-2">
+      <Container className="flex flex-col gap-lg py-xl">
         <Card as="section">
-          <h2 className="text-h4">Add a plan</h2>
-          <ActionForm action={addPlanAction} submitLabel="Add the plan">
-            <FormTextField
-              name="key"
-              label="Key"
-              isRequired
-              hint="Lower case letters, numbers and underscores, for example club_monthly."
-            />
-            <FormTextField name="name" label="Name" isRequired />
-            <FormSelect
-              name="organisationType"
-              label="Organisation type"
-              options={Object.entries(ORG_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
-            />
-            <FormSelect
-              name="interval"
-              label="Billed"
-              options={[
-                { value: 'MONTH', label: 'Monthly' },
-                { value: 'YEAR', label: 'Yearly' },
-              ]}
-            />
-            <FormTextField name="amount" label="Price in pounds" isRequired />
-          </ActionForm>
+          <h2 className="text-h4">{editing ? `New price for ${editing.name}` : 'Add a plan'}</h2>
+          <PlanForm
+            existingKeys={plans.map((plan) => plan.key)}
+            organisationTypes={Object.entries(ORG_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
+            intervals={intervalOptions}
+            cancelHref={routes.staff.plans}
+            editing={
+              editing
+                ? {
+                    id: editing.id,
+                    key: editing.key,
+                    name: editing.name,
+                    organisationTypeLabel: ORG_TYPE_LABELS[editing.organisationType],
+                    intervalLabel: editing.interval === 'YEAR' ? 'Yearly' : 'Monthly',
+                    amount: editing.currentPricePence === null ? '' : (editing.currentPricePence / 100).toFixed(2),
+                  }
+                : undefined
+            }
+          />
         </Card>
-        <ul className="flex flex-col gap-md">
+
+        <StaffTable
+          caption="Plans"
+          head={['Name', 'Key', 'Organisation type', 'Billed', 'Price', 'Subscribers', 'Status', 'Actions']}
+        >
           {plans.map((plan) => (
-            <li key={plan.id}>
-              <Card>
-                <div className="flex flex-wrap items-center gap-sm">
-                  <h2 className="text-h5">{plan.name}</h2>
-                  <Badge>{ORG_TYPE_LABELS[plan.organisationType]}</Badge>
-                  <Badge variant={plan.isActive ? 'success' : 'neutral'}>{plan.isActive ? 'On sale' : 'Retired'}</Badge>
-                </div>
-                <p className="text-body">
-                  {plan.currentPricePence === null ? 'No price' : formatMoney(plan.currentPricePence)} per{' '}
-                  {plan.interval === 'YEAR' ? 'year' : 'month'}. {plan.subscribers} current subscribers.
-                </p>
+            <Row key={plan.id}>
+              <Cell>{plan.name}</Cell>
+              <Cell>{plan.key}</Cell>
+              <Cell>{ORG_TYPE_LABELS[plan.organisationType]}</Cell>
+              <Cell>{plan.interval === 'YEAR' ? 'Yearly' : 'Monthly'}</Cell>
+              <Cell>{plan.currentPricePence === null ? 'No price' : formatMoney(plan.currentPricePence)}</Cell>
+              <Cell>{plan.subscribers}</Cell>
+              <Cell>
+                <Badge variant={plan.isActive ? 'success' : 'neutral'}>{plan.isActive ? 'On sale' : 'Retired'}</Badge>
+              </Cell>
+              <Cell>
                 {plan.isActive ? (
-                  <>
-                    <ActionForm
-                      action={changePlanPriceAction}
-                      submitLabel="Set the new price"
-                      variant="ghost"
-                      size="sm"
-                      hidden={{ planId: plan.id }}
+                  <div className="flex items-start gap-2xs">
+                    <Link
+                      href={`${routes.staff.plans}?edit=${plan.id}`}
+                      aria-label={`Set a new price for ${plan.name}`}
+                      title={`Set a new price for ${plan.name}`}
+                      className="text-heading hover:text-accent transition-fast p-2xs"
                     >
-                      <FormTextField name="amount" label="New price in pounds" isRequired />
-                    </ActionForm>
-                    <ActionForm
-                      action={moveSubscribersAction}
-                      submitLabel="Move subscribers to the current price"
-                      variant="ghost"
-                      size="sm"
-                      hidden={{ planId: plan.id }}
-                      confirm="Move all subscribers to the current price from their next renewal? They are told by email."
-                    />
-                    <ActionForm
+                      <Icon icon={Pencil} size="md" />
+                    </Link>
+                    {plan.subscribers === 0 ? <span className="inline-block w-lg" aria-hidden="true" /> : null}
+                    {plan.subscribers > 0 ? (
+                      <ConfirmActionDialog
+                        action={moveSubscribersAction}
+                        hidden={{ planId: plan.id }}
+                        icon="move"
+                        variant="primary"
+                        triggerLabel={`Move ${plan.name} subscribers to the current price`}
+                        title="Move subscribers to the current price"
+                        description={`${plan.subscribers} current ${plan.subscribers === 1 ? 'subscriber' : 'subscribers'} of ${plan.name} move to the current price from their next renewal. They are told by email.`}
+                        confirmLabel="Move subscribers"
+                      />
+                    ) : null}
+                    <ConfirmActionDialog
                       action={retirePlanAction}
-                      submitLabel="Retire the plan"
-                      variant="ghost"
-                      size="sm"
                       hidden={{ planId: plan.id }}
-                      confirm="Retire this plan? New buyers cannot choose it."
+                      icon="archive"
+                      verify={{ value: plan.key, fieldName: 'confirmKey' }}
+                      triggerLabel={`Retire ${plan.name}`}
+                      title="Retire this plan"
+                      description={`New buyers can no longer choose ${plan.name}. Current subscribers are not changed. A retired plan cannot be put back on sale from this page.`}
+                      confirmLabel="Retire the plan"
                     />
-                  </>
+                  </div>
                 ) : null}
-              </Card>
-            </li>
+              </Cell>
+            </Row>
           ))}
-        </ul>
+        </StaffTable>
       </Container>
     </main>
   )

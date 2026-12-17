@@ -13,10 +13,20 @@ type Props = {
   /** Sent with the form, so one form can have several submit buttons (for example "Save draft" and "Publish"). */
   name?: string
   value?: string
+  /** Keeps the button off while the form cannot be sent, on top of the time it is being sent. */
+  isDisabled?: boolean
 }
 
 /** A submit button that is disabled and shows a spinner while its form is being sent. */
-export function SubmitButton({ children, variant, size, className, name, value }: Props): React.JSX.Element {
+export function SubmitButton({
+  children,
+  variant,
+  size,
+  className,
+  name,
+  value,
+  isDisabled,
+}: Props): React.JSX.Element {
   const { pending } = useFormStatus()
   return (
     <Button
@@ -24,7 +34,7 @@ export function SubmitButton({ children, variant, size, className, name, value }
       variant={variant}
       size={size}
       className={className}
-      isDisabled={pending}
+      isDisabled={pending || isDisabled}
       name={name}
       value={value}
     >

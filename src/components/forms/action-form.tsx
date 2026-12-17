@@ -27,6 +27,10 @@ type Props = {
   className?: string
   /** `inline` puts the fields and the button in one wrapping row, for a bar above a table. */
   layout?: 'stack' | 'inline'
+  /** Keeps the submit button off while the form cannot be sent (for example a duplicate key). */
+  isSubmitDisabled?: boolean
+  /** Called after the action succeeded, for a form that keeps some of its own state. */
+  onSuccess?: () => void
   children?: React.ReactNode
 }
 
@@ -43,9 +47,20 @@ export function ActionForm({
   confirm,
   className,
   layout = 'stack',
+  isSubmitDisabled,
+  onSuccess,
   children,
 }: Props): React.JSX.Element {
-  const [state, formAction] = useActionState(action, idleFormState)
+  const [state, formAction] = useActionState(
+    onSuccess
+      ? async (previous: FormState, formData: FormData): Promise<FormState> => {
+          const result = await action(previous, formData)
+          if (result.status === 'ok') onSuccess()
+          return result
+        }
+      : action,
+    idleFormState,
+  )
   const errors = (name: string): string[] | undefined =>
     state.status === 'error' ? state.fieldErrors?.[name] : undefined
   const inline = layout === 'inline'
@@ -55,7 +70,12 @@ export function ActionForm({
         ? Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
         : null}
       {children}
-      <SubmitButton variant={variant} size={size} className={inline ? 'h-control' : 'self-start'}>
+      <SubmitButton
+        variant={variant}
+        size={size}
+        className={inline ? 'h-control' : 'self-start'}
+        isDisabled={isSubmitDisabled}
+      >
         {submitLabel}
       </SubmitButton>
     </>

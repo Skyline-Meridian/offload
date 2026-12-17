@@ -9,7 +9,7 @@ import {
   resendInviteAction,
   updateStaffAction,
 } from '@/actions/staff'
-import { ConfirmEmailDialog } from '@/components/dashboard/confirm-email-dialog'
+import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { RowActionButton } from '@/components/dashboard/row-action-button'
 import { ActionForm, FormSelect, FormTextField } from '@/components/forms/action-form'
@@ -143,10 +143,11 @@ export default async function StaffAccountsPage({
                     />
                   ) : null}
                   {member.status === 'ACTIVE' ? (
-                    <ConfirmEmailDialog
+                    <ConfirmActionDialog
                       action={removeFromStaffAction}
                       hidden={{ userId: member.id }}
-                      email={member.email}
+                      icon="delete"
+                      verify={{ value: member.email, fieldName: 'confirmEmail' }}
                       triggerLabel={
                         member.previousRole
                           ? `Return ${member.name} to their previous role`
