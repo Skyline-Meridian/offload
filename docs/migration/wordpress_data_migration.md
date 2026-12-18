@@ -271,7 +271,16 @@ Runs only in stage 3 (test keys) and on go-live day (live keys). Never during lo
 2. **Payment method:** if the customer has a reusable card, set it as the default for invoices. Customers without one are listed; their managers are asked after go-live to add a card through the subscription page.
 3. **Subscription:** `subscriptions.create` with the plan's current Price, `trial_end` = the WordPress next payment date, `proration_behavior: 'none'`, `trial_settings.end_behavior.missing_payment_method: 'cancel'`, `metadata.organisationId`, `metadata.legacyId`, and `cancel_at_period_end: true` for cancelled-with-time-left rows. No charge happens until the trial end.
 4. Link the local `Subscription` row (`stripeSubscriptionId`) and run `syncSubscription`.
-5. If the WordPress subscription price differs from the current plan price, it is listed so the owner can decide.
+5. If the WordPress renewal price (`wps_recurring_total`) differs from the current plan price, it is listed so the owner can decide. First orders are not a guide: many were paid with a coupon.
+
+**How it runs (`scripts/migration/steps/stripe.ts`):**
+- It reads the subscriptions the import wrote (`PAID`, `ACTIVE`, no Stripe id yet) and the Stripe ids in the export: the customer and payment method on the newest order of the subscription, then the buyer's saved tokens.
+- `run.ts stripe --dry-run` only reads from Stripe. It reports per organisation whether the customer and card exist, whether the card expires before the first charge, and whether the plan has a live Stripe price. With a live key, creating subscriptions also needs `--confirm-live`.
+- The first charge is the WordPress next payment date. A date less than one hour away is moved to one hour from now and listed.
+- Each Stripe subscription carries `metadata.legacyId`. If its webhook arrives before the local row is linked, `applyStripeSubscription` links the row by that id, so it is never treated as a second purchase.
+- A rerun finds the subscription made before and does not create another. The report is `stripe.csv` (no Stripe ids); the check "running subscriptions = Stripe subscriptions created" is in `summary.md`.
+- The local row becomes `TRIALING` until the first charge, which the subscription page shows as "Trial".
+- Rehearsal: `scripts/migration/rehearsal.mjs` makes a separate database (`offload_rehearsal`) so the normal local data stays untouched.
 
 Rollback before the domain switch: cancel the Stripe subscriptions created in step 3 (they are in trial, nothing was charged) and turn WordPress renewals back on.
 
