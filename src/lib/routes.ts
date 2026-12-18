@@ -48,7 +48,8 @@ export const routes = {
   media: (fileId: string, variant: string) => `/media/${fileId}/${variant}`,
   file: (fileId: string) => `/files/${fileId}`,
   profile: '/dashboard/profile',
-  verification: '/dashboard/verification',
+  /** Email and identity document status: the right column of the profile page. */
+  verification: '/dashboard/profile#verification',
   settings: '/dashboard/settings',
   acceptTerms: '/accept-terms',
   acceptInvite: '/accept-invite',

@@ -1,6 +1,6 @@
 'use client'
 
-import { RotateCcw, Send, type LucideIcon } from 'lucide-react'
+import { Copy, RotateCcw, Send, type LucideIcon } from 'lucide-react'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 
@@ -11,9 +11,10 @@ import { idleFormState, type FormState } from '@/lib/form-state'
 
 type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
 
-const icons: Record<'resend' | 'reactivate', { icon: LucideIcon; hover: string }> = {
+const icons: Record<'resend' | 'reactivate' | 'copy', { icon: LucideIcon; hover: string }> = {
   resend: { icon: Send, hover: 'hover:text-accent' },
   reactivate: { icon: RotateCcw, hover: 'hover:text-success' },
+  copy: { icon: Copy, hover: 'hover:text-accent' },
 }
 
 type Props = {

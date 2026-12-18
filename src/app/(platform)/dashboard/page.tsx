@@ -1,4 +1,4 @@
-import { Activity, Building2, Users, Wallet } from 'lucide-react'
+import { Activity, Briefcase, Building2, Inbox, Users, Wallet } from 'lucide-react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
@@ -9,9 +9,11 @@ import { ResendVerification } from '@/components/auth/resend-verification'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Alert } from '@/components/ui/alert'
+import type { OrgTypeKey } from '@/lib/constants'
 import { startChecklist } from '@/lib/dashboard-start'
 import { formatMoney } from '@/lib/format/money'
 import { loginWithNext, routes } from '@/lib/routes'
+import { getOrganisationStats } from '@/server/dal/organisation-stats'
 import { billingStats } from '@/server/dal/staff-billing'
 import { getStaffStats } from '@/server/dal/staff-stats'
 import { getOwnPlayerProfile } from '@/server/dal/players'
@@ -69,22 +71,49 @@ async function MemberStart({ viewer }: { viewer: Viewer }): Promise<React.JSX.El
     hasSubscription: viewer.entitlements.subscription,
     profilePercent,
   })
+  const emailAlert = !viewer.user.isEmailVerified ? (
+    <Alert variant="warning">
+      <p className="text-body">
+        Please verify your email. Until you do, you cannot send documents for review, appear in directories, send
+        messages or apply to offers.
+      </p>
+      <ResendVerification />
+    </Alert>
+  ) : null
+  const title = `Welcome, ${viewer.user.firstName ?? 'there'}`
+
+  // A manager of an organisation also sees how it is doing, beside the list of what is left to set up.
+  if (viewer.role === 'MANAGER' && viewer.membership?.status === 'ACTIVE' && viewer.organisation) {
+    const stats = await getOrganisationStats(viewer.organisation.id, viewer.organisation.type as OrgTypeKey)
+    return (
+      <main>
+        <PageHeader title={title} eyebrow={`Manager, ${viewer.organisation.name}`} />
+        <Container className="flex flex-col gap-lg py-xl">
+          {emailAlert}
+          <div className="grid items-start gap-lg lg:grid-cols-3">
+            <div className="flex flex-col gap-lg lg:col-span-2">
+              <StatGroup
+                title={viewer.organisation.type === 'BRAND' ? 'Players linked to you' : 'Players'}
+                stats={stats.players}
+                icon={Users}
+                tone="accent"
+                columns={2}
+              />
+              <StatGroup title="Offers" stats={stats.offers} icon={Briefcase} tone="secondary" columns={2} />
+              <StatGroup title="Applications" stats={stats.applications} icon={Inbox} tone="success" columns={2} />
+            </div>
+            <StartChecklist items={items} />
+          </div>
+        </Container>
+      </main>
+    )
+  }
+
   return (
     <main>
-      <PageHeader
-        title={`Welcome, ${viewer.user.firstName ?? 'there'}`}
-        eyebrow={viewer.role === 'PLAYER' ? 'Player' : 'Manager'}
-      />
+      <PageHeader title={title} eyebrow={viewer.role === 'PLAYER' ? 'Player' : 'Manager'} />
       <Container size="narrow" className="flex flex-col gap-lg py-xl">
-        {!viewer.user.isEmailVerified ? (
-          <Alert variant="warning">
-            <p className="text-body">
-              Please verify your email. Until you do, you cannot send documents for review, appear in directories, send
-              messages or apply to offers.
-            </p>
-            <ResendVerification />
-          </Alert>
-        ) : null}
+        {emailAlert}
         <StartChecklist items={items} />
       </Container>
     </main>

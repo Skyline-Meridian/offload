@@ -142,7 +142,8 @@ export async function leaveOrganisation(): Promise<FormState> {
     log.error('leave organisation failed', errorInfo(error))
     return { status: 'error', message: messages.genericError }
   }
-  return { status: 'ok', message: 'You have left the organisation.' }
+  // The page now shows the add or claim form.
+  redirect(routes.myOrganisation)
 }
 
 /** A manager with no organisation asks to manage an existing one. */

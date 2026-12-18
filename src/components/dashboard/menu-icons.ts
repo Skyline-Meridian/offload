@@ -16,7 +16,6 @@ import {
   ScrollText,
   Send,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
   Ticket,
   UserCheck,
@@ -31,7 +30,6 @@ import type { MenuIcon } from '@/lib/dashboard-menu'
 export const menuIcons: Record<MenuIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
   profile: UserRound,
-  verification: ShieldCheck,
   organisation: Building2,
   offers: Briefcase,
   applications: Inbox,

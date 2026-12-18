@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import { VerificationPanel } from '@/components/dashboard/verification-panel'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { toEditorData } from '@/components/players/editor/editor-data'
@@ -21,26 +22,33 @@ async function ManagerProfilePage({ userId }: { userId: string }): Promise<React
   return (
     <main>
       <PageHeader title="My profile" eyebrow="Manager" />
-      <Container size="narrow" className="py-xl">
-        <ManagerProfile
-          identity={{
-            firstName: user.firstName ?? '',
-            lastName: user.lastName ?? '',
-            dateOfBirth: toDateInputValue(user.dateOfBirth),
-            nationalities: user.nationalities,
-            personalPhone: user.personalPhone ?? '',
-            bio: user.bio ?? '',
-            profilePictureId: user.profilePictureId ?? '',
-          }}
-          reference={{
-            positions: [],
-            skills: [],
-            qualifications: [],
-            countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
-          }}
-          documentStatus={user.documentStatus}
-          isEmailVerified={user.isEmailVerified}
-        />
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <ManagerProfile
+            identity={{
+              firstName: user.firstName ?? '',
+              lastName: user.lastName ?? '',
+              dateOfBirth: toDateInputValue(user.dateOfBirth),
+              nationalities: user.nationalities,
+              personalPhone: user.personalPhone ?? '',
+              bio: user.bio ?? '',
+              profilePictureId: user.profilePictureId ?? '',
+            }}
+            reference={{
+              positions: [],
+              skills: [],
+              qualifications: [],
+              countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
+            }}
+          />
+        </div>
+        <div className="lg:col-span-1">
+          <VerificationPanel
+            kind="MANAGER"
+            documentStatus={user.documentStatus}
+            isEmailVerified={user.isEmailVerified}
+          />
+        </div>
       </Container>
     </main>
   )
@@ -55,6 +63,7 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
   const [profile, reference] = await Promise.all([getOwnPlayerProfile(viewer.user.id), getPlayerReferenceData()])
   if (!profile) notFound()
   const completeness = await completenessFor(profile)
+  const editorData = toEditorData({ ...profile, user: profile.user })
 
   return (
     <main>
@@ -64,16 +73,25 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
           <progress value={completeness.percent} max={100} className="w-full" />
         </label>
       </PageHeader>
-      <Container size="narrow" className="py-xl">
-        <PlayerEditor
-          data={toEditorData({ ...profile, user: profile.user })}
-          reference={{
-            positions: reference.positions.map((p) => ({ value: p.id, label: p.label })),
-            skills: reference.skills.map((s) => ({ value: s.id, label: s.label, kind: s.kind })),
-            qualifications: reference.qualifications.map((q) => ({ value: q.id, label: q.label })),
-            countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
-          }}
-        />
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <PlayerEditor
+            data={editorData}
+            reference={{
+              positions: reference.positions.map((p) => ({ value: p.id, label: p.label })),
+              skills: reference.skills.map((s) => ({ value: s.id, label: s.label, kind: s.kind })),
+              qualifications: reference.qualifications.map((q) => ({ value: q.id, label: q.label })),
+              countries: reference.countries.map((c) => ({ value: c.code, label: c.name })),
+            }}
+          />
+        </div>
+        <div className="lg:col-span-1">
+          <VerificationPanel
+            kind="PLAYER"
+            documentStatus={editorData.documentStatus}
+            isEmailVerified={editorData.isEmailVerified}
+          />
+        </div>
       </Container>
     </main>
   )

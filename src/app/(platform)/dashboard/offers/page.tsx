@@ -1,20 +1,50 @@
+import { Eye, Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
+import { closeOfferAction, copyOfferAction, deleteOfferAction } from '@/actions/offer'
+import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
+import { Pager } from '@/components/dashboard/pager'
+import { RowActionButton } from '@/components/dashboard/row-action-button'
+import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
-import { ManagerOffers } from '@/components/offers/manager-offers'
+import { OfferForm } from '@/components/offers/offer-form'
 import { Alert } from '@/components/ui/alert'
-import { LinkButton } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/empty-state'
+import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Icon } from '@/components/ui/icon'
+import { formatDate } from '@/lib/format/date'
+import { pageNumber, pageOfList } from '@/lib/pagination'
 import { loginWithNext, routes } from '@/lib/routes'
-import { listOrganisationOffers } from '@/server/dal/offers'
+import type { ManagerOfferRow } from '@/lib/view-models/offers'
+import { getOfferForEdit, getOfferReferenceData, listOrganisationOffers } from '@/server/dal/offers'
 import { getViewer } from '@/server/dal/viewer'
-import { canManageOffers } from '@/server/policies/offers'
+import { db } from '@/server/db'
+import { canEditOffer, canManageOffers } from '@/server/policies/offers'
 
 export const metadata: Metadata = { title: 'My offers' }
 
-export default async function MyOffersPage(): Promise<React.JSX.Element> {
+const statusBadge: Record<ManagerOfferRow['status'], { label: string; variant: BadgeVariant }> = {
+  DRAFT: { label: 'Draft', variant: 'neutral' },
+  PENDING: { label: 'Pending', variant: 'warning' },
+  PUBLISHED: { label: 'Published', variant: 'success' },
+  CLOSED: { label: 'Closed', variant: 'neutral' },
+  EXPIRED: { label: 'Expired', variant: 'neutral' },
+}
+
+const iconLink = 'text-heading hover:text-accent transition-fast p-2xs'
+
+/**
+ * One form to make an offer, with the table of the organisation's offers below it. Choosing the pencil of a row opens
+ * that offer in the form through `?edit=<id>`.
+ */
+export default async function MyOffersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<React.JSX.Element> {
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(routes.myOffers))
   if (!canManageOffers(viewer)) {
@@ -27,19 +57,136 @@ export default async function MyOffersPage(): Promise<React.JSX.Element> {
       </main>
     )
   }
-  const offers = await listOrganisationOffers(viewer.organisation.id)
+  const { edit, page: pageParam } = await searchParams
+  const organisationId = viewer.organisation.id
+  const [offers, reference, organisation] = await Promise.all([
+    listOrganisationOffers(organisationId),
+    getOfferReferenceData(),
+    db.organisation.findUnique({ where: { id: organisationId }, select: { mapAddress: true, placeId: true } }),
+  ])
+  const requested = typeof edit === 'string' && /^[0-9a-f-]{36}$/i.test(edit) ? edit : undefined
+  const found = requested ? await getOfferForEdit(organisationId, requested) : null
+  const editing = found && canEditOffer(viewer, { organisationId, status: found.status }) ? found : undefined
+  const list = pageOfList(offers, pageNumber(typeof pageParam === 'string' ? pageParam : undefined))
+
   return (
     <main>
       <PageHeader title="My offers" eyebrow="Manager" />
       <Container className="flex flex-col gap-lg py-xl">
-        <LinkButton href={`${routes.myOffers}/new`} className="self-start">
-          New offer
-        </LinkButton>
-        {offers.length === 0 ? (
-          <EmptyState title="No offers yet">Create your first offer to start receiving applications.</EmptyState>
-        ) : (
-          <ManagerOffers offers={offers} />
-        )}
+        <Card as="section">
+          <h2 className="text-h4">{editing ? `Edit ${editing.title || 'the draft'}` : 'Create an offer'}</h2>
+          <OfferForm
+            // A new form after an offer is added, so the last one is not left in the fields.
+            key={editing?.id ?? `new-${offers.length}`}
+            offer={editing}
+            positions={reference.positions.map((p) => ({ value: p.id, label: p.label }))}
+            skills={reference.skills.map((s) => ({ value: s.id, label: s.label }))}
+            defaultLocation={{ text: organisation?.mapAddress ?? '', placeId: organisation?.placeId ?? '' }}
+          />
+          {editing ? (
+            <Link href={routes.myOffers} className="text-link self-start">
+              Cancel
+            </Link>
+          ) : null}
+        </Card>
+
+        <StaffTable
+          caption="Your offers"
+          head={['Offer', 'Status', 'Published', 'Expires', 'Applications', 'Actions']}
+          empty="No offers yet. Create your first offer above to start receiving applications."
+        >
+          {list.rows.map((offer) => (
+            <Row key={offer.id}>
+              <Cell>
+                {offer.title}
+                {offer.closedByStaff ? (
+                  <>
+                    {' '}
+                    <Badge variant="error">Closed by Offload</Badge>
+                    {offer.closedReason ? <span className="text-hint block">Reason: {offer.closedReason}</span> : null}
+                  </>
+                ) : null}
+              </Cell>
+              <Cell>
+                <Badge variant={statusBadge[offer.status].variant}>{statusBadge[offer.status].label}</Badge>
+              </Cell>
+              <Cell>{offer.publishedAt ? formatDate(offer.publishedAt) : '–'}</Cell>
+              <Cell>{offer.expiresAt ? formatDate(offer.expiresAt) : '–'}</Cell>
+              <Cell>
+                {offer.applicationCount > 0 ? (
+                  <Link href={`${routes.applications}?offerId=${offer.id}`} className="text-link">
+                    {offer.applicationCount}
+                  </Link>
+                ) : (
+                  offer.applicationCount
+                )}
+              </Cell>
+              <Cell>
+                <div className="flex items-start gap-2xs">
+                  {['DRAFT', 'PENDING', 'PUBLISHED'].includes(offer.status) ? (
+                    <Link
+                      href={`${routes.myOffers}?edit=${offer.id}`}
+                      aria-label={`Edit ${offer.title}`}
+                      title={`Edit ${offer.title}`}
+                      className={iconLink}
+                    >
+                      <Icon icon={Pencil} size="md" />
+                    </Link>
+                  ) : null}
+                  {offer.status === 'PUBLISHED' ? (
+                    <>
+                      <Link
+                        href={routes.offer(offer.id)}
+                        aria-label={`View ${offer.title}`}
+                        title={`View ${offer.title}`}
+                        className={iconLink}
+                      >
+                        <Icon icon={Eye} size="md" />
+                      </Link>
+                      <ConfirmActionDialog
+                        action={closeOfferAction}
+                        hidden={{ offerId: offer.id }}
+                        icon="close"
+                        triggerLabel={`Close ${offer.title}`}
+                        title="Close this offer?"
+                        description="Players can no longer apply. The applications you already have stay."
+                        confirmLabel="Close the offer"
+                      />
+                    </>
+                  ) : null}
+                  {offer.canCopy ? (
+                    <RowActionButton
+                      action={copyOfferAction}
+                      icon="copy"
+                      label={`Copy ${offer.title}`}
+                      hidden={{ offerId: offer.id }}
+                    />
+                  ) : null}
+                  {offer.applicationCount === 0 ? (
+                    <ConfirmActionDialog
+                      action={deleteOfferAction}
+                      hidden={{ offerId: offer.id }}
+                      icon="delete"
+                      triggerLabel={`Delete ${offer.title}`}
+                      title="Delete this offer?"
+                      description="The offer is removed for good."
+                      confirmLabel="Delete"
+                    />
+                  ) : null}
+                </div>
+              </Cell>
+            </Row>
+          ))}
+        </StaffTable>
+        {list.total > 0 ? (
+          <Pager
+            basePath={routes.myOffers}
+            params={{ edit: editing?.id }}
+            page={list.page}
+            hasNext={list.hasNext}
+            total={list.total}
+          />
+        ) : null}
       </Container>
     </main>
   )

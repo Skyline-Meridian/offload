@@ -1,8 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 
 import { leaveOrganisation, resubmitOrganisation } from '@/actions/organisation'
+import { ConfirmActionDialog } from '@/components/dashboard/confirm-action-dialog'
 import { FormMessage } from '@/components/forms/form-message'
 import { SubmitButton } from '@/components/forms/submit-button'
 import type { OrganisationEditorData } from '@/components/organisations/editor/types'
@@ -10,6 +12,7 @@ import { Alert } from '@/components/ui/alert'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { idleFormState, type FormState } from '@/lib/form-state'
+import { routes } from '@/lib/routes'
 
 const statusLabels: Record<string, { label: string; variant: BadgeVariant }> = {
   DRAFT: { label: 'Draft', variant: 'neutral' },
@@ -22,7 +25,6 @@ const statusLabels: Record<string, { label: string; variant: BadgeVariant }> = {
 
 export function StatusPanel({ data }: { data: OrganisationEditorData }): React.JSX.Element {
   const [resubmitState, resubmit] = useActionState<FormState>(() => resubmitOrganisation(), idleFormState)
-  const [leaveState, leave] = useActionState<FormState>(() => leaveOrganisation(), idleFormState)
   const status = statusLabels[data.status] ?? { label: data.status, variant: 'neutral' as BadgeVariant }
   return (
     <Card className="gap-sm">
@@ -31,6 +33,11 @@ export function StatusPanel({ data }: { data: OrganisationEditorData }): React.J
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
       {data.statusReason ? <Alert variant="warning">{data.statusReason}</Alert> : null}
+      {data.status === 'PUBLISHED' ? (
+        <Link href={routes.orgPage(data.type, data.slug)} className="text-link self-start">
+          View the public page
+        </Link>
+      ) : null}
       {data.pendingChanges.length > 0 ? (
         <Alert>
           <p className="text-h5">Changes awaiting review</p>
@@ -52,18 +59,18 @@ export function StatusPanel({ data }: { data: OrganisationEditorData }): React.J
           <SubmitButton className="self-start">Send for review again</SubmitButton>
         </form>
       ) : null}
-      <form
-        action={leave}
-        className="flex flex-col gap-xs"
-        onSubmit={(event) => {
-          if (!window.confirm('Leave this organisation?')) event.preventDefault()
-        }}
-      >
-        <FormMessage state={leaveState} />
-        <SubmitButton variant="ghost" size="sm" className="self-start">
-          Leave this organisation
-        </SubmitButton>
-      </form>
+      <div className="self-start">
+        <ConfirmActionDialog
+          action={() => leaveOrganisation()}
+          hidden={{}}
+          icon="delete"
+          triggerLabel="Leave this organisation"
+          triggerText="Leave this organisation"
+          title="Leave this organisation?"
+          description={`You will stop managing ${data.name}, and your identity verification will no longer apply.`}
+          confirmLabel="Leave"
+        />
+      </div>
     </Card>
   )
 }

@@ -25,7 +25,21 @@ export function OfferForm({ offer, positions, skills, defaultLocation }: Props):
     <form action={formAction} className="flex flex-col gap-md" noValidate>
       <FormMessage state={state} />
       {offer ? <input type="hidden" name="offerId" value={offer.id} /> : null}
-      <TextField name="title" label="Title" defaultValue={offer?.title} isRequired errors={errors('title')} />
+      <div className="grid gap-md md:grid-cols-2">
+        <TextField name="title" label="Title" defaultValue={offer?.title} isRequired errors={errors('title')} />
+        <Select
+          name="paid"
+          label="Paid or unpaid"
+          placeholder="Choose…"
+          required
+          defaultValue={offer?.paid}
+          options={[
+            { value: 'PAID', label: 'Paid' },
+            { value: 'UNPAID', label: 'Unpaid' },
+          ]}
+          errors={errors('paid')}
+        />
+      </div>
       <RichTextEditor
         name="description"
         label="Description"
@@ -33,27 +47,25 @@ export function OfferForm({ offer, positions, skills, defaultLocation }: Props):
         errors={errors('description')}
         hint="Up to 5,000 characters."
       />
-      <Select
-        name="paid"
-        label="Paid or unpaid"
-        placeholder="Choose…"
-        required
-        defaultValue={offer?.paid}
-        options={[
-          { value: 'PAID', label: 'Paid' },
-          { value: 'UNPAID', label: 'Unpaid' },
-        ]}
-        errors={errors('paid')}
-      />
-      <Select
-        name="positionIds"
-        label="Positions"
-        options={positions}
-        multiple
-        defaultValue={offer?.positionIds}
-        hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
-      />
-      <Select name="skillIds" label="Skills" options={skills} multiple defaultValue={offer?.skillIds} />
+      <div className="grid items-start gap-md md:grid-cols-2">
+        <Select
+          name="positionIds"
+          label="Positions"
+          options={positions}
+          multiple
+          controlClassName="h-control-tall"
+          defaultValue={offer?.positionIds}
+          hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
+        />
+        <Select
+          name="skillIds"
+          label="Skills"
+          options={skills}
+          multiple
+          controlClassName="h-control-tall"
+          defaultValue={offer?.skillIds}
+        />
+      </div>
       <SingleAddressField
         name="locationText"
         label="Location"
