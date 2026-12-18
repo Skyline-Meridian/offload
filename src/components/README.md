@@ -16,7 +16,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `Card` | Bordered block | `as` |
 | `Alert` | Message block | `variant` info, success, warning, error |
 | `EmptyState` | Nothing to show | `title`, `action` |
-| `Spinner` | Loading indicator | `label` |
+| `Spinner` | Small loading indicator (buttons, lists, inline) | `label` |
+| `PageLoader` | Full-width loader for pages: the logo outline draws itself. Waits 200ms before it shows. Used by the `loading.tsx` files and the platform layout | `label` |
 | `Icon` | lucide icon with token sizes | `icon`, `size` |
 | `CheckList` | Lines each with a green tick in a circle (Why choose cards, benefits) | `items`, `size` |
 | `PlaceholderImage` | Missing image | |

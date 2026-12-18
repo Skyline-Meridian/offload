@@ -1,9 +1,5 @@
-import { Spinner } from '@/components/ui/spinner'
+import { PageLoader } from '@/components/ui/page-loader'
 
 export default function Loading(): React.JSX.Element {
-  return (
-    <div className="flex justify-center py-4xl">
-      <Spinner />
-    </div>
-  )
+  return <PageLoader />
 }

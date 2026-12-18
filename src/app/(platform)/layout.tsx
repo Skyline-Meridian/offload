@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 
 import { Alert } from '@/components/ui/alert'
-import { Spinner } from '@/components/ui/spinner'
+import { PageLoader } from '@/components/ui/page-loader'
 import { routes } from '@/lib/routes'
 import { getPaymentBanner } from '@/server/dal/billing'
 import { getViewer } from '@/server/dal/viewer'
@@ -39,13 +39,7 @@ async function TermsBanner(): Promise<React.JSX.Element | null> {
 
 export default function PlatformLayout({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center py-4xl">
-          <Spinner />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <Suspense fallback={null}>
         <TermsBanner />
       </Suspense>
