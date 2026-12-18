@@ -16,11 +16,15 @@ export function PlayerCard({ player }: { player: PlayerCardData }): React.JSX.El
           pictureFileId={player.pictureFileId}
           alt=""
           variant="card"
-          sizes="(min-width: 1025px) 25vw, 50vw"
+          sizes="(min-width: 1025px) 33vw, 50vw"
           hasEqp={player.hasEqp}
           hasJiff={player.hasJiff}
           isContractEndingSoon={player.isContractEndingSoon}
           isRetired={player.isRetired}
+          clubLogo={
+            player.clubLogoFileId && player.clubName ? { fileId: player.clubLogoFileId, name: player.clubName } : null
+          }
+          badgesAlign="end"
           className="aspect-square"
         />
         <span className="flex flex-col gap-2xs p-sm">

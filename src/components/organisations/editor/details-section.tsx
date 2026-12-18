@@ -2,7 +2,7 @@
 
 import { saveOrganisation } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { FullAddressField, SingleAddressField } from '@/components/forms/address-field'
+import { FullAddressField, groundAddressNames } from '@/components/forms/full-address-field'
 import { RichTextEditor } from '@/components/forms/rich-text-editor'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { UploadField } from '@/components/forms/upload-field'
@@ -41,13 +41,24 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
     <SectionCard id="details" title="Organisation details">
       <form action={formAction} className="flex flex-col gap-md" noValidate>
         <FormMessage state={state} />
-        <TextField
-          name="name"
-          label={fieldLabel(type, 'name')}
-          defaultValue={data.name}
-          isRequired
-          errors={errors('name')}
-        />
+        <div className="grid gap-md md:grid-cols-2">
+          <TextField
+            name="name"
+            label={fieldLabel(type, 'name')}
+            defaultValue={data.name}
+            isRequired
+            errors={errors('name')}
+          />
+          {sports ? (
+            <TextField
+              name="registrationNumber"
+              label={fieldLabel(type, 'registrationNumber')}
+              defaultValue={data.registrationNumber}
+              isRequired
+              errors={errors('registrationNumber')}
+            />
+          ) : null}
+        </div>
         {staff ? <input type="hidden" name="organisationId" value={data.id} /> : null}
         {staff ? (
           <input type="hidden" name="logoFileId" value={data.logoFileId} />
@@ -100,74 +111,52 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
           errors={errors('description')}
           hint="Up to 5,000 characters."
         />
-        <FullAddressField
-          value={data.address}
-          countries={reference.countries}
-          label={fieldLabel(type, 'address')}
-          errors={errors}
-        />
-
         {sports ? (
-          <>
-            <TextField
-              name="registrationNumber"
-              label={fieldLabel(type, 'registrationNumber')}
-              defaultValue={data.registrationNumber}
-              isRequired
-              errors={errors('registrationNumber')}
-            />
-            <SingleAddressField
-              name="trainingGround"
-              label="Training ground"
-              defaultValue={data.trainingGround}
-              defaultPlaceId={data.trainingGroundPlaceId}
-              errors={errors}
-            />
-            <SingleAddressField
-              name="playingGround"
-              label="Playing ground"
-              defaultValue={data.playingGround}
-              defaultPlaceId={data.playingGroundPlaceId}
-              errors={errors}
-            />
+          <div className="grid items-start gap-md md:grid-cols-2">
+            {leagues ? (
+              <Select
+                name="leagueIds"
+                label="Leagues"
+                options={reference.leagues}
+                multiple
+                controlClassName="h-control-tall"
+                defaultValue={data.leagueIds}
+                hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
+              />
+            ) : null}
             <TextField
               name="previousResults"
               label="Previous results"
               multiline
+              controlClassName="h-control-tall"
               defaultValue={data.previousResults}
               errors={errors('previousResults')}
               hint="Up to 2,000 characters."
             />
-          </>
+          </div>
         ) : null}
         {leagues ? (
-          <>
-            <Select
-              name="leagueIds"
-              label="Leagues"
-              options={reference.leagues}
-              multiple
-              defaultValue={data.leagueIds}
-              hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
-            />
+          <div className="grid gap-md md:grid-cols-2">
             <TextField name="level" label="Level" defaultValue={data.level} errors={errors('level')} />
-          </>
+          </div>
         ) : null}
         {type === 'INSTITUTION' ? (
-          <Select
-            name="institutionKind"
-            label="Type"
-            required
-            defaultValue={data.institutionKind}
-            options={[
-              { value: 'COLLEGE', label: 'College' },
-              { value: 'UNIVERSITY', label: 'University' },
-            ]}
-            errors={errors('institutionKind')}
-          />
+          <div className="grid gap-md md:grid-cols-2">
+            <Select
+              name="institutionKind"
+              label="Type"
+              required
+              defaultValue={data.institutionKind}
+              options={[
+                { value: 'COLLEGE', label: 'College' },
+                { value: 'UNIVERSITY', label: 'University' },
+              ]}
+              errors={errors('institutionKind')}
+            />
+          </div>
         ) : null}
         {type === 'BRAND' ? (
-          <>
+          <div className="grid gap-md md:grid-cols-2">
             <Select
               name="industryId"
               label="Industry"
@@ -187,19 +176,46 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
                 errors={errors('industryOther')}
               />
             ) : null}
+          </div>
+        ) : null}
+
+        <FullAddressField
+          value={data.address}
+          countries={reference.countries}
+          label={fieldLabel(type, 'address')}
+          errors={errors}
+        />
+        {sports ? (
+          <>
+            <FullAddressField
+              value={data.trainingGround}
+              countries={reference.countries}
+              label="Training ground"
+              names={groundAddressNames('trainingGround')}
+              errors={errors}
+            />
+            <FullAddressField
+              value={data.playingGround}
+              countries={reference.countries}
+              label="Playing ground"
+              names={groundAddressNames('playingGround')}
+              errors={errors}
+            />
           </>
         ) : null}
 
-        {socials.map((n) => (
-          <TextField
-            key={n.name}
-            name={n.name}
-            label={n.label}
-            defaultValue={data.social[n.name]}
-            errors={errors(n.name)}
-            hint="A handle or a link."
-          />
-        ))}
+        <div className="grid gap-md md:grid-cols-2">
+          {socials.map((n) => (
+            <TextField
+              key={n.name}
+              name={n.name}
+              label={n.label}
+              defaultValue={data.social[n.name]}
+              errors={errors(n.name)}
+              hint="A handle or a link."
+            />
+          ))}
+        </div>
         {staff ? (
           <input type="hidden" name="documentFileId" value={data.documentFileId} />
         ) : (

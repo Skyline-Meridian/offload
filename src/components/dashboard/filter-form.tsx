@@ -18,7 +18,7 @@ export function FilterForm({ basePath, keep, children }: Props): React.JSX.Eleme
         ? Object.entries(keep).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
         : null}
       {children}
-      <Button type="submit" size="sm">
+      <Button type="submit" size="sm" className="h-control">
         Filter
       </Button>
       <Link

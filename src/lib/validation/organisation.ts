@@ -3,7 +3,14 @@ import { z } from 'zod'
 
 import type { OrgTypeKey } from '@/lib/constants'
 import { normaliseSocial, type SocialNetwork } from '@/lib/format/social'
-import { emptyToUndefined, optionalDate, optionalInt, optionalText, stringList } from '@/lib/validation/fields'
+import {
+  emptyToUndefined,
+  optionalCoordinate,
+  optionalDate,
+  optionalInt,
+  optionalText,
+  stringList,
+} from '@/lib/validation/fields'
 
 const opt = <T extends z.ZodType>(schema: T) =>
   z.preprocess(emptyToUndefined, schema.optional()) as unknown as z.ZodType<z.output<T> | undefined>
@@ -82,6 +89,8 @@ const baseFields = {
   country,
   mapAddress: optionalText(300),
   placeId: opt(z.string().trim().max(300)),
+  latitude: optionalCoordinate(90),
+  longitude: optionalCoordinate(180),
   facebookUrl: social('facebook'),
   instagramUrl: social('instagram'),
   linkedinUrl: social('linkedin'),
@@ -94,8 +103,24 @@ const sportsFields = {
   registrationNumber: z.string().trim().min(1, 'Registration number is required').max(50, 'Use at most 50 characters'),
   trainingGround: optionalText(300),
   trainingGroundPlaceId: opt(z.string().trim().max(300)),
+  trainingGroundLine1: optionalText(200),
+  trainingGroundLine2: optionalText(200),
+  trainingGroundCity: optionalText(100),
+  trainingGroundRegion: optionalText(100),
+  trainingGroundPostcode: optionalText(20),
+  trainingGroundCountry: opt(country),
+  trainingGroundLatitude: optionalCoordinate(90),
+  trainingGroundLongitude: optionalCoordinate(180),
   playingGround: optionalText(300),
   playingGroundPlaceId: opt(z.string().trim().max(300)),
+  playingGroundLine1: optionalText(200),
+  playingGroundLine2: optionalText(200),
+  playingGroundCity: optionalText(100),
+  playingGroundRegion: optionalText(100),
+  playingGroundPostcode: optionalText(20),
+  playingGroundCountry: opt(country),
+  playingGroundLatitude: optionalCoordinate(90),
+  playingGroundLongitude: optionalCoordinate(180),
   previousResults: optionalText(2000),
 }
 
@@ -126,7 +151,13 @@ const schemas = {
 const typeOnlyFields: Record<string, readonly OrgTypeKey[]> = {
   registrationNumber: ['CLUB', 'UNION', 'INSTITUTION'],
   trainingGround: ['CLUB', 'UNION', 'INSTITUTION'],
+  trainingGroundLine1: ['CLUB', 'UNION', 'INSTITUTION'],
+  trainingGroundCity: ['CLUB', 'UNION', 'INSTITUTION'],
+  trainingGroundPostcode: ['CLUB', 'UNION', 'INSTITUTION'],
   playingGround: ['CLUB', 'UNION', 'INSTITUTION'],
+  playingGroundLine1: ['CLUB', 'UNION', 'INSTITUTION'],
+  playingGroundCity: ['CLUB', 'UNION', 'INSTITUTION'],
+  playingGroundPostcode: ['CLUB', 'UNION', 'INSTITUTION'],
   previousResults: ['CLUB', 'UNION', 'INSTITUTION'],
   leagueIds: ['CLUB', 'UNION'],
   level: ['CLUB', 'UNION'],
@@ -262,7 +293,7 @@ export function parseOrganisationFilters(params: Record<string, string | string[
     institutionKind: kind === 'COLLEGE' || kind === 'UNIVERSITY' ? kind : undefined,
     industry: one(params.industry),
     hasOffer: one(params.hasOffer) === 'yes',
-    sort: one(params.sort) === 'newest' ? 'newest' : 'name',
+    sort: one(params.sort) === 'name' ? 'name' : 'newest',
   }
 }
 
@@ -274,6 +305,6 @@ export function organisationFiltersToParams(f: OrganisationFilters): URLSearchPa
   if (f.institutionKind) out.set('institutionKind', f.institutionKind)
   if (f.industry) out.set('industry', f.industry)
   if (f.hasOffer) out.set('hasOffer', 'yes')
-  if (f.sort === 'newest') out.set('sort', 'newest')
+  if (f.sort === 'name') out.set('sort', 'name')
   return out
 }

@@ -7,8 +7,8 @@ import type { OfferDraftInput, OfferPublishInput } from '@/lib/validation/offer'
 import { offerPublishSchema } from '@/lib/validation/offer'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
-import { placeCoordinates, placeExists } from '@/server/integrations/places'
 import { notify } from '@/server/notify'
+import { resolveLocation } from '@/server/services/location'
 import { managersToNotify } from '@/server/services/organisations/members'
 import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server/sanitize'
 
@@ -51,48 +51,93 @@ async function writeRelations(tx: Tx, offerId: string, positionIds: string[], sk
 
 type Context = { organisationId: string; offeredBy: 'CLUB' | 'UNION' | 'INSTITUTION' | 'BRAND'; userId: string }
 
-/** Creates or updates a draft. The location defaults to the organisation's address. */
+const LOCATION_FIELDS = {
+  placeId: 'locationPlaceId',
+  latitude: 'locationLat',
+  longitude: 'locationLng',
+  lines: ['locationLine1', 'locationCity', 'locationPostcode'],
+} as const
+
+/**
+ * The location columns of an offer, from the address form. An address must be on the map; without any address, the
+ * location is empty (a new offer then takes the organisation's address, see `saveDraft`).
+ */
+async function locationColumns(
+  input: OfferDraftInput,
+  stored: { placeId: string | null; latitude: number | null; longitude: number | null },
+) {
+  const position = await resolveLocation(input as Record<string, unknown>, LOCATION_FIELDS, stored, 'location')
+  return {
+    locationText: input.locationText ?? null,
+    locationLine1: input.locationLine1 ?? null,
+    locationLine2: input.locationLine2 ?? null,
+    locationCity: input.locationCity ?? null,
+    locationRegion: input.locationRegion ?? null,
+    locationPostcode: input.locationPostcode ?? null,
+    locationCountry: position ? (input.locationCountry ?? null) : null,
+    locationPlaceId: position ? (input.locationPlaceId ?? null) : null,
+    locationLat: position?.latitude ?? null,
+    locationLng: position?.longitude ?? null,
+  }
+}
+
+/** Creates or updates a draft. A new offer with no location takes the organisation's address. */
 export async function saveDraft(ctx: Context, input: OfferDraftInput, offerId?: string): Promise<string> {
   const description = cleanDescription(input.description)
   return db.$transaction(async (tx) => {
     await assertReferences(tx, input.positionIds, input.skillIds)
-    if (input.locationPlaceId) {
-      if (!(await placeExists(input.locationPlaceId)))
-        throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
-    }
     let id = offerId
+    let stored = { placeId: null as string | null, latitude: null as number | null, longitude: null as number | null }
     if (offerId) {
       const existing = await ownOffer(tx, ctx.organisationId, offerId)
       if (existing.status !== 'DRAFT' && existing.status !== 'PENDING')
         throw new DomainError('bad-state', 'Only a draft can be saved as a draft.')
+      stored = { placeId: existing.locationPlaceId, latitude: existing.locationLat, longitude: existing.locationLng }
     }
-    const locationPlaceId = input.locationText ? (input.locationPlaceId ?? null) : null
-    const position = locationPlaceId ? await placeCoordinates(locationPlaceId) : null
     const base = {
       title: input.title ?? null,
       description: description || null,
       paid: input.paid ?? null,
-      locationText: input.locationText ?? null,
-      locationPlaceId,
-      locationLat: position?.latitude ?? null,
-      locationLng: position?.longitude ?? null,
+      ...(await locationColumns(input, stored)),
     }
     if (id) {
       await tx.offer.update({ where: { id }, data: base })
     } else {
       const org = await tx.organisation.findUniqueOrThrow({
         where: { id: ctx.organisationId },
-        select: { mapAddress: true, placeId: true, latitude: true, longitude: true },
+        select: {
+          mapAddress: true,
+          addressLine1: true,
+          addressLine2: true,
+          city: true,
+          region: true,
+          postcode: true,
+          country: true,
+          placeId: true,
+          latitude: true,
+          longitude: true,
+        },
       })
+      const noLocation = !base.locationLine1 && !base.locationCity && !base.locationPostcode && !base.locationText
       const created = await tx.offer.create({
         data: {
           ...base,
           organisationId: ctx.organisationId,
           offeredBy: ctx.offeredBy,
-          locationText: base.locationText ?? org.mapAddress,
-          locationPlaceId: base.locationText ? base.locationPlaceId : org.placeId,
-          locationLat: base.locationText ? base.locationLat : org.latitude,
-          locationLng: base.locationText ? base.locationLng : org.longitude,
+          ...(noLocation
+            ? {
+                locationText: org.mapAddress,
+                locationLine1: org.addressLine1,
+                locationLine2: org.addressLine2,
+                locationCity: org.city,
+                locationRegion: org.region,
+                locationPostcode: org.postcode,
+                locationCountry: org.country,
+                locationPlaceId: org.placeId,
+                locationLat: org.latitude,
+                locationLng: org.longitude,
+              }
+            : {}),
         },
       })
       id = created.id
@@ -128,7 +173,7 @@ export async function publish(ctx: Context, input: OfferPublishInput, offerId?: 
 export async function updateOffer(ctx: Context, offerId: string, input: OfferDraftInput): Promise<void> {
   const current = await db.offer.findFirst({
     where: { id: offerId, organisationId: ctx.organisationId },
-    select: { status: true },
+    select: { status: true, locationPlaceId: true, locationLat: true, locationLng: true },
   })
   if (!current) throw new DomainError('not-found', 'Offer not found.')
   if (!['DRAFT', 'PENDING', 'PUBLISHED'].includes(current.status))
@@ -141,21 +186,17 @@ export async function updateOffer(ctx: Context, offerId: string, input: OfferDra
   const description = cleanDescription(input.description)
   await db.$transaction(async (tx) => {
     await assertReferences(tx, input.positionIds, input.skillIds)
-    if (input.locationPlaceId && !(await placeExists(input.locationPlaceId))) {
-      throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
-    }
-    const locationPlaceId = input.locationText ? (input.locationPlaceId ?? null) : null
-    const position = locationPlaceId ? await placeCoordinates(locationPlaceId) : null
     await tx.offer.update({
       where: { id: offerId },
       data: {
         title: input.title ?? null,
         description: description || null,
         paid: input.paid ?? null,
-        locationText: input.locationText ?? null,
-        locationPlaceId,
-        locationLat: position?.latitude ?? null,
-        locationLng: position?.longitude ?? null,
+        ...(await locationColumns(input, {
+          placeId: current.locationPlaceId,
+          latitude: current.locationLat,
+          longitude: current.locationLng,
+        })),
       },
     })
     await writeRelations(tx, offerId, input.positionIds, input.skillIds)
@@ -240,6 +281,12 @@ export async function copyOffer(ctx: Context, offerId: string): Promise<string> 
         description: source.description,
         paid: source.paid,
         locationText: source.locationText,
+        locationLine1: source.locationLine1,
+        locationLine2: source.locationLine2,
+        locationCity: source.locationCity,
+        locationRegion: source.locationRegion,
+        locationPostcode: source.locationPostcode,
+        locationCountry: source.locationCountry,
         locationPlaceId: source.locationPlaceId,
         locationLat: source.locationLat,
         locationLng: source.locationLng,

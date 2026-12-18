@@ -1,12 +1,13 @@
 import 'server-only'
 
 import type { Prisma, UserRole } from '@/generated/prisma/client'
+import type { AuditAction } from '@/lib/audit-events'
 import { currentActor } from '@/server/context'
 import type { Tx } from '@/server/db'
 
 export type AuditInput = {
-  /** For example "verification.approved". Dotted, lower case. */
-  action: string
+  /** A name from `auditEvents` in `src/lib/audit-events.ts`, which also holds its label. */
+  action: AuditAction
   subjectType: string
   subjectId: string
   relatedUserIds?: string[]

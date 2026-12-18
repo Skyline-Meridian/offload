@@ -15,7 +15,6 @@ export type MenuContext = {
 export type MenuIcon =
   | 'dashboard'
   | 'profile'
-  | 'verification'
   | 'organisation'
   | 'offers'
   | 'applications'
@@ -64,12 +63,11 @@ const role =
 
 /**
  * One list per section, each item with one visible rule (ADM-1.1). Items whose condition is not met for a
- * manager (verification, subscription) stay in the menu and lead to a page that explains the next step (ADM-1.6).
+ * manager (subscription) stay in the menu and lead to a page that explains the next step (ADM-1.6).
  */
 const account: Definition[] = [
   { label: 'Dashboard', href: routes.dashboard, icon: 'dashboard', show: () => true },
-  { label: 'My profile', href: routes.profile, icon: 'profile', show: role('PLAYER', 'MANAGER') },
-  { label: 'Verification', href: routes.verification, icon: 'verification', show: role('PLAYER', 'MANAGER') },
+  { label: 'My profile', href: routes.profile, icon: 'profile', show: () => true },
   { label: 'Organisation', href: routes.myOrganisation, icon: 'organisation', show: role('MANAGER') },
   { label: 'Offers', href: routes.myOffers, icon: 'offers', show: role('MANAGER') },
   { label: 'Applications', href: routes.applications, icon: 'applications', show: role('MANAGER') },

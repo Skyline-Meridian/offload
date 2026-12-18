@@ -10,11 +10,12 @@ import { inapplicableFieldErrors, organisationSchema } from '@/lib/validation/or
 import {
   idSchema,
   reasonSchema,
-  referenceItemSchema,
+  referenceListSchema,
   referenceLists,
   settingsSchema,
   staffInviteSchema,
   staffRoles,
+  staffUpdateSchema,
   staffUserEditSchema,
   termsVersionSchema,
 } from '@/lib/validation/staff'
@@ -26,14 +27,14 @@ import { parseForm, runStaff } from '@/server/staff-action'
 import { reactivateUser, suspendUser } from '@/server/services/accounts/suspend'
 import { deleteAccount } from '@/server/services/accounts/delete'
 import {
-  changeStaffRole,
   inviteStaff,
   promoteToStaff,
   removeFromStaff,
   resendInvite,
+  updateStaff,
 } from '@/server/services/accounts/staff'
 import { removeManager } from '@/server/services/admin/organisations'
-import { saveReferenceItem } from '@/server/services/admin/reference'
+import { saveReferenceList } from '@/server/services/admin/reference'
 import { publishTermsVersion, saveSettings } from '@/server/services/admin/settings'
 import { sendPasswordResetLink, updateUserAsStaff } from '@/server/services/admin/users'
 import { closeOfferForViolation } from '@/server/services/offers'
@@ -291,20 +292,21 @@ export async function promoteToStaffAction(_prev: FormState, formData: FormData)
   )
 }
 
-export async function changeStaffRoleAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = parseForm(withId('userId').extend({ role: roleField }), formData)
+export async function updateStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('userId').extend(staffUpdateSchema.shape), formData)
   if (!parsed.ok) return parsed.state
-  return runStaff(
-    'users.changeRole',
-    () => changeStaffRole(parsed.data.userId as string, parsed.data.role),
-    'Role changed.',
-  )
+  const { userId, ...fields } = parsed.data as { userId: string } & z.output<typeof staffUpdateSchema>
+  return runStaff('staff.manage', (viewer) => updateStaff(viewer.user.id, userId, fields), 'Saved.')
 }
 
 export async function removeFromStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = parseForm(withId('userId'), formData)
+  const parsed = parseForm(withId('userId').extend({ confirmEmail: z.string().trim() }), formData)
   if (!parsed.ok) return parsed.state
-  return runStaff('users.changeRole', () => removeFromStaff(parsed.data.userId as string), 'Removed from staff.')
+  return runStaff(
+    'users.changeRole',
+    () => removeFromStaff(parsed.data.userId as string, parsed.data.confirmEmail),
+    'Done.',
+  )
 }
 
 // ─── Settings and reference data ────────────────────────────────────────
@@ -325,11 +327,17 @@ export async function publishTermsAction(_prev: FormState, formData: FormData): 
   )
 }
 
-export async function saveReferenceAction(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Saves one whole list: the order of the entries, the active and retired ones, and the new ones. */
+export async function saveReferenceListAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const list = z.enum(referenceLists).safeParse(formData.get('list'))
   if (!list.success) return { status: 'error', message: messages.genericError }
-  const isNew = formData.get('isNew') === 'true'
-  const parsed = parseForm(referenceItemSchema, formData)
-  if (!parsed.ok) return parsed.state
-  return runStaff('reference.manage', () => saveReferenceItem(list.data, parsed.data, isNew))
+  let payload: unknown
+  try {
+    payload = JSON.parse(String(formData.get('payload') ?? ''))
+  } catch {
+    return { status: 'error', message: messages.genericError }
+  }
+  const parsed = referenceListSchema.safeParse(payload)
+  if (!parsed.success) return { status: 'error', message: parsed.error.issues[0]?.message ?? messages.genericError }
+  return runStaff('reference.manage', () => saveReferenceList(list.data, parsed.data), 'Saved.')
 }

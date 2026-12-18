@@ -265,16 +265,16 @@ model User {
   createdById             String?        @db.Uuid
   updatedById             String?        @db.Uuid
 
-  account        Account?
-  sessions       Session[]
-  playerProfile  PlayerProfile?
-  memberships    OrganisationMember[]
-  notifications  Notification[]
-  messagesSent   Message[]                @relation("MessageSender")
-  parties        ConversationParty[]
-  verifications  VerificationRequest[]    @relation("VerificationUser")
-  consents       CookieConsent[]
-  tokens         Token[]
+  account       Account?
+  sessions      Session[]
+  playerProfile PlayerProfile?
+  memberships   OrganisationMember[]
+  notifications Notification[]
+  messagesSent  Message[]             @relation("MessageSender")
+  parties       ConversationParty[]
+  verifications VerificationRequest[] @relation("VerificationUser")
+  consents      CookieConsent[]
+  tokens        Token[]
 
   @@index([role, status])
   @@index([documentStatus])
@@ -539,26 +539,26 @@ model PlayerProfile {
   userId String @unique @db.Uuid
 
   // Playing information
-  primaryPositionId      String?   @db.Text
-  secondaryPositionId    String?   @db.Text
-  otherPositionId        String?   @db.Text
-  heightCm               Int?
-  weightKg               Int?
-  currentClubId          String?   @db.Uuid
-  currentClubText        String?
-  currentUnionId         String?   @db.Uuid
-  currentUnionText       String?
-  currentInstitutionId   String?   @db.Uuid
-  currentInstitutionText String?
-  contractEndDate        DateTime? @db.Date
-  rugbyCode              RugbyCode?
-  highestQualification   String?
-  isKeenToRelocate       Boolean   @default(false)
-  isRetired              Boolean   @default(false)
-  isOpenToBrandPartnership Boolean @default(false)
-  strengths              String?   @db.VarChar(500)
-  workOns                String?   @db.VarChar(500)
-  colourPersonality      String?
+  primaryPositionId        String?    @db.Text
+  secondaryPositionId      String?    @db.Text
+  otherPositionId          String?    @db.Text
+  heightCm                 Int?
+  weightKg                 Int?
+  currentClubId            String?    @db.Uuid
+  currentClubText          String?
+  currentUnionId           String?    @db.Uuid
+  currentUnionText         String?
+  currentInstitutionId     String?    @db.Uuid
+  currentInstitutionText   String?
+  contractEndDate          DateTime?  @db.Date
+  rugbyCode                RugbyCode?
+  highestQualification     String?
+  isKeenToRelocate         Boolean    @default(false)
+  isRetired                Boolean    @default(false)
+  isOpenToBrandPartnership Boolean    @default(false)
+  strengths                String?    @db.VarChar(500)
+  workOns                  String?    @db.VarChar(500)
+  colourPersonality        String?
 
   // Eligibility and caps
   isCapped  Boolean   @default(false)
@@ -772,16 +772,33 @@ model Organisation {
   youtubeUrl   String?
 
   // Type-specific
-  registrationNumber    String? // clubs, unions, colleges/universities
-  trainingGround        String?
-  trainingGroundPlaceId String?
-  playingGround         String?
-  playingGroundPlaceId  String?
-  previousResults       String?
-  level                 String? // clubs and unions
-  institutionKind       InstitutionKind? // colleges/universities
-  industryId            String? // brands
-  industryOther         String?          @db.VarChar(60) // brands, when the industry is "other"
+  registrationNumber      String? // clubs, unions, colleges/universities
+  trainingGround          String? // one-line address shown with the map
+  trainingGroundPlaceId   String?
+  // The training ground address as typed, with the position on the map (as the club address above)
+  trainingGroundLine1     String?
+  trainingGroundLine2     String?
+  trainingGroundCity      String?
+  trainingGroundRegion    String?
+  trainingGroundPostcode  String?
+  trainingGroundCountry   String?          @db.Char(2)
+  trainingGroundLatitude  Float?
+  trainingGroundLongitude Float?
+  playingGround           String? // one-line address shown with the map
+  playingGroundPlaceId    String?
+  playingGroundLine1      String?
+  playingGroundLine2      String?
+  playingGroundCity       String?
+  playingGroundRegion     String?
+  playingGroundPostcode   String?
+  playingGroundCountry    String?          @db.Char(2)
+  playingGroundLatitude   Float?
+  playingGroundLongitude  Float?
+  previousResults         String?
+  level                   String? // clubs and unions
+  institutionKind         InstitutionKind? // colleges/universities
+  industryId              String? // brands
+  industryOther           String?          @db.VarChar(60) // brands, when the industry is "other"
 
   documentFileId    String?   @db.Uuid // private File
   publishedAt       DateTime?
@@ -796,22 +813,22 @@ model Organisation {
 
   industry Industry? @relation(fields: [industryId], references: [id])
 
-  members          OrganisationMember[]
-  coaches          Coach[]
-  seasons          Season[]
-  trainingSessions TrainingSession[]
-  leagues          OrganisationLeague[]
-  pathways         ClubPathway[]               @relation("ClubPathwayOwner")
-  changeRequests   OrganisationChangeRequest[]
-  offers           Offer[]
-  subscriptions    Subscription[]
-  billingAccount   BillingAccount?
-  parties          ConversationParty[]
-  verifications    VerificationRequest[]       @relation("VerificationOrganisation")
-  playersAtClub        PlayerProfile[] @relation("PlayerCurrentClub")
-  playersAtUnion       PlayerProfile[] @relation("PlayerCurrentUnion")
-  playersAtInstitution PlayerProfile[] @relation("PlayerCurrentInstitution")
-  pathwayLinks         ClubPathway[]   @relation("PathwayInstitution")
+  members              OrganisationMember[]
+  coaches              Coach[]
+  seasons              Season[]
+  trainingSessions     TrainingSession[]
+  leagues              OrganisationLeague[]
+  pathways             ClubPathway[]               @relation("ClubPathwayOwner")
+  changeRequests       OrganisationChangeRequest[]
+  offers               Offer[]
+  subscriptions        Subscription[]
+  billingAccount       BillingAccount?
+  parties              ConversationParty[]
+  verifications        VerificationRequest[]       @relation("VerificationOrganisation")
+  playersAtClub        PlayerProfile[]             @relation("PlayerCurrentClub")
+  playersAtUnion       PlayerProfile[]             @relation("PlayerCurrentUnion")
+  playersAtInstitution PlayerProfile[]             @relation("PlayerCurrentInstitution")
+  pathwayLinks         ClubPathway[]               @relation("PathwayInstitution")
   playerLinks          PlayerBrand[]
 
   @@index([type, status, name])
@@ -971,8 +988,8 @@ model VerificationRequest {
   createdById           String?             @db.Uuid
   updatedById           String?             @db.Uuid
 
-  user         User?        @relation("VerificationUser", fields: [userId], references: [id])
-  organisation Organisation? @relation("VerificationOrganisation", fields: [organisationId], references: [id])
+  user         User?                  @relation("VerificationUser", fields: [userId], references: [id])
+  organisation Organisation?          @relation("VerificationOrganisation", fields: [organisationId], references: [id])
   documents    VerificationDocument[]
 
   @@index([subject, status, submittedAt])
@@ -993,31 +1010,37 @@ model VerificationDocument {
 // ─── Offers and applications (04) ───────────────────────────────────────
 
 model Offer {
-  id                   String       @id @default(uuid(7)) @db.Uuid
-  organisationId       String       @db.Uuid
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  organisationId       String           @db.Uuid
   offeredBy            OrganisationType // copied from the organisation at creation
-  title                String?      @db.VarChar(150) // required to publish; may be empty in a draft
+  title                String?          @db.VarChar(150) // required to publish; may be empty in a draft
   description          String? // formatted text; required to publish
   paid                 PaidStatus? // required to publish
   locationText         String? // one-line address; defaults to the organisation's address
+  locationLine1        String? // the address as typed, like the organisation address
+  locationLine2        String?
+  locationCity         String?
+  locationRegion       String?
+  locationPostcode     String?
+  locationCountry      String?          @db.Char(2)
   locationPlaceId      String? // Google place id
   locationLat          Float? // position of locationPlaceId, for the map tab
   locationLng          Float?
-  status               OfferStatus  @default(DRAFT)
+  status               OfferStatus      @default(DRAFT)
   publishedAt          DateTime? // set when published
   expiresAt            DateTime? // publishedAt + 30 days, never changed
   expiryReminderSentAt DateTime?
   closedAt             DateTime?
-  closedByStaffId      String?      @db.Uuid // set when staff close it for breaking the terms
+  closedByStaffId      String?          @db.Uuid // set when staff close it for breaking the terms
   closedReason         String?
-  copiedFromId         String?      @db.Uuid
-  legacyId             String?      @unique
-  createdAt            DateTime     @default(now())
-  updatedAt            DateTime     @updatedAt
-  createdById          String?      @db.Uuid
-  updatedById          String?      @db.Uuid
+  copiedFromId         String?          @db.Uuid
+  legacyId             String?          @unique
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  createdById          String?          @db.Uuid
+  updatedById          String?          @db.Uuid
 
-  organisation Organisation @relation(fields: [organisationId], references: [id])
+  organisation Organisation    @relation(fields: [organisationId], references: [id])
   positions    OfferPosition[]
   skills       OfferSkill[]
   applications Application[]

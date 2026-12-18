@@ -28,6 +28,8 @@ export const routes = {
   subscription: '/dashboard/subscription',
   billingSuccess: '/billing/success',
   myOffers: '/dashboard/offers',
+  /** The Create an offer tab of the offers page, with an offer open for editing. */
+  editOffer: (id: string) => `/dashboard/offers?tab=create&edit=${id}`,
   myApplications: '/dashboard/my-applications',
   /** A player's brand requests and brands. */
   myBrands: '/dashboard/brands',
@@ -48,7 +50,8 @@ export const routes = {
   media: (fileId: string, variant: string) => `/media/${fileId}/${variant}`,
   file: (fileId: string) => `/files/${fileId}`,
   profile: '/dashboard/profile',
-  verification: '/dashboard/verification',
+  /** Email and identity document status: the right column of the profile page. */
+  verification: '/dashboard/profile#verification',
   settings: '/dashboard/settings',
   acceptTerms: '/accept-terms',
   acceptInvite: '/accept-invite',

@@ -6,6 +6,7 @@ import { countryName } from '@/lib/countries'
 import { routes } from '@/lib/routes'
 import type { OrganisationFilters } from '@/lib/validation/organisation'
 import type {
+  GroundData,
   OrganisationCardData,
   OrganisationPageData,
   OrganisationPickerOption,
@@ -34,6 +35,7 @@ const pageSelect = {
   logoFileId: true,
   officialEmail: true,
   officialPhone: true,
+  registrationNumber: true,
   website: true,
   foundedYear: true,
   addressLine1: true,
@@ -44,6 +46,8 @@ const pageSelect = {
   country: true,
   mapAddress: true,
   placeId: true,
+  latitude: true,
+  longitude: true,
   facebookUrl: true,
   linkedinUrl: true,
   instagramUrl: true,
@@ -51,13 +55,34 @@ const pageSelect = {
   youtubeUrl: true,
   trainingGround: true,
   trainingGroundPlaceId: true,
+  trainingGroundLine1: true,
+  trainingGroundLine2: true,
+  trainingGroundCity: true,
+  trainingGroundRegion: true,
+  trainingGroundPostcode: true,
+  trainingGroundCountry: true,
+  trainingGroundLatitude: true,
+  trainingGroundLongitude: true,
   playingGround: true,
   playingGroundPlaceId: true,
+  playingGroundLine1: true,
+  playingGroundLine2: true,
+  playingGroundCity: true,
+  playingGroundRegion: true,
+  playingGroundPostcode: true,
+  playingGroundCountry: true,
+  playingGroundLatitude: true,
+  playingGroundLongitude: true,
   previousResults: true,
   level: true,
   institutionKind: true,
   industryOther: true,
   industry: { select: { label: true } },
+  members: {
+    where: { status: 'ACTIVE' },
+    select: { id: true, user: { select: { firstName: true, lastName: true } } },
+    orderBy: { createdAt: 'asc' },
+  },
   leagues: { select: { league: { select: { name: true, sortOrder: true } } } },
   coaches: {
     select: { id: true, name: true, jobRole: true, photoFileId: true, startDate: true, endDate: true },
@@ -76,6 +101,20 @@ const pageSelect = {
 } satisfies Prisma.OrganisationSelect
 
 type PageRow = Prisma.OrganisationGetPayload<{ select: typeof pageSelect }>
+
+/** A ground for the page: the address as typed (or the one-line text of an older record), and where it is. */
+function groundView(ground: {
+  text: string | null
+  placeId: string | null
+  lines: (string | null)[]
+  latitude: number | null
+  longitude: number | null
+}): GroundData | null {
+  const typed = ground.lines.filter(Boolean).join(', ')
+  const text = typed || ground.text
+  if (!text) return null
+  return { text, placeId: ground.placeId, latitude: ground.latitude, longitude: ground.longitude }
+}
 
 function toPageData(row: PageRow): OrganisationPageData {
   const type = row.type as OrgTypeKey
@@ -98,6 +137,7 @@ function toPageData(row: PageRow): OrganisationPageData {
     logoFileId: row.logoFileId,
     officialEmail: row.officialEmail,
     officialPhone: row.officialPhone,
+    registrationNumber: row.registrationNumber,
     website: row.website,
     foundedYear: row.foundedYear,
     address: {
@@ -110,9 +150,37 @@ function toPageData(row: PageRow): OrganisationPageData {
     },
     mapAddress: row.mapAddress,
     placeId: row.placeId,
+    latitude: row.latitude,
+    longitude: row.longitude,
     social: socials.filter((s): s is [string, string] => Boolean(s[1])).map(([label, url]) => ({ label, url })),
-    trainingGround: row.trainingGround ? { text: row.trainingGround, placeId: row.trainingGroundPlaceId } : null,
-    playingGround: row.playingGround ? { text: row.playingGround, placeId: row.playingGroundPlaceId } : null,
+    trainingGround: groundView({
+      text: row.trainingGround,
+      placeId: row.trainingGroundPlaceId,
+      lines: [
+        row.trainingGroundLine1,
+        row.trainingGroundLine2,
+        row.trainingGroundCity,
+        row.trainingGroundRegion,
+        row.trainingGroundPostcode,
+        countryName(row.trainingGroundCountry),
+      ],
+      latitude: row.trainingGroundLatitude,
+      longitude: row.trainingGroundLongitude,
+    }),
+    playingGround: groundView({
+      text: row.playingGround,
+      placeId: row.playingGroundPlaceId,
+      lines: [
+        row.playingGroundLine1,
+        row.playingGroundLine2,
+        row.playingGroundCity,
+        row.playingGroundRegion,
+        row.playingGroundPostcode,
+        countryName(row.playingGroundCountry),
+      ],
+      latitude: row.playingGroundLatitude,
+      longitude: row.playingGroundLongitude,
+    }),
     previousResults: row.previousResults,
     level: row.level,
     institutionKind: row.institutionKind,
@@ -121,6 +189,9 @@ function toPageData(row: PageRow): OrganisationPageData {
         ? row.industryOther
         : row.industry.label
       : null,
+    managers: row.members
+      .map((m) => ({ id: m.id, name: [m.user.firstName, m.user.lastName].filter(Boolean).join(' ') }))
+      .filter((m) => m.name !== ''),
     leagues: [...row.leagues].sort((a, b) => a.league.sortOrder - b.league.sortOrder).map((l) => l.league.name),
     coaches: row.coaches,
     seasons: row.seasons,
@@ -196,7 +267,7 @@ export async function listPlayersAtOrganisation(
       currentClubText: true,
       user: { select: { firstName: true, lastName: true, profilePictureId: true } },
       primaryPosition: { select: { label: true } },
-      currentClub: { select: { name: true } },
+      currentClub: { select: { name: true, logoFileId: true } },
       countries: { where: { kind: 'ELIGIBLE' }, select: { country: true }, orderBy: { country: 'asc' } },
       qualifications: { select: { qualificationId: true } },
     },
@@ -207,6 +278,7 @@ export async function listPlayersAtOrganisation(
     pictureFileId: row.user.profilePictureId,
     primaryPosition: row.primaryPosition?.label ?? null,
     clubName: row.currentClub?.name ?? row.currentClubText ?? null,
+    clubLogoFileId: row.currentClub?.logoFileId ?? null,
     heightCm: row.heightCm,
     weightKg: row.weightKg,
     eligibleCountries: row.countries.map((c) => c.country),
@@ -269,6 +341,7 @@ export async function listOrganisationMarkers(type: OrgTypeKey, filters: Organis
       country: true,
       latitude: true,
       longitude: true,
+      logoFileId: true,
     },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     take: 1000,
@@ -283,6 +356,7 @@ export async function listOrganisationMarkers(type: OrgTypeKey, filters: Organis
       href: routes.orgPage(r.type as OrgTypeKey, r.slug),
       lat: r.latitude,
       lng: r.longitude,
+      logoFileId: r.logoFileId,
     })
   }
   return { markers, withoutLocation: rows.length - markers.length }
@@ -345,16 +419,14 @@ export async function searchOrganisations(
   }
 }
 
-/** Up to 10 published organisations of a type, for the "current club" style pickers. */
-export async function searchOrganisationsForPicker(type: OrgTypeKey, q: string): Promise<OrganisationPickerOption[]> {
-  const text = q.trim().slice(0, 100)
-  if (text.length < 2) return []
-  const rows = await db.$queryRaw<OrganisationPickerOption[]>`
-    SELECT "id", "name", "city" FROM "Organisation"
-    WHERE "type" = ${type}::"OrganisationType" AND "status" = 'PUBLISHED' AND "deletedAt" IS NULL
-      AND immutable_unaccent(lower("name")) LIKE '%' || immutable_unaccent(lower(${text})) || '%'
-    ORDER BY "name" LIMIT 10`
-  return rows
+/** Every published organisation of a type, by name, for the dropdowns that pick an organisation. */
+export async function listOrganisationsForPicker(type: OrgTypeKey): Promise<OrganisationPickerOption[]> {
+  return db.organisation.findMany({
+    where: { type: type as OrganisationType, status: 'PUBLISHED', deletedAt: null },
+    select: { id: true, name: true, city: true },
+    orderBy: { name: 'asc' },
+    take: 2000,
+  })
 }
 
 // ─── Editor ─────────────────────────────────────────────────────────────

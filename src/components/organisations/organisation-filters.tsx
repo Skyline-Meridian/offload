@@ -63,8 +63,8 @@ export function OrganisationFilters({
         label="Sort by"
         defaultValue={filters.sort}
         options={[
-          { value: 'name', label: 'Name (A to Z)' },
           { value: 'newest', label: 'Newest' },
+          { value: 'name', label: 'Name (A to Z)' },
         ]}
       />
     </ListingFilterForm>

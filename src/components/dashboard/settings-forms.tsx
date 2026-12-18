@@ -10,10 +10,12 @@ import {
   setNewsletterAction,
   signOutEverywhere,
 } from '@/actions/account'
+import { ResendVerification } from '@/components/auth/resend-verification'
 import { ActionForm, FormPasswordField, FormTextField } from '@/components/forms/action-form'
 import { PasswordField } from '@/components/forms/password-field'
 import { FormMessage } from '@/components/forms/form-message'
 import { SubmitButton } from '@/components/forms/submit-button'
+import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card } from '@/components/ui/card'
 import { idleFormState, type FormState } from '@/lib/form-state'
@@ -48,16 +50,29 @@ function ButtonForm({
   )
 }
 
+/** The address, whether it is verified, and the form to change it. It sits on the profile page. */
 export function EmailSection({
   email,
   pendingEmail,
+  isEmailVerified,
 }: {
   email: string
   pendingEmail: string | null
+  isEmailVerified: boolean
 }): React.JSX.Element {
   return (
-    <Section title="Email address">
-      <p className="text-body">Your email is {email}.</p>
+    <Card as="section" className="gap-md">
+      <div className="flex flex-wrap items-center gap-sm">
+        <h2 className="text-h4">Email</h2>
+        <Badge variant={isEmailVerified ? 'success' : 'warning'}>{isEmailVerified ? 'Verified' : 'Not verified'}</Badge>
+      </div>
+      <p className="text-body break-all">{email}</p>
+      {!isEmailVerified ? (
+        <>
+          <p className="text-body">We sent a link to this address. Use it to verify your account.</p>
+          <ResendVerification />
+        </>
+      ) : null}
       {pendingEmail ? (
         <div className="flex flex-col gap-xs">
           <p className="text-body">We sent a link to {pendingEmail}. Your email changes when you use it.</p>
@@ -67,18 +82,18 @@ export function EmailSection({
           </div>
         </div>
       ) : null}
-      <ActionForm action={changeEmail} submitLabel="Change email">
+      <ActionForm action={changeEmail} submitLabel="Change email" guard="valid">
         <FormTextField name="email" label="New email address" type="email" autoComplete="email" isRequired />
         <FormPasswordField name="password" label="Your password" autoComplete="current-password" />
       </ActionForm>
-    </Section>
+    </Card>
   )
 }
 
 export function PasswordSection(): React.JSX.Element {
   return (
-    <Section title="Password">
-      <ActionForm action={changePassword} submitLabel="Change password">
+    <Section title="Change password">
+      <ActionForm action={changePassword} submitLabel="Change password" guard="valid">
         <FormPasswordField name="currentPassword" label="Current password" autoComplete="current-password" />
         <PasswordField name="password" label="New password" showRules />
         <FormPasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" />
@@ -104,7 +119,7 @@ export function SessionsSection(): React.JSX.Element {
 export function NewsletterSection({ optedIn }: { optedIn: boolean }): React.JSX.Element {
   return (
     <Section title="Newsletter">
-      <ActionForm action={setNewsletterAction} submitLabel="Save">
+      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed">
         <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
           Send me the Offload newsletter
         </Checkbox>
@@ -135,6 +150,7 @@ export function DeleteSection(): React.JSX.Element {
         action={deleteMyAccount}
         submitLabel="Delete my account"
         variant="danger"
+        guard="valid"
         confirm="Delete your account for good?"
       >
         <FormPasswordField name="password" label="Your password" autoComplete="current-password" />

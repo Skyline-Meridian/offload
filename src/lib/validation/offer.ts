@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { emptyToUndefined, optionalText, stringList } from '@/lib/validation/fields'
+import { emptyToUndefined, optionalCoordinate, optionalText, stringList } from '@/lib/validation/fields'
 
 const optionalString = (max: number) => optionalText(max)
 const paid = z.preprocess(emptyToUndefined, z.enum(['PAID', 'UNPAID']).optional()) as z.ZodType<
@@ -10,8 +10,20 @@ const paid = z.preprocess(emptyToUndefined, z.enum(['PAID', 'UNPAID']).optional(
 const shared = {
   positionIds: stringList(15),
   skillIds: stringList(60),
+  /** The one-line address shown with the map. */
   locationText: optionalString(300),
+  locationLine1: optionalString(200),
+  locationLine2: optionalString(200),
+  locationCity: optionalString(100),
+  locationRegion: optionalString(100),
+  locationPostcode: optionalString(20),
+  locationCountry: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().length(2, 'Choose a country').optional(),
+  ) as z.ZodType<string | undefined>,
   locationPlaceId: optionalString(300),
+  locationLat: optionalCoordinate(90),
+  locationLng: optionalCoordinate(180),
 }
 
 /** A draft can be saved with almost nothing filled in; the limits still apply. */

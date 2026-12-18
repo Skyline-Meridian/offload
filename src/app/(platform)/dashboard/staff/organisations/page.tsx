@@ -7,7 +7,6 @@ import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
-import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
@@ -85,36 +84,36 @@ export default async function StaffOrganisationsPage({
             options={options(subscriptionLabels)}
           />
         </FilterForm>
-        {list.rows.length === 0 ? (
-          <EmptyState title="No organisations found" />
-        ) : (
-          <StaffTable caption="Organisations" head={['Name', 'Type', 'Status', 'Country', 'Subscription', 'Added']}>
-            {list.rows.map((o) => (
-              <Row key={o.id}>
-                <Cell>
-                  <Link href={routes.staff.organisation(o.id)} className="text-link">
-                    {o.name}
-                  </Link>
-                </Cell>
-                <Cell>{ORG_TYPE_LABELS[o.type as OrgTypeKey]}</Cell>
-                <Cell>
-                  {o.status === 'PUBLISHED' ? (
-                    statusLabels.PUBLISHED
-                  ) : (
-                    <Badge variant="warning">{statusLabels[o.status]}</Badge>
-                  )}
-                </Cell>
-                <Cell>{countryName(o.country)}</Cell>
-                <Cell>
-                  {o.subscriptionStatus
-                    ? subscriptionLabels[o.subscriptionStatus as keyof typeof subscriptionLabels]
-                    : subscriptionLabels.NONE}
-                </Cell>
-                <Cell>{formatDate(o.createdAt)}</Cell>
-              </Row>
-            ))}
-          </StaffTable>
-        )}
+        <StaffTable
+          caption="Organisations"
+          head={['Name', 'Type', 'Status', 'Country', 'Subscription', 'Added']}
+          empty="No organisations found"
+        >
+          {list.rows.map((o) => (
+            <Row key={o.id}>
+              <Cell>
+                <Link href={routes.staff.organisation(o.id)} className="text-link">
+                  {o.name}
+                </Link>
+              </Cell>
+              <Cell>{ORG_TYPE_LABELS[o.type as OrgTypeKey]}</Cell>
+              <Cell>
+                {o.status === 'PUBLISHED' ? (
+                  statusLabels.PUBLISHED
+                ) : (
+                  <Badge variant="warning">{statusLabels[o.status]}</Badge>
+                )}
+              </Cell>
+              <Cell>{countryName(o.country)}</Cell>
+              <Cell>
+                {o.subscriptionStatus
+                  ? subscriptionLabels[o.subscriptionStatus as keyof typeof subscriptionLabels]
+                  : subscriptionLabels.NONE}
+              </Cell>
+              <Cell>{formatDate(o.createdAt)}</Cell>
+            </Row>
+          ))}
+        </StaffTable>
         <Pager
           basePath={routes.staff.organisations}
           params={params}

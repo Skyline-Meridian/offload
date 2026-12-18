@@ -22,6 +22,14 @@ export const staffUserEditSchema = identitySchema
   .pick({ firstName: true, lastName: true, dateOfBirth: true, nationalities: true, personalPhone: true, bio: true })
   .extend({ email: emailSchema })
 
+/** What a staff member keeps on their own profile: name, phone and picture. */
+export const ownProfileSchema = identitySchema.pick({
+  firstName: true,
+  lastName: true,
+  personalPhone: true,
+  profilePictureId: true,
+})
+
 export const changeEmailSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
 
 export const changePasswordSchema = z
@@ -46,6 +54,9 @@ export const staffInviteSchema = z.object({
   role: z.enum(staffRoles, 'Choose a role.'),
 })
 
+/** Editing a staff member: everything the invitation had except the email, which cannot change. */
+export const staffUpdateSchema = staffInviteSchema.omit({ email: true })
+
 export const acceptInviteSchema = z
   .object({ token: z.string().min(20), password: passwordSchema, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' })
@@ -69,18 +80,45 @@ export const referenceLists = [
 ] as const
 export type ReferenceList = (typeof referenceLists)[number]
 
-export const referenceItemSchema = z.object({
+/** What one entry of each list is called, for the headings and buttons of the editor. */
+export const referenceNouns: Record<ReferenceList, string> = {
+  positions: 'position',
+  'soft-skills': 'soft skill',
+  'game-skills': 'game skill',
+  qualifications: 'qualification',
+  leagues: 'league',
+  industries: 'industry',
+}
+
+const referenceListItemSchema = z.object({
   id: z
     .string()
     .trim()
     .min(1)
     .max(60)
-    .regex(/^[a-z0-9-]+$/, 'Use lower case letters, numbers and hyphens.'),
+    .regex(/^[a-z0-9_-]+$/, 'Use lower case letters, numbers, hyphens and underscores.'),
   label: z.string().trim().min(1, 'Enter a label.').max(100),
-  sortOrder: z.coerce.number().int().min(0).max(10000),
-  isActive: z.preprocess((v) => v === 'on' || v === 'true', z.boolean()),
-  country: z.preprocess(emptyToUndefined, z.string().length(2).optional()),
+  country: z.preprocess(emptyToUndefined, z.string().trim().length(2, 'Use a two-letter country code.').optional()),
+  isNew: z.boolean(),
 })
+
+/** A whole reference list as the editor sends it: the active entries in order, then the retired ones in order. */
+export const referenceListSchema = z
+  .object({
+    active: z.array(referenceListItemSchema).max(500),
+    inactive: z.array(referenceListItemSchema).max(500),
+  })
+  .refine(
+    (v) => new Set([...v.active, ...v.inactive].map((item) => item.id)).size === v.active.length + v.inactive.length,
+    { message: 'Two entries have the same id.' },
+  )
+  .transform((v) => {
+    const upper = <T extends { country?: string | undefined }>(item: T): T => ({
+      ...item,
+      country: item.country?.toUpperCase(),
+    })
+    return { active: v.active.map(upper), inactive: v.inactive.map(upper) }
+  })
 
 export const settingsSchema = z.object({
   emailFromName: z.string().trim().min(1).max(100),

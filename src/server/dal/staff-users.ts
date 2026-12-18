@@ -1,10 +1,11 @@
 import 'server-only'
 
 import type { Prisma } from '@/generated/prisma/client'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { UserFilters } from '@/lib/validation/staff-filters'
 import type { StaffUserRow } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 type FilterInput = Omit<UserFilters, 'page'>
 
@@ -40,14 +41,17 @@ export function userWhere(filters: FilterInput): Prisma.UserWhereInput {
 const fullName = (u: { firstName: string | null; lastName: string | null }): string =>
   [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unnamed'
 
-export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffUserRow>> {
+/** One database query: up to 35 users, which is five pages. */
+async function usersWindow(filters: FilterInput, windowIndex: number): Promise<QueryWindow<StaffUserRow>> {
+  'use cache'
+  cacheStaffWindow()
   const where = userWhere(filters)
   const [rows, total] = await Promise.all([
     db.user.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select: {
         id: true,
         firstName: true,
@@ -67,7 +71,7 @@ export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffU
     db.user.count({ where }),
   ])
   return {
-    rows: rows.slice(0, STAFF_PAGE_SIZE).map((u) => ({
+    rows: rows.map((u) => ({
       id: u.id,
       name: fullName(u),
       email: u.email,
@@ -78,10 +82,13 @@ export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffU
       organisationType: u.memberships[0]?.organisation.type ?? null,
       createdAt: u.createdAt,
     })),
-    page: filters.page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
+}
+
+export async function listStaffUsers(filters: UserFilters): Promise<Paged<StaffUserRow>> {
+  const { page, ...rest } = filters
+  return pageFrom(await usersWindow(rest, windowOf(page).index), page)
 }
 
 /** One user for the staff page. Message counts only, never message text (ADM-4.6). */

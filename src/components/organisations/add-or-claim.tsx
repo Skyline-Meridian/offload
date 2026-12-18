@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { addNewOrganisation, claimExistingOrganisation } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationSelect } from '@/components/forms/organisation-select'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { NewOrganisationFields } from '@/components/organisations/new-organisation-fields'
 import { Card } from '@/components/ui/card'
@@ -24,6 +24,7 @@ type Props = { countries: SelectOption[]; industries: SelectOption[] }
 /** Shown to a manager with no current organisation (03 section 7.1). */
 export function AddOrClaim({ countries, industries }: Props): React.JSX.Element {
   const [type, setType] = useState<OrgTypeKey | ''>('')
+  const [claimId, setClaimId] = useState('')
   const add = useSection(addNewOrganisation)
   const claim = useSection(claimExistingOrganisation)
   return (
@@ -33,7 +34,10 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
         label="Organisation type"
         options={typeOptions}
         placeholder="Choose…"
-        onValueChange={(v) => setType(v as OrgTypeKey | '')}
+        onValueChange={(v) => {
+          setType(v as OrgTypeKey | '')
+          setClaimId('')
+        }}
       />
       {type ? (
         <>
@@ -57,15 +61,18 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
             <h2 className="text-h4">Claim an existing organisation</h2>
             <form action={claim.formAction} className="flex flex-col gap-md" noValidate>
               <FormMessage state={claim.state} />
-              <OrganisationPicker
+              <OrganisationSelect
                 key={type}
                 name="organisationId"
                 label="Organisation"
                 type={type}
+                onValueChange={setClaimId}
                 errors={claim.errors('organisationId')}
                 hint="You will manage it only after Offload approves your request."
               />
-              <SubmitButton className="self-start">Send claim</SubmitButton>
+              <SubmitButton className="self-start" isDisabled={!claimId}>
+                Send claim
+              </SubmitButton>
             </form>
           </Card>
         </>

@@ -22,7 +22,7 @@ import type { OrganisationPickerOption } from '@/lib/view-models/organisations'
 import { runAsUser } from '@/server/context'
 import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
-import { searchOrganisations, searchOrganisationsForPicker, type OrganisationPage } from '@/server/dal/organisations'
+import { listOrganisationsForPicker, searchOrganisations, type OrganisationPage } from '@/server/dal/organisations'
 import { errorInfo, log } from '@/server/log'
 import { canEditOrganisation } from '@/server/policies/organisations'
 import { removeOrganisationFromProfile } from '@/server/services/organisations/members'
@@ -142,7 +142,8 @@ export async function leaveOrganisation(): Promise<FormState> {
     log.error('leave organisation failed', errorInfo(error))
     return { status: 'error', message: messages.genericError }
   }
-  return { status: 'ok', message: 'You have left the organisation.' }
+  // The page now shows the add or claim form.
+  redirect(routes.myOrganisation)
 }
 
 /** A manager with no organisation asks to manage an existing one. */
@@ -254,11 +255,11 @@ export async function checkDuplicateOrganisations(input: {
   })
 }
 
-/** Search for published organisations of one type: claim picker and current-club pickers. */
-export async function searchOrganisationOptions(type: string, q: string): Promise<OrganisationPickerOption[]> {
+/** All published organisations of one type, for the dropdown where a manager claims an organisation. */
+export async function listOrganisationOptions(type: string): Promise<OrganisationPickerOption[]> {
   const parsed = typeSchema.safeParse(type)
   if (!parsed.success) return []
-  return searchOrganisationsForPicker(parsed.data, q)
+  return listOrganisationsForPicker(parsed.data)
 }
 
 export async function loadMoreOrganisations(

@@ -37,7 +37,7 @@ const cardSelect = {
   currentClubText: true,
   user: { select: { firstName: true, lastName: true, profilePictureId: true } },
   primaryPosition: { select: { label: true } },
-  currentClub: { select: { name: true } },
+  currentClub: { select: { name: true, logoFileId: true } },
   countries: { where: { kind: 'ELIGIBLE' }, select: { country: true }, orderBy: { country: 'asc' } },
   qualifications: { select: { qualificationId: true } },
 } satisfies Prisma.PlayerProfileSelect
@@ -51,6 +51,7 @@ function toCard(row: CardRow, today: Date): PlayerCardData {
     pictureFileId: row.user.profilePictureId,
     primaryPosition: row.primaryPosition?.label ?? null,
     clubName: row.currentClub?.name ?? row.currentClubText ?? null,
+    clubLogoFileId: row.currentClub?.logoFileId ?? null,
     heightCm: row.heightCm,
     weightKg: row.weightKg,
     eligibleCountries: row.countries.map((c) => c.country),

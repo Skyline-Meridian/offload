@@ -23,10 +23,10 @@ export default async function StaffSettingsPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title="Site settings" eyebrow="Administrators" />
-      <Container size="narrow" className="flex flex-col gap-lg py-xl">
+      <Container className="grid gap-lg py-xl md:grid-cols-2">
         <Card as="section">
-          <h2 className="text-h4">Email</h2>
-          <ActionForm action={saveSettingsAction} submitLabel="Save">
+          <h2 className="text-h4">Email settings</h2>
+          <ActionForm action={saveSettingsAction} submitLabel="Save" guard="changed">
             <FormTextField name="emailFromName" label="Sender name" defaultValue={fromName ?? ''} isRequired />
             <FormTextField
               name="emailFromAddress"
@@ -54,6 +54,7 @@ export default async function StaffSettingsPage(): Promise<React.JSX.Element> {
           <ActionForm
             action={publishTermsAction}
             submitLabel="Publish new version"
+            guard="valid"
             confirm="Ask everyone to accept the new terms?"
           >
             <FormTextField name="version" label="New version" isRequired />

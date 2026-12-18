@@ -58,7 +58,7 @@ export default async function OrganisationPage(): Promise<React.JSX.Element> {
   return (
     <main>
       <PageHeader title={organisation.name} eyebrow="My organisation" />
-      <Container size="narrow" className="py-xl">
+      <Container className="py-xl">
         <OrganisationEditor
           data={toOrganisationEditorData(organisation, viewer.user.id)}
           reference={{

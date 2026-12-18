@@ -8,6 +8,7 @@ import { audit } from '@/server/audit'
 import type { Viewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
 import { getStripe } from '@/server/integrations/stripe'
+import { errorInfo, log } from '@/server/log'
 import { lockBilling, syncSubscription } from '@/server/services/billing/sync'
 import { notifyManagers } from '@/server/services/billing/notify'
 import { requireBillingPermission } from '@/server/services/billing/permissions'
@@ -101,9 +102,15 @@ export async function retirePlan(staff: Viewer, planId: string): Promise<void> {
   requirePlansPermission(staff)
   const plan = await db.plan.findUnique({ where: { id: planId }, include: { prices: true } })
   if (!plan) throw new DomainError('not-found', 'Plan not found.')
+  // Stripe first. If it cannot be changed, stop here so Offload and Stripe never disagree. Turning a price off that is
+  // already off is harmless, so the same action can simply be tried again.
   const stripe = getStripe()
-  for (const price of plan.prices)
-    await stripe.prices.update(price.stripePriceId, { active: false }).catch(() => undefined)
+  try {
+    for (const price of plan.prices) await stripe.prices.update(price.stripePriceId, { active: false })
+  } catch (error) {
+    log.error('retiring a plan failed at Stripe', { planId, ...errorInfo(error) })
+    throw new DomainError('stripe-failed', 'Stripe could not be reached, so the plan was not retired. Try again.')
+  }
   await db.$transaction(async (tx) => {
     await tx.plan.update({ where: { id: planId }, data: { isActive: false } })
     await audit(tx, { action: 'billing.plan.retire', subjectType: 'Plan', subjectId: planId })

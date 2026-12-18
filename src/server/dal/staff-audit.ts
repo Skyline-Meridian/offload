@@ -1,10 +1,11 @@
 import 'server-only'
 
 import type { Prisma } from '@/generated/prisma/client'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { AuditFilters } from '@/lib/validation/staff-filters'
 import type { AuditRow } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 type EventRow = {
   id: string
@@ -79,25 +80,66 @@ const select = {
   after: true,
 } as const
 
-/** Staff search the audit log by person, organisation, event type and date range (ADM-12.3). */
-export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
+const MATCH_LIMIT = 200
+
+/** Ids of the people whose name or email contains every word of the text. */
+async function findUserIds(text: string): Promise<string[]> {
+  const words = text.split(/\s+/).filter(Boolean)
+  const rows = await db.user.findMany({
+    where: {
+      AND: words.map((word) => ({
+        OR: [
+          { firstName: { contains: word, mode: 'insensitive' as const } },
+          { lastName: { contains: word, mode: 'insensitive' as const } },
+          { email: { contains: word, mode: 'insensitive' as const } },
+        ],
+      })),
+    },
+    select: { id: true },
+    take: MATCH_LIMIT,
+  })
+  return rows.map((r) => r.id)
+}
+
+async function findOrganisationIds(text: string): Promise<string[]> {
+  const rows = await db.organisation.findMany({
+    where: { name: { contains: text, mode: 'insensitive' } },
+    select: { id: true },
+    take: MATCH_LIMIT,
+  })
+  return rows.map((r) => r.id)
+}
+
+/** Every event name that is in the table. The Event filter adds the ones that are not in `auditEvents` (older data). */
+export async function listAuditActions(): Promise<string[]> {
+  const rows = await db.auditEvent.findMany({
+    distinct: ['action'],
+    select: { action: true },
+    orderBy: { action: 'asc' },
+  })
+  return rows.map((r) => r.action)
+}
+
+/** One database query: up to 35 events, which is five pages. */
+async function auditWindow(filters: Omit<AuditFilters, 'page'>, windowIndex: number): Promise<QueryWindow<AuditRow>> {
+  'use cache'
+  cacheStaffWindow()
   const and: Prisma.AuditEventWhereInput[] = []
-  if (filters.userId)
+  if (filters.user) {
+    const ids = await findUserIds(filters.user)
     and.push({
       OR: [
-        { actorId: filters.userId },
-        { relatedUserIds: { has: filters.userId } },
-        { subjectType: 'User', subjectId: filters.userId },
+        { actorId: { in: ids } },
+        { relatedUserIds: { hasSome: ids } },
+        { subjectType: 'User', subjectId: { in: ids } },
       ],
     })
-  if (filters.organisationId)
-    and.push({
-      OR: [
-        { relatedOrgId: filters.organisationId },
-        { subjectType: 'Organisation', subjectId: filters.organisationId },
-      ],
-    })
-  if (filters.action) and.push({ action: { startsWith: filters.action } })
+  }
+  if (filters.organisation) {
+    const ids = await findOrganisationIds(filters.organisation)
+    and.push({ OR: [{ relatedOrgId: { in: ids } }, { subjectType: 'Organisation', subjectId: { in: ids } }] })
+  }
+  if (filters.actions.length > 0) and.push({ action: { in: filters.actions } })
   if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
   if (filters.to)
     and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
@@ -106,18 +148,19 @@ export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow
     db.auditEvent.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select,
     }),
     db.auditEvent.count({ where }),
   ])
-  return {
-    rows: await toRows(events.slice(0, STAFF_PAGE_SIZE)),
-    page: filters.page,
-    hasNext: events.length > STAFF_PAGE_SIZE,
-    total,
-  }
+  return { rows: await toRows(events), total }
+}
+
+/** Staff search the audit log by person, organisation, event and date range (ADM-12.3). */
+export async function searchAudit(filters: AuditFilters): Promise<Paged<AuditRow>> {
+  const { page, ...rest } = filters
+  return pageFrom(await auditWindow(rest, windowOf(page).index), page)
 }
 
 /** The timeline on a user or organisation page: events by them, about them or tied to them, newest first. */

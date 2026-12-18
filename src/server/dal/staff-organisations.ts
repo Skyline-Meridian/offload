@@ -1,12 +1,13 @@
 import 'server-only'
 
 import type { Prisma } from '@/generated/prisma/client'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { OrganisationFilters } from '@/lib/validation/staff-filters'
 import type { StaffOrganisationRow } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
-function organisationWhere(filters: OrganisationFilters): Prisma.OrganisationWhereInput {
+function organisationWhere(filters: Omit<OrganisationFilters, 'page'>): Prisma.OrganisationWhereInput {
   const and: Prisma.OrganisationWhereInput[] = [{ deletedAt: null }]
   if (filters.q) and.push({ name: { contains: filters.q, mode: 'insensitive' } })
   if (filters.type) and.push({ type: filters.type })
@@ -17,14 +18,20 @@ function organisationWhere(filters: OrganisationFilters): Prisma.OrganisationWhe
   return { AND: and }
 }
 
-export async function listStaffOrganisations(filters: OrganisationFilters): Promise<Paged<StaffOrganisationRow>> {
+/** One database query: up to 35 organisations, which is five pages. */
+async function organisationsWindow(
+  filters: Omit<OrganisationFilters, 'page'>,
+  windowIndex: number,
+): Promise<QueryWindow<StaffOrganisationRow>> {
+  'use cache'
+  cacheStaffWindow()
   const where = organisationWhere(filters)
   const [rows, total] = await Promise.all([
     db.organisation.findMany({
       where,
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      skip: (filters.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select: {
         id: true,
         name: true,
@@ -43,7 +50,7 @@ export async function listStaffOrganisations(filters: OrganisationFilters): Prom
     db.organisation.count({ where }),
   ])
   return {
-    rows: rows.slice(0, STAFF_PAGE_SIZE).map((o) => ({
+    rows: rows.map((o) => ({
       id: o.id,
       name: o.name,
       type: o.type,
@@ -52,10 +59,13 @@ export async function listStaffOrganisations(filters: OrganisationFilters): Prom
       subscriptionStatus: o.subscriptions[0]?.status ?? null,
       createdAt: o.createdAt,
     })),
-    page: filters.page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
+}
+
+export async function listStaffOrganisations(filters: OrganisationFilters): Promise<Paged<StaffOrganisationRow>> {
+  const { page, ...rest } = filters
+  return pageFrom(await organisationsWindow(rest, windowOf(page).index), page)
 }
 
 /** The extra facts on the staff page of an organisation: managers with their email, subscription, counts. */

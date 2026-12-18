@@ -16,21 +16,30 @@ import { routes } from '@/lib/routes'
 /** The photo hero: a rounded photo of a player with the outline logo across it. */
 export function HomeHero(): React.JSX.Element {
   return (
-    <section className="px-xs pt-xs" aria-labelledby="home-title">
-      <div className="on-dark bg-heading min-h-hero rounded-pill relative flex items-center justify-center overflow-hidden">
-        <Image src="/images/home/hero-background.jpeg" alt="" fill priority sizes="100vw" className="object-cover" />
-        <h1 id="home-title" className="sr-only">
-          {SITE_NAME}: women’s rugby recruitment
-        </h1>
-        <Image
-          src="/images/brand/logo-white-outline.svg"
-          alt={SITE_NAME}
-          width={1200}
-          height={347}
-          priority
-          className="max-w-content relative h-auto w-3/4"
-        />
-      </div>
+    <section className="pt-xs" aria-labelledby="home-title">
+      <Container>
+        <div className="on-dark bg-heading min-h-hero rounded-pill relative flex items-center justify-center overflow-hidden">
+          <Image
+            src="/images/home/hero-background.jpeg"
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 87.5rem) 87.5rem, 100vw"
+            className="object-cover"
+          />
+          <h1 id="home-title" className="sr-only">
+            {SITE_NAME}: women’s rugby recruitment
+          </h1>
+          <Image
+            src="/images/brand/logo-white-outline.svg"
+            alt={SITE_NAME}
+            width={1200}
+            height={347}
+            priority
+            className="max-w-content relative h-auto w-3/4"
+          />
+        </div>
+      </Container>
     </section>
   )
 }

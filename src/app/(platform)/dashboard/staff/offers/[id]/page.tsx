@@ -27,7 +27,7 @@ export default async function StaffOfferPage({
   if (!offer || !state) notFound()
   return (
     <main>
-      <Container size="narrow" className="flex flex-col gap-lg py-xl">
+      <Container className="flex flex-col gap-lg py-xl">
         <OfferView
           offer={offer}
           apply={

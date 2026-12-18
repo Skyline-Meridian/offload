@@ -1,13 +1,7 @@
 import 'server-only'
 
+import type { AccountSettings } from '@/lib/view-models/account'
 import { db } from '@/server/db'
-
-export type AccountSettings = {
-  email: string
-  pendingEmail: string | null
-  isNewsletterOptedIn: boolean
-  isEmailVerified: boolean
-}
 
 export async function getAccountSettings(userId: string): Promise<AccountSettings | null> {
   return db.user.findUnique({
