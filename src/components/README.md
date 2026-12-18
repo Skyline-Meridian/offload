@@ -77,7 +77,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `PinMap` | A Google map with one draggable pin (click the map to move it); part of the address form, so it loads with the page |
 | `RichTextEditor` | Bold, italic, lists and links; the server cleans the HTML again |
 | `OrganisationSelect` | A dropdown with a search box of the published organisations of one type (hidden id field) |
-| `OrganisationOrText` | Pick an organisation on Offload from the dropdown, or choose "Not on Offload" and type its name; only one of the two is sent (player current club, club pathways) |
+| `OrganisationOrText` | One field: type to list the organisations on Offload and choose one, or leave what you typed as plain text; sends the id or the text, never both (player current club, club pathways) |
 
 ### shared/
 
