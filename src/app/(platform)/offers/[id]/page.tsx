@@ -44,7 +44,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
 
   return (
     <main>
-      <Container size="narrow" className="py-xl">
+      <Container className="py-xl">
         <OfferView
           offer={offer}
           apply={
