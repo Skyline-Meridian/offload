@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
       { source: '/checkout', destination: '/pricing', permanent: true },
       { source: '/checkout/', destination: '/pricing', permanent: true },
       { source: '/jobs', destination: '/offers', permanent: true },
+      // Verification moved to the profile page; links in earlier emails and notifications still work
+      { source: '/dashboard/verification', destination: '/dashboard/profile#verification', permanent: false },
     ]
   },
 }

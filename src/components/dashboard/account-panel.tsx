@@ -2,7 +2,7 @@
 
 import { submitManagerDocumentAction } from '@/actions/organisation'
 import { submitIdentityDocument } from '@/actions/player'
-import { ResendVerification } from '@/components/auth/resend-verification'
+import { EmailSection, NewsletterSection, PasswordSection } from '@/components/dashboard/settings-forms'
 import { FormMessage } from '@/components/forms/form-message'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { UploadField } from '@/components/forms/upload-field'
@@ -10,6 +10,7 @@ import { Alert } from '@/components/ui/alert'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { useSection } from '@/hooks/use-section'
+import type { AccountSettings } from '@/lib/view-models/account'
 
 const documentLabels: Record<string, { label: string; variant: BadgeVariant; text: string }> = {
   NONE: {
@@ -36,13 +37,13 @@ const documentLabels: Record<string, { label: string; variant: BadgeVariant; tex
 }
 
 type Props = {
-  /** Players and managers send their document through different actions. */
-  kind: 'PLAYER' | 'MANAGER'
+  /** Players and managers send their document through different actions. Staff have no identity document. */
+  kind: 'PLAYER' | 'MANAGER' | 'STAFF'
   documentStatus: string
-  isEmailVerified: boolean
+  account: AccountSettings
 }
 
-function DocumentUpload({ kind }: Pick<Props, 'kind'>): React.JSX.Element {
+function DocumentUpload({ kind }: { kind: 'PLAYER' | 'MANAGER' }): React.JSX.Element {
   const { state, formAction, errors } = useSection(
     kind === 'PLAYER' ? submitIdentityDocument : submitManagerDocumentAction,
   )
@@ -63,39 +64,49 @@ function DocumentUpload({ kind }: Pick<Props, 'kind'>): React.JSX.Element {
   )
 }
 
-/** The email and identity document status, with what to do next. It sits beside the profile, on the right. */
-export function VerificationPanel({ kind, documentStatus, isEmailVerified }: Props): React.JSX.Element {
+function IdentityDocumentCard({
+  kind,
+  documentStatus,
+  isEmailVerified,
+}: {
+  kind: 'PLAYER' | 'MANAGER'
+  documentStatus: string
+  isEmailVerified: boolean
+}): React.JSX.Element {
   const document = documentLabels[documentStatus] ?? documentLabels.NONE!
   const canUpload = isEmailVerified && documentStatus !== 'VERIFIED' && documentStatus !== 'AWAITING_REVIEW'
   return (
+    <Card as="section">
+      <div className="flex flex-wrap items-center gap-sm">
+        <h2 className="text-h4">Identity document</h2>
+        <Badge variant={document.variant}>{document.label}</Badge>
+      </div>
+      <p className="text-body">{document.text}</p>
+      {!isEmailVerified ? (
+        <Alert variant="info">Verify your email first. Then you can send your document.</Alert>
+      ) : null}
+      {canUpload ? <DocumentUpload kind={kind} /> : null}
+    </Card>
+  )
+}
+
+/**
+ * The right column of the profile page, for every role: the email (verified or not, and how to change it), the identity
+ * document, the password and the newsletter.
+ */
+export function AccountPanel({ kind, documentStatus, account }: Props): React.JSX.Element {
+  return (
     <div id="verification" className="flex flex-col gap-md">
-      <Card as="section">
-        <div className="flex flex-wrap items-center gap-sm">
-          <h2 className="text-h4">Email</h2>
-          <Badge variant={isEmailVerified ? 'success' : 'warning'}>
-            {isEmailVerified ? 'Verified' : 'Not verified'}
-          </Badge>
-        </div>
-        {isEmailVerified ? (
-          <p className="text-body">Your email address is verified.</p>
-        ) : (
-          <>
-            <p className="text-body">We sent a link to your email address. Use it to verify your account.</p>
-            <ResendVerification />
-          </>
-        )}
-      </Card>
-      <Card as="section">
-        <div className="flex flex-wrap items-center gap-sm">
-          <h2 className="text-h4">Identity document</h2>
-          <Badge variant={document.variant}>{document.label}</Badge>
-        </div>
-        <p className="text-body">{document.text}</p>
-        {!isEmailVerified ? (
-          <Alert variant="info">Verify your email first. Then you can send your document.</Alert>
-        ) : null}
-        {canUpload ? <DocumentUpload kind={kind} /> : null}
-      </Card>
+      <EmailSection
+        email={account.email}
+        pendingEmail={account.pendingEmail}
+        isEmailVerified={account.isEmailVerified}
+      />
+      {kind === 'STAFF' ? null : (
+        <IdentityDocumentCard kind={kind} documentStatus={documentStatus} isEmailVerified={account.isEmailVerified} />
+      )}
+      <PasswordSection />
+      <NewsletterSection optedIn={account.isNewsletterOptedIn} />
     </div>
   )
 }

@@ -70,7 +70,7 @@ export async function confirmEmailChangeAction(_prev: FormState, formData: FormD
   if (result === 'invalid')
     return {
       status: 'error',
-      message: 'This link is invalid or has expired. Start the change again from your account settings.',
+      message: 'This link is invalid or has expired. Start the change again from your profile.',
     }
   return { status: 'ok', message: 'Your email address has been changed.' }
 }

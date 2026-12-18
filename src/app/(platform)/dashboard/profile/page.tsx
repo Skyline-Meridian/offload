@@ -2,13 +2,14 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { StaffProfileForm } from '@/components/dashboard/staff-profile-form'
-import { VerificationPanel } from '@/components/dashboard/verification-panel'
+import { AccountPanel } from '@/components/dashboard/account-panel'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { toEditorData } from '@/components/players/editor/editor-data'
 import { PlayerEditor } from '@/components/players/editor/player-editor'
 import { ManagerProfile } from '@/components/organisations/manager-profile'
 import { toDateInputValue } from '@/lib/format/date'
+import { getAccountSettings } from '@/server/dal/account'
 import { getManagerIdentity } from '@/server/dal/organisations'
 import { loginWithNext, routes } from '@/lib/routes'
 import { getOwnPlayerProfile, getPlayerReferenceData } from '@/server/dal/players'
@@ -16,6 +17,21 @@ import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { completenessFor } from '@/server/services/players/completeness'
 
 export const metadata: Metadata = { title: 'My profile' }
+
+/** The right column of every profile: email, identity document, password and newsletter. */
+async function ProfileSidebar({
+  userId,
+  kind,
+  documentStatus,
+}: {
+  userId: string
+  kind: 'PLAYER' | 'MANAGER' | 'STAFF'
+  documentStatus: string
+}): Promise<React.JSX.Element> {
+  const account = await getAccountSettings(userId)
+  if (!account) notFound()
+  return <AccountPanel kind={kind} documentStatus={documentStatus} account={account} />
+}
 
 async function ManagerProfilePage({ userId }: { userId: string }): Promise<React.JSX.Element> {
   const [user, reference] = await Promise.all([getManagerIdentity(userId), getPlayerReferenceData()])
@@ -44,11 +60,7 @@ async function ManagerProfilePage({ userId }: { userId: string }): Promise<React
           />
         </div>
         <div className="lg:col-span-1">
-          <VerificationPanel
-            kind="MANAGER"
-            documentStatus={user.documentStatus}
-            isEmailVerified={user.isEmailVerified}
-          />
+          <ProfileSidebar userId={userId} kind="MANAGER" documentStatus={user.documentStatus} />
         </div>
       </Container>
     </main>
@@ -61,15 +73,20 @@ async function StaffProfilePage({ viewer }: { viewer: Viewer }): Promise<React.J
   return (
     <main>
       <PageHeader title="My profile" eyebrow={viewer.role === 'ADMINISTRATOR' ? 'Administrator' : 'Offload admin'} />
-      <Container size="narrow" className="py-xl">
-        <StaffProfileForm
-          data={{
-            firstName: user.firstName ?? '',
-            lastName: user.lastName ?? '',
-            personalPhone: user.personalPhone ?? '',
-            profilePictureId: user.profilePictureId ?? '',
-          }}
-        />
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <StaffProfileForm
+            data={{
+              firstName: user.firstName ?? '',
+              lastName: user.lastName ?? '',
+              personalPhone: user.personalPhone ?? '',
+              profilePictureId: user.profilePictureId ?? '',
+            }}
+          />
+        </div>
+        <div className="lg:col-span-1">
+          <ProfileSidebar userId={viewer.user.id} kind="STAFF" documentStatus="NONE" />
+        </div>
       </Container>
     </main>
   )
@@ -108,11 +125,7 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
           />
         </div>
         <div className="lg:col-span-1">
-          <VerificationPanel
-            kind="PLAYER"
-            documentStatus={editorData.documentStatus}
-            isEmailVerified={editorData.isEmailVerified}
-          />
+          <ProfileSidebar userId={viewer.user.id} kind="PLAYER" documentStatus={editorData.documentStatus} />
         </div>
       </Container>
     </main>
