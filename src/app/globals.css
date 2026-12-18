@@ -112,6 +112,7 @@
   --container-sidebar: 17rem;
   --container-tabs: 60rem;
   --container-pricing: 75rem;
+  --container-auth: 75rem;
 
   /* Shape */
   --radius-none: 0;

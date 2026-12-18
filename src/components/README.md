@@ -9,7 +9,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|---|
 | `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost (orange outline), outline (dark outline), danger; `size` md, sm |
 | `FacebookIcon`, `YoutubeIcon`, `LinkedinIcon`, `InstagramIcon` | Brand marks for social links (the icon set has none) | `className` |
-| `TextField` | Labelled text input or textarea with hint and errors | `label`, `hint`, `errors`, `multiline` |
+| `TextField` | Labelled text input or textarea with hint and errors | `label`, `hint`, `errors`, `multiline`, `endAdornment` (something inside the right end of a one-line field) |
 | `Select` | Labelled native select, single or multiple | `options`, `multiple`, `placeholder`, `errors` |
 | `Checkbox` | Labelled checkbox | children as label |
 | `Badge` | Small status label | `variant` neutral, accent, success, warning, error |
@@ -28,7 +28,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|
 | `SubmitButton` | Submit with pending state |
 | `FormMessage` | Result message of a Server Action (`FormState`) |
-| `PasswordField` | Password with optional rules checklist |
+| `PasswordField` | Password with optional rules checklist and an optional show/hide eye button (`revealable`) |
 | `Honeypot` | Hidden bot trap field |
 | `UploadField` | Direct upload with processing wait; puts the file id in a hidden field |
 
@@ -41,6 +41,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `PageHeader` | Title block |
 | `DirectoryHeader` | Header on a photo: centred title and breadcrumb (listings, About, Contact; `focus` top or center) |
 | `AuthPage` | Narrow centred page for sign-in style forms |
+| `AuthHeroPage` | The sign-in page: a full-width photo with a white card on the right that holds the form |
 | `CookieConsentBanner`, `CookieSettingsLink` | Cookie banner and reopen link |
 
 ## shared/
