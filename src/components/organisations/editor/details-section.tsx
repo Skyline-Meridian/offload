@@ -2,8 +2,7 @@
 
 import { saveOrganisation } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { SingleAddressField } from '@/components/forms/address-field'
-import { FullAddressField } from '@/components/forms/full-address-field'
+import { FullAddressField, groundAddressNames } from '@/components/forms/full-address-field'
 import { RichTextEditor } from '@/components/forms/rich-text-editor'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { UploadField } from '@/components/forms/upload-field'
@@ -112,54 +111,29 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
           errors={errors('description')}
           hint="Up to 5,000 characters."
         />
-        <FullAddressField
-          value={data.address}
-          countries={reference.countries}
-          label={fieldLabel(type, 'address')}
-          errors={errors}
-        />
-
         {sports ? (
-          <>
-            <div className="grid items-start gap-md md:grid-cols-2">
-              <SingleAddressField
-                name="trainingGround"
-                label="Training ground"
-                defaultValue={data.trainingGround}
-                defaultPlaceId={data.trainingGroundPlaceId}
-                errors={errors}
-              />
-              <SingleAddressField
-                name="playingGround"
-                label="Playing ground"
-                defaultValue={data.playingGround}
-                defaultPlaceId={data.playingGroundPlaceId}
-                errors={errors}
-              />
-            </div>
-            <div className="grid items-start gap-md md:grid-cols-2">
-              {leagues ? (
-                <Select
-                  name="leagueIds"
-                  label="Leagues"
-                  options={reference.leagues}
-                  multiple
-                  controlClassName="h-control-tall"
-                  defaultValue={data.leagueIds}
-                  hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
-                />
-              ) : null}
-              <TextField
-                name="previousResults"
-                label="Previous results"
-                multiline
+          <div className="grid items-start gap-md md:grid-cols-2">
+            {leagues ? (
+              <Select
+                name="leagueIds"
+                label="Leagues"
+                options={reference.leagues}
+                multiple
                 controlClassName="h-control-tall"
-                defaultValue={data.previousResults}
-                errors={errors('previousResults')}
-                hint="Up to 2,000 characters."
+                defaultValue={data.leagueIds}
+                hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
               />
-            </div>
-          </>
+            ) : null}
+            <TextField
+              name="previousResults"
+              label="Previous results"
+              multiline
+              controlClassName="h-control-tall"
+              defaultValue={data.previousResults}
+              errors={errors('previousResults')}
+              hint="Up to 2,000 characters."
+            />
+          </div>
         ) : null}
         {leagues ? (
           <div className="grid gap-md md:grid-cols-2">
@@ -203,6 +177,31 @@ export function DetailsSection({ data, reference, staff }: Props): React.JSX.Ele
               />
             ) : null}
           </div>
+        ) : null}
+
+        <FullAddressField
+          value={data.address}
+          countries={reference.countries}
+          label={fieldLabel(type, 'address')}
+          errors={errors}
+        />
+        {sports ? (
+          <>
+            <FullAddressField
+              value={data.trainingGround}
+              countries={reference.countries}
+              label="Training ground"
+              names={groundAddressNames('trainingGround')}
+              errors={errors}
+            />
+            <FullAddressField
+              value={data.playingGround}
+              countries={reference.countries}
+              label="Playing ground"
+              names={groundAddressNames('playingGround')}
+              errors={errors}
+            />
+          </>
         ) : null}
 
         <div className="grid gap-md md:grid-cols-2">

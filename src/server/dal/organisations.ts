@@ -6,6 +6,7 @@ import { countryName } from '@/lib/countries'
 import { routes } from '@/lib/routes'
 import type { OrganisationFilters } from '@/lib/validation/organisation'
 import type {
+  GroundData,
   OrganisationCardData,
   OrganisationPageData,
   OrganisationPickerOption,
@@ -54,8 +55,24 @@ const pageSelect = {
   youtubeUrl: true,
   trainingGround: true,
   trainingGroundPlaceId: true,
+  trainingGroundLine1: true,
+  trainingGroundLine2: true,
+  trainingGroundCity: true,
+  trainingGroundRegion: true,
+  trainingGroundPostcode: true,
+  trainingGroundCountry: true,
+  trainingGroundLatitude: true,
+  trainingGroundLongitude: true,
   playingGround: true,
   playingGroundPlaceId: true,
+  playingGroundLine1: true,
+  playingGroundLine2: true,
+  playingGroundCity: true,
+  playingGroundRegion: true,
+  playingGroundPostcode: true,
+  playingGroundCountry: true,
+  playingGroundLatitude: true,
+  playingGroundLongitude: true,
   previousResults: true,
   level: true,
   institutionKind: true,
@@ -84,6 +101,20 @@ const pageSelect = {
 } satisfies Prisma.OrganisationSelect
 
 type PageRow = Prisma.OrganisationGetPayload<{ select: typeof pageSelect }>
+
+/** A ground for the page: the address as typed (or the one-line text of an older record), and where it is. */
+function groundView(ground: {
+  text: string | null
+  placeId: string | null
+  lines: (string | null)[]
+  latitude: number | null
+  longitude: number | null
+}): GroundData | null {
+  const typed = ground.lines.filter(Boolean).join(', ')
+  const text = typed || ground.text
+  if (!text) return null
+  return { text, placeId: ground.placeId, latitude: ground.latitude, longitude: ground.longitude }
+}
 
 function toPageData(row: PageRow): OrganisationPageData {
   const type = row.type as OrgTypeKey
@@ -122,8 +153,34 @@ function toPageData(row: PageRow): OrganisationPageData {
     latitude: row.latitude,
     longitude: row.longitude,
     social: socials.filter((s): s is [string, string] => Boolean(s[1])).map(([label, url]) => ({ label, url })),
-    trainingGround: row.trainingGround ? { text: row.trainingGround, placeId: row.trainingGroundPlaceId } : null,
-    playingGround: row.playingGround ? { text: row.playingGround, placeId: row.playingGroundPlaceId } : null,
+    trainingGround: groundView({
+      text: row.trainingGround,
+      placeId: row.trainingGroundPlaceId,
+      lines: [
+        row.trainingGroundLine1,
+        row.trainingGroundLine2,
+        row.trainingGroundCity,
+        row.trainingGroundRegion,
+        row.trainingGroundPostcode,
+        countryName(row.trainingGroundCountry),
+      ],
+      latitude: row.trainingGroundLatitude,
+      longitude: row.trainingGroundLongitude,
+    }),
+    playingGround: groundView({
+      text: row.playingGround,
+      placeId: row.playingGroundPlaceId,
+      lines: [
+        row.playingGroundLine1,
+        row.playingGroundLine2,
+        row.playingGroundCity,
+        row.playingGroundRegion,
+        row.playingGroundPostcode,
+        countryName(row.playingGroundCountry),
+      ],
+      latitude: row.playingGroundLatitude,
+      longitude: row.playingGroundLongitude,
+    }),
     previousResults: row.previousResults,
     level: row.level,
     institutionKind: row.institutionKind,
@@ -317,11 +374,11 @@ export async function searchOrganisations(
     ? byName
       ? { OR: [{ name: { gt: position.sort } }, { name: position.sort, id: { gt: position.id } }] }
       : {
-        OR: [
-          { createdAt: { lt: new Date(position.sort) } },
-          { createdAt: new Date(position.sort), id: { lt: position.id } },
-        ],
-      }
+          OR: [
+            { createdAt: { lt: new Date(position.sort) } },
+            { createdAt: new Date(position.sort), id: { lt: position.id } },
+          ],
+        }
     : undefined
 
   const [rows, total] = await Promise.all([

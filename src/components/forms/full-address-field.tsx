@@ -54,10 +54,45 @@ const messages: Partial<Record<Check, { variant: AlertVariant; text: string }>> 
   },
 }
 
+/** The names of the form fields of one address, so one form can hold several addresses. */
+export type AddressNames = Record<keyof FullAddressValue, string>
+
+export const CLUB_ADDRESS_NAMES: AddressNames = {
+  addressLine1: 'addressLine1',
+  addressLine2: 'addressLine2',
+  city: 'city',
+  region: 'region',
+  postcode: 'postcode',
+  country: 'country',
+  mapAddress: 'mapAddress',
+  placeId: 'placeId',
+  latitude: 'latitude',
+  longitude: 'longitude',
+}
+
+/** The fields of a training or playing ground: `trainingGroundLine1`, `trainingGroundCity` and so on. */
+export function groundAddressNames(ground: 'trainingGround' | 'playingGround'): AddressNames {
+  return {
+    addressLine1: `${ground}Line1`,
+    addressLine2: `${ground}Line2`,
+    city: `${ground}City`,
+    region: `${ground}Region`,
+    postcode: `${ground}Postcode`,
+    country: `${ground}Country`,
+    // The one-line text that is shown with the map keeps the name the ground always had.
+    mapAddress: ground,
+    placeId: `${ground}PlaceId`,
+    latitude: `${ground}Latitude`,
+    longitude: `${ground}Longitude`,
+  }
+}
+
 type Props = {
   value: FullAddressValue
   countries: SelectOption[]
   label?: string
+  /** The form field names. The club address when not given. */
+  names?: AddressNames
   errors?: (name: string) => string[] | undefined
 }
 
@@ -75,7 +110,13 @@ function fallbackMapAddress(v: FullAddressValue): string {
  * the map opens on the town and the person places the pin. The address stays as typed; the map only has to agree
  * with it.
  */
-export function FullAddressField({ value, countries, errors, label = 'Address' }: Props): React.JSX.Element {
+export function FullAddressField({
+  value,
+  countries,
+  errors,
+  label = 'Address',
+  names = CLUB_ADDRESS_NAMES,
+}: Props): React.JSX.Element {
   const [v, setV] = useState(value)
   const [check, setCheck] = useState<Check>(value.latitude !== null && value.longitude !== null ? 'saved' : 'pending')
   const [problem, setProblem] = useState('')
@@ -207,58 +248,58 @@ export function FullAddressField({ value, countries, errors, label = 'Address' }
       />
       <div className="grid gap-md md:grid-cols-2">
         <TextField
-          name="addressLine1"
+          name={names.addressLine1}
           label="Address line 1"
           value={v.addressLine1}
           onChange={(x) => edited({ addressLine1: x })}
-          errors={errors?.('addressLine1')}
+          errors={errors?.(names.addressLine1)}
         />
         <TextField
-          name="addressLine2"
+          name={names.addressLine2}
           label="Address line 2"
           value={v.addressLine2}
           onChange={(x) => edited({ addressLine2: x })}
-          errors={errors?.('addressLine2')}
+          errors={errors?.(names.addressLine2)}
         />
         <TextField
-          name="city"
+          name={names.city}
           label="Town or city"
           value={v.city}
           onChange={(x) => edited({ city: x })}
-          errors={errors?.('city')}
+          errors={errors?.(names.city)}
         />
         <TextField
-          name="region"
+          name={names.region}
           label="County or region"
           value={v.region}
           onChange={(x) => edited({ region: x })}
-          errors={errors?.('region')}
+          errors={errors?.(names.region)}
         />
         <TextField
-          name="postcode"
+          name={names.postcode}
           label="Postcode"
           value={v.postcode}
           onChange={(x) => edited({ postcode: x })}
-          errors={errors?.('postcode')}
+          errors={errors?.(names.postcode)}
         />
         <Select
           key={v.placeId || 'manual'}
-          name="country"
+          name={names.country}
           label="Country"
           options={countries}
           required
           defaultValue={v.country}
           onValueChange={(x) => edited({ country: x })}
-          errors={errors?.('country')}
+          errors={errors?.(names.country)}
         />
       </div>
-      <PinMap view={view} pin={pin} onMove={pinned} />
+      <PinMap view={view} pin={pin} onMove={pinned} label={label} />
       {note ? <Alert variant={note.variant}>{note.text}</Alert> : null}
       {check === 'error' ? <Alert variant="error">{problem}</Alert> : null}
-      <input type="hidden" name="mapAddress" value={v.placeId ? v.mapAddress : fallbackMapAddress(v)} />
-      <input type="hidden" name="placeId" value={v.placeId} />
-      <input type="hidden" name="latitude" value={v.latitude ?? ''} />
-      <input type="hidden" name="longitude" value={v.longitude ?? ''} />
+      <input type="hidden" name={names.mapAddress} value={v.placeId ? v.mapAddress : fallbackMapAddress(v)} />
+      <input type="hidden" name={names.placeId} value={v.placeId} />
+      <input type="hidden" name={names.latitude} value={v.latitude ?? ''} />
+      <input type="hidden" name={names.longitude} value={v.longitude ?? ''} />
     </fieldset>
   )
 }

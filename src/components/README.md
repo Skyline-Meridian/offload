@@ -69,8 +69,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `AddressField` (`SingleAddressField`, `PlaceSearch`) | Google place search with a plain-text fallback; typing after a pick clears the place id |
-| `FullAddressField` | The organisation address: place search fills the lines, the person edits them, "Show on map" looks the address up on the server (Geocoding), and a pin can be dragged when it is not found exactly. Sends `placeId`, `latitude`, `longitude` and `mapAddress` |
-| `PinMap` | A Google map with one draggable pin (click the map to move it); loaded after the "maps" cookies are accepted or on request |
+| `FullAddressField` | An address with its map: place search fills the lines, the person edits them, the address is looked up on the server (Geocoding) as it is typed, and a pin can be dragged when it is not found exactly. Used for the club, training ground and playing ground (`names` gives the form field names). Sends `placeId`, `latitude`, `longitude` and the one-line `mapAddress` |
+| `PinMap` | A Google map with one draggable pin (click the map to move it); part of the address form, so it loads with the page |
 | `RichTextEditor` | Bold, italic, lists and links; the server cleans the HTML again |
 | `OrganisationPicker` | Search published organisations of one type and pick one (hidden id field) |
 

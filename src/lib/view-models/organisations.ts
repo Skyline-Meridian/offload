@@ -12,6 +12,14 @@ export type OrganisationCardData = {
   country: string | null
 }
 
+/** A training or playing ground: its address text, and where it is on the map. */
+export type GroundData = {
+  text: string
+  placeId: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
 export type OrganisationPageData = {
   id: string
   type: OrgTypeKey
@@ -39,8 +47,8 @@ export type OrganisationPageData = {
   latitude: number | null
   longitude: number | null
   social: { label: string; url: string }[]
-  trainingGround: { text: string; placeId: string | null } | null
-  playingGround: { text: string; placeId: string | null } | null
+  trainingGround: GroundData | null
+  playingGround: GroundData | null
   previousResults: string | null
   level: string | null
   institutionKind: 'COLLEGE' | 'UNIVERSITY' | null

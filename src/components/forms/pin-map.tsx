@@ -21,6 +21,8 @@ type Props = {
   pin: { latitude: number; longitude: number } | null
   /** Called when the person drags the pin or clicks the map. */
   onMove: (latitude: number, longitude: number) => void
+  /** What the map is for, for screen readers: "Training ground". */
+  label: string
 }
 
 type Position =
@@ -37,7 +39,7 @@ function toLiteral(position: Position | null | undefined): { lat: number; lng: n
  * A Google map with one pin that the person can drag, or move by clicking the map. It is part of the address form, so
  * it loads with the page, as the address search above it does.
  */
-export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
+export function PinMap({ view, pin, onMove, label }: Props): React.JSX.Element {
   const [failed, setFailed] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<google.maps.Map | null>(null)
@@ -121,6 +123,11 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
     )
   }
   return (
-    <div ref={container} className="bg-surface h-pin-map w-full" role="region" aria-label="Map to place the pin on" />
+    <div
+      ref={container}
+      className="bg-surface h-pin-map w-full"
+      role="region"
+      aria-label={`Map of the ${label.toLowerCase()}`}
+    />
   )
 }

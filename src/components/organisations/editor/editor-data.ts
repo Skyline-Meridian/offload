@@ -1,4 +1,4 @@
-import type { OrganisationEditorData } from '@/components/organisations/editor/types'
+import type { AddressData, OrganisationEditorData } from '@/components/organisations/editor/types'
 import type { OrgTypeKey } from '@/lib/constants'
 import { countryName } from '@/lib/countries'
 import { toDateInputValue } from '@/lib/format/date'
@@ -29,8 +29,24 @@ type Own = {
   registrationNumber: string | null
   trainingGround: string | null
   trainingGroundPlaceId: string | null
+  trainingGroundLine1: string | null
+  trainingGroundLine2: string | null
+  trainingGroundCity: string | null
+  trainingGroundRegion: string | null
+  trainingGroundPostcode: string | null
+  trainingGroundCountry: string | null
+  trainingGroundLatitude: number | null
+  trainingGroundLongitude: number | null
   playingGround: string | null
   playingGroundPlaceId: string | null
+  playingGroundLine1: string | null
+  playingGroundLine2: string | null
+  playingGroundCity: string | null
+  playingGroundRegion: string | null
+  playingGroundPostcode: string | null
+  playingGroundCountry: string | null
+  playingGroundLatitude: number | null
+  playingGroundLongitude: number | null
   previousResults: string | null
   level: string | null
   institutionKind: string | null
@@ -73,6 +89,39 @@ const changeLabels: Record<string, string> = {
   documentFileId: 'Document',
 }
 
+type StoredGround = {
+  text: string | null
+  placeId: string | null
+  line1: string | null
+  line2: string | null
+  city: string | null
+  region: string | null
+  postcode: string | null
+  country: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+/**
+ * A ground as the address form needs it. A ground saved before grounds had a full address has only one line of
+ * text: it goes into line 1, and the form looks it up on the map.
+ */
+function groundAddress(ground: StoredGround, organisationCountry: string | null): AddressData {
+  const typed = Boolean(ground.line1 || ground.line2 || ground.city || ground.postcode)
+  return {
+    addressLine1: typed ? s(ground.line1) : s(ground.text),
+    addressLine2: s(ground.line2),
+    city: s(ground.city),
+    region: s(ground.region),
+    postcode: s(ground.postcode),
+    country: s(ground.country) || s(organisationCountry),
+    mapAddress: s(ground.text),
+    placeId: s(ground.placeId),
+    latitude: ground.latitude,
+    longitude: ground.longitude,
+  }
+}
+
 export function toOrganisationEditorData(org: Own, viewerUserId: string): OrganisationEditorData {
   const pending = (org.changeRequests[0]?.changes ?? {}) as Record<string, unknown>
   return {
@@ -101,10 +150,36 @@ export function toOrganisationEditorData(org: Own, viewerUserId: string): Organi
       longitude: org.longitude,
     },
     registrationNumber: s(org.registrationNumber),
-    trainingGround: s(org.trainingGround),
-    trainingGroundPlaceId: s(org.trainingGroundPlaceId),
-    playingGround: s(org.playingGround),
-    playingGroundPlaceId: s(org.playingGroundPlaceId),
+    trainingGround: groundAddress(
+      {
+        text: org.trainingGround,
+        placeId: org.trainingGroundPlaceId,
+        line1: org.trainingGroundLine1,
+        line2: org.trainingGroundLine2,
+        city: org.trainingGroundCity,
+        region: org.trainingGroundRegion,
+        postcode: org.trainingGroundPostcode,
+        country: org.trainingGroundCountry,
+        latitude: org.trainingGroundLatitude,
+        longitude: org.trainingGroundLongitude,
+      },
+      org.country,
+    ),
+    playingGround: groundAddress(
+      {
+        text: org.playingGround,
+        placeId: org.playingGroundPlaceId,
+        line1: org.playingGroundLine1,
+        line2: org.playingGroundLine2,
+        city: org.playingGroundCity,
+        region: org.playingGroundRegion,
+        postcode: org.playingGroundPostcode,
+        country: org.playingGroundCountry,
+        latitude: org.playingGroundLatitude,
+        longitude: org.playingGroundLongitude,
+      },
+      org.country,
+    ),
     previousResults: s(org.previousResults),
     level: s(org.level),
     leagueIds: org.leagues.map((l) => l.leagueId),

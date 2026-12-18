@@ -1,5 +1,19 @@
 import type { OrgTypeKey } from '@/lib/constants'
 
+/** An address in the editor: the lines as typed, the one-line text for the map, and where it is on the map. */
+export type AddressData = {
+  addressLine1: string
+  addressLine2: string
+  city: string
+  region: string
+  postcode: string
+  country: string
+  mapAddress: string
+  placeId: string
+  latitude: number | null
+  longitude: number | null
+}
+
 export type OrganisationEditorData = {
   id: string
   type: OrgTypeKey
@@ -13,23 +27,10 @@ export type OrganisationEditorData = {
   website: string
   foundedYear: string
   description: string
-  address: {
-    addressLine1: string
-    addressLine2: string
-    city: string
-    region: string
-    postcode: string
-    country: string
-    mapAddress: string
-    placeId: string
-    latitude: number | null
-    longitude: number | null
-  }
+  address: AddressData
   registrationNumber: string
-  trainingGround: string
-  trainingGroundPlaceId: string
-  playingGround: string
-  playingGroundPlaceId: string
+  trainingGround: AddressData
+  playingGround: AddressData
   previousResults: string
   level: string
   leagueIds: string[]

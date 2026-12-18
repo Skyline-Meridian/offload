@@ -256,6 +256,8 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
                 {org.playingGround ? (
                   <MapEmbed
                     placeId={org.playingGround.placeId ?? undefined}
+                    latitude={org.playingGround.latitude ?? undefined}
+                    longitude={org.playingGround.longitude ?? undefined}
                     query={org.playingGround.text}
                     address={org.playingGround.text}
                     title="Playing ground map"
@@ -269,6 +271,8 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
                 {org.trainingGround ? (
                   <MapEmbed
                     placeId={org.trainingGround.placeId ?? undefined}
+                    latitude={org.trainingGround.latitude ?? undefined}
+                    longitude={org.trainingGround.longitude ?? undefined}
                     query={org.trainingGround.text}
                     address={org.trainingGround.text}
                     title="Training ground map"

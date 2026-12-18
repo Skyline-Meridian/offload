@@ -57,6 +57,50 @@ async function assertOwnFile(
   }
 }
 
+type LocationFields = {
+  placeId: string
+  latitude: string
+  longitude: string
+  /** The address fields of which at least one means "there is an address". */
+  lines: readonly string[]
+}
+
+/**
+ * The position of one address of the form. The form sends the position it checked on the map (a found address, or a
+ * pin the person placed); without one, the position of the place id is used. An address with no position is refused,
+ * and no address means no position.
+ */
+async function resolveLocation(
+  data: OrganisationInput,
+  fields: LocationFields,
+  stored: { placeId: string | null; latitude: number | null; longitude: number | null },
+  what: string,
+): Promise<Coordinates | null> {
+  const hasAddress = fields.lines.some((name) => {
+    const v = data[name]
+    return typeof v === 'string' && v !== ''
+  })
+  if (!hasAddress) return null
+  await assertPlace(data[fields.placeId], stored.placeId)
+  const placeId =
+    typeof data[fields.placeId] === 'string' && data[fields.placeId] !== '' ? String(data[fields.placeId]) : null
+  const latitude = data[fields.latitude]
+  const longitude = data[fields.longitude]
+  const coordinates: Coordinates | null = isCoordinate(latitude, longitude)
+    ? { latitude: latitude as number, longitude: longitude as number }
+    : placeId
+      ? placeId === stored.placeId && stored.latitude !== null && stored.longitude !== null
+        ? { latitude: stored.latitude, longitude: stored.longitude }
+        : await placeCoordinates(placeId)
+      : null
+  if (!coordinates)
+    throw new DomainError(
+      'no-location',
+      `The ${what} must be on the map before saving. Wait for it to be found, or place the pin.`,
+    )
+  return coordinates
+}
+
 /** Saves the main organisation form. Returns true when some changes wait for review. */
 export async function updateOrganisation(
   userId: string,
@@ -77,28 +121,42 @@ export async function updateOrganisation(
     if (!current || current.type !== (type as OrganisationType))
       throw new DomainError('not-found', 'Organisation not found.')
 
-    await assertPlace(data.placeId, current.placeId)
-    // The form sends the position it checked on the map (a found address, or a pin the person placed). Without one,
-    // the position of the place id is used.
-    const placeId = typeof data.placeId === 'string' && data.placeId !== '' ? data.placeId : null
-    const submitted: Coordinates | null = isCoordinate(data.latitude, data.longitude)
-      ? { latitude: data.latitude as number, longitude: data.longitude as number }
-      : null
-    const coordinates: Coordinates | null =
-      submitted ??
-      (placeId
-        ? placeId === current.placeId && current.latitude !== null && current.longitude !== null
-          ? { latitude: current.latitude, longitude: current.longitude }
-          : await placeCoordinates(placeId)
-        : null)
-    const hasAddress = [data.addressLine1, data.city, data.postcode].some((v) => typeof v === 'string' && v !== '')
-    if (hasAddress && !coordinates)
-      throw new DomainError(
-        'no-location',
-        'The address must be on the map before saving. Wait for it to be found, or place the pin.',
-      )
-    await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
-    await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
+    const coordinates = await resolveLocation(
+      data,
+      { placeId: 'placeId', latitude: 'latitude', longitude: 'longitude', lines: ['addressLine1', 'city', 'postcode'] },
+      current,
+      'address',
+    )
+    const training = await resolveLocation(
+      data,
+      {
+        placeId: 'trainingGroundPlaceId',
+        latitude: 'trainingGroundLatitude',
+        longitude: 'trainingGroundLongitude',
+        lines: ['trainingGroundLine1', 'trainingGroundCity', 'trainingGroundPostcode'],
+      },
+      {
+        placeId: current.trainingGroundPlaceId,
+        latitude: current.trainingGroundLatitude,
+        longitude: current.trainingGroundLongitude,
+      },
+      'training ground address',
+    )
+    const playing = await resolveLocation(
+      data,
+      {
+        placeId: 'playingGroundPlaceId',
+        latitude: 'playingGroundLatitude',
+        longitude: 'playingGroundLongitude',
+        lines: ['playingGroundLine1', 'playingGroundCity', 'playingGroundPostcode'],
+      },
+      {
+        placeId: current.playingGroundPlaceId,
+        latitude: current.playingGroundLatitude,
+        longitude: current.playingGroundLongitude,
+      },
+      'playing ground address',
+    )
     // A file that is already on the organisation stays valid even when its uploader has left.
     if (data.logoFileId !== current.logoFileId) await assertOwnFile(tx, data.logoFileId, userId, 'ORGANISATION_LOGO')
     if (data.documentFileId !== current.documentFileId)
@@ -150,10 +208,26 @@ export async function updateOrganisation(
       linkedinUrl: str(data.linkedinUrl),
       xUrl: str(data.xUrl),
       youtubeUrl: str(data.youtubeUrl),
-      trainingGround: str(data.trainingGround),
-      trainingGroundPlaceId: str(data.trainingGround) ? str(data.trainingGroundPlaceId) : null,
-      playingGround: str(data.playingGround),
-      playingGroundPlaceId: str(data.playingGround) ? str(data.playingGroundPlaceId) : null,
+      trainingGround: training ? str(data.trainingGround) : null,
+      trainingGroundPlaceId: training ? str(data.trainingGroundPlaceId) : null,
+      trainingGroundLine1: str(data.trainingGroundLine1),
+      trainingGroundLine2: str(data.trainingGroundLine2),
+      trainingGroundCity: str(data.trainingGroundCity),
+      trainingGroundRegion: str(data.trainingGroundRegion),
+      trainingGroundPostcode: str(data.trainingGroundPostcode),
+      trainingGroundCountry: training ? str(data.trainingGroundCountry) : null,
+      trainingGroundLatitude: training?.latitude ?? null,
+      trainingGroundLongitude: training?.longitude ?? null,
+      playingGround: playing ? str(data.playingGround) : null,
+      playingGroundPlaceId: playing ? str(data.playingGroundPlaceId) : null,
+      playingGroundLine1: str(data.playingGroundLine1),
+      playingGroundLine2: str(data.playingGroundLine2),
+      playingGroundCity: str(data.playingGroundCity),
+      playingGroundRegion: str(data.playingGroundRegion),
+      playingGroundPostcode: str(data.playingGroundPostcode),
+      playingGroundCountry: playing ? str(data.playingGroundCountry) : null,
+      playingGroundLatitude: playing?.latitude ?? null,
+      playingGroundLongitude: playing?.longitude ?? null,
       previousResults: str(data.previousResults),
       level: str(data.level),
       institutionKind: type === 'INSTITUTION' ? (data.institutionKind as 'COLLEGE' | 'UNIVERSITY') : null,
