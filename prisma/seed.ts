@@ -17,9 +17,15 @@ interface StripePlanIds {
   [key: string]: { productId: string; priceId: string }
 }
 
-/** Real Stripe ids written by scripts/stripe/setup.ts (prisma/data/plans.<mode>.json). Optional. */
+/**
+ * Real Stripe ids written by scripts/stripe/setup.ts (prisma/data/plans.<mode>.json). Optional. The file that matches
+ * the mode of STRIPE_SECRET_KEY is used, so a local database with a test key never gets the live ids. Without a key
+ * the live file wins (the production seed runs from the image).
+ */
 function loadStripeIds(): StripePlanIds {
-  for (const file of ['plans.live.json', 'plans.test.json']) {
+  const key = process.env.STRIPE_SECRET_KEY ?? ''
+  const files = key.includes('_test_') ? ['plans.test.json'] : ['plans.live.json', 'plans.test.json']
+  for (const file of files) {
     const path = join(process.cwd(), 'prisma', 'data', file)
     if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')) as StripePlanIds
   }
