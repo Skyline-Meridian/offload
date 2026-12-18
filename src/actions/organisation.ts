@@ -22,7 +22,12 @@ import type { OrganisationPickerOption } from '@/lib/view-models/organisations'
 import { runAsUser } from '@/server/context'
 import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
-import { searchOrganisations, searchOrganisationsForPicker, type OrganisationPage } from '@/server/dal/organisations'
+import {
+  listOrganisationsForPicker,
+  searchOrganisations,
+  searchOrganisationsForPicker,
+  type OrganisationPage,
+} from '@/server/dal/organisations'
 import { errorInfo, log } from '@/server/log'
 import { canEditOrganisation } from '@/server/policies/organisations'
 import { removeOrganisationFromProfile } from '@/server/services/organisations/members'
@@ -259,6 +264,13 @@ export async function searchOrganisationOptions(type: string, q: string): Promis
   const parsed = typeSchema.safeParse(type)
   if (!parsed.success) return []
   return searchOrganisationsForPicker(parsed.data, q)
+}
+
+/** All published organisations of one type, for the dropdown where a manager claims an organisation. */
+export async function listOrganisationOptions(type: string): Promise<OrganisationPickerOption[]> {
+  const parsed = typeSchema.safeParse(type)
+  if (!parsed.success) return []
+  return listOrganisationsForPicker(parsed.data)
 }
 
 export async function loadMoreOrganisations(

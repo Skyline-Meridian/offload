@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { addNewOrganisation, claimExistingOrganisation } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationSelect } from '@/components/forms/organisation-select'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { NewOrganisationFields } from '@/components/organisations/new-organisation-fields'
 import { Card } from '@/components/ui/card'
@@ -57,7 +57,7 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
             <h2 className="text-h4">Claim an existing organisation</h2>
             <form action={claim.formAction} className="flex flex-col gap-md" noValidate>
               <FormMessage state={claim.state} />
-              <OrganisationPicker
+              <OrganisationSelect
                 key={type}
                 name="organisationId"
                 label="Organisation"

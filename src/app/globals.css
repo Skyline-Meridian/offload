@@ -624,6 +624,11 @@
   background-color: var(--color-border);
 }
 
+/* A pop-up list as wide as the button that opened it (react-aria sets the width variable) */
+@utility popover-as-wide-as-trigger {
+  width: var(--trigger-width);
+}
+
 /* The map where a person places a pin in an address form */
 @utility h-pin-map {
   height: var(--size-pin-map);

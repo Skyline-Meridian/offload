@@ -431,6 +431,16 @@ export async function searchOrganisationsForPicker(type: OrgTypeKey, q: string):
   return rows
 }
 
+/** Every published organisation of a type, by name, for the "claim an organisation" dropdown. */
+export async function listOrganisationsForPicker(type: OrgTypeKey): Promise<OrganisationPickerOption[]> {
+  return db.organisation.findMany({
+    where: { type: type as OrganisationType, status: 'PUBLISHED', deletedAt: null },
+    select: { id: true, name: true, city: true },
+    orderBy: { name: 'asc' },
+    take: 2000,
+  })
+}
+
 // ─── Editor ─────────────────────────────────────────────────────────────
 
 export async function getOwnOrganisation(organisationId: string) {

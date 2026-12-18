@@ -10,6 +10,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `Button`, `LinkButton`, `buttonClasses` | Actions and links that look like buttons | `variant` primary, secondary, ghost (orange outline), outline (dark outline), danger; `size` md, sm |
 | `FacebookIcon`, `YoutubeIcon`, `LinkedinIcon`, `InstagramIcon` | Brand marks for social links (the icon set has none) | `className` |
 | `TextField` | Labelled text input or textarea with hint and errors | `label`, `hint`, `errors`, `multiline`, `endAdornment` (something inside the right end of a one-line field) |
+| `SearchSelect` | A dropdown with a search box for long lists; sends the chosen value |
 | `Select` | Labelled native select, single or multiple | `options`, `multiple`, `placeholder`, `errors` |
 | `Checkbox` | Labelled checkbox | children as label |
 | `Badge` | Small status label | `variant` neutral, accent, success, warning, error |

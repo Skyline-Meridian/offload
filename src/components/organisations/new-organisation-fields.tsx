@@ -3,7 +3,7 @@
 import { useState } from 'react'
 
 import { checkDuplicateOrganisations } from '@/actions/organisation'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationSelect } from '@/components/forms/organisation-select'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/input'
@@ -70,12 +70,13 @@ export function NewOrganisationFields({
       ) : null}
 
       {mode === 'claim' ? (
-        <OrganisationPicker
+        <OrganisationSelect
           key={claimOption?.id ?? 'none'}
           name="organisationId"
           label="Organisation"
           type={type}
           defaultOption={claimOption}
+          required
           errors={errors?.('organisationId')}
           hint="You will manage it only after Offload approves your request."
         />
