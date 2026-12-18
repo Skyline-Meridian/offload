@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { RegisterForm } from '@/components/auth/register-form'
-import { AuthPage } from '@/components/layout/auth-page'
+import { AuthHeroPage } from '@/components/layout/auth-hero-page'
 import { routes } from '@/lib/routes'
 import { getViewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
@@ -26,12 +26,13 @@ export default async function RegisterPage({
   ])
   const defaultRole = typeof params.as === 'string' ? params.as.toUpperCase() : undefined
   return (
-    <AuthPage title="Create an account">
+    <AuthHeroPage size="wide">
+      <h1 className="text-h2 text-center">Create an Offload account</h1>
       <RegisterForm
         countries={countries.map((c) => ({ value: c.code, label: c.name }))}
         industries={industries.map((i) => ({ value: i.id, label: i.label }))}
         defaultRole={defaultRole}
       />
-    </AuthPage>
+    </AuthHeroPage>
   )
 }

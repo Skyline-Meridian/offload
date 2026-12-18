@@ -41,7 +41,9 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `PageHeader` | Title block |
 | `DirectoryHeader` | Header on a photo: centred title and breadcrumb (listings, About, Contact; `focus` top or center) |
 | `AuthPage` | Narrow centred page for sign-in style forms |
-| `AuthHeroPage` | The sign-in page: a full-width photo with a white card on the right that holds the form |
+| `AuthHeroPage` | The sign-in and registration pages: a full-width photo with a white card on the right that holds the form (`size="wide"` for the registration) |
+| `Stepper` (forms/) | The progress of a multi-step form: numbered circles, finished steps ticked |
+| `RolePicker` (auth/) | "Registering as": a picture card for each choice, as radio buttons |
 | `CookieConsentBanner`, `CookieSettingsLink` | Cookie banner and reopen link |
 
 ## shared/

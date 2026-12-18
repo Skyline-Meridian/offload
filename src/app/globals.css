@@ -617,6 +617,13 @@
   height: var(--size-control-tall);
 }
 
+/* The line between two steps of a multi-step form (forms/stepper.tsx). It fills the space the circles leave. */
+@utility step-line {
+  flex: 1;
+  height: var(--border-width);
+  background-color: var(--color-border);
+}
+
 /* The map where a person places a pin in an address form */
 @utility h-pin-map {
   height: var(--size-pin-map);
