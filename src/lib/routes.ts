@@ -28,6 +28,8 @@ export const routes = {
   subscription: '/dashboard/subscription',
   billingSuccess: '/billing/success',
   myOffers: '/dashboard/offers',
+  /** The Create an offer tab of the offers page, with an offer open for editing. */
+  editOffer: (id: string) => `/dashboard/offers?tab=create&edit=${id}`,
   myApplications: '/dashboard/my-applications',
   /** A player's brand requests and brands. */
   myBrands: '/dashboard/brands',

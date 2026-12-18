@@ -79,7 +79,7 @@ export async function saveOffer(_prev: FormState, formData: FormData): Promise<F
     }
   })
   if (result.status === 'ok')
-    redirect(intent === 'publish' || intent === 'update' ? routes.myOffers : `${routes.myOffers}?edit=${target}`)
+    redirect(intent === 'publish' || intent === 'update' ? routes.myOffers : routes.editOffer(target ?? ''))
   return result
 }
 
@@ -110,7 +110,7 @@ export async function copyOfferAction(_prev: FormState, formData: FormData): Pro
   const result = await run(async (c) => {
     copyId = await offers.copyOffer(c, id.data)
   })
-  if (result.status === 'ok' && copyId) redirect(`${routes.myOffers}?edit=${copyId}`)
+  if (result.status === 'ok' && copyId) redirect(routes.editOffer(copyId))
   return result
 }
 
