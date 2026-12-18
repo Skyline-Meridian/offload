@@ -39,8 +39,8 @@ async function ManagerProfilePage({ userId }: { userId: string }): Promise<React
   return (
     <main>
       <PageHeader title="My profile" eyebrow="Manager" />
-      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-2">
+        <div>
           <ManagerProfile
             identity={{
               firstName: user.firstName ?? '',
@@ -59,7 +59,7 @@ async function ManagerProfilePage({ userId }: { userId: string }): Promise<React
             }}
           />
         </div>
-        <div className="lg:col-span-1">
+        <div>
           <ProfileSidebar userId={userId} kind="MANAGER" documentStatus={user.documentStatus} />
         </div>
       </Container>
@@ -73,8 +73,8 @@ async function StaffProfilePage({ viewer }: { viewer: Viewer }): Promise<React.J
   return (
     <main>
       <PageHeader title="My profile" eyebrow={viewer.role === 'ADMINISTRATOR' ? 'Administrator' : 'Offload admin'} />
-      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-2">
+        <div>
           <StaffProfileForm
             data={{
               firstName: user.firstName ?? '',
@@ -84,7 +84,7 @@ async function StaffProfilePage({ viewer }: { viewer: Viewer }): Promise<React.J
             }}
           />
         </div>
-        <div className="lg:col-span-1">
+        <div>
           <ProfileSidebar userId={viewer.user.id} kind="STAFF" documentStatus="NONE" />
         </div>
       </Container>
@@ -112,8 +112,8 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
           <progress value={completeness.percent} max={100} className="w-full" />
         </label>
       </PageHeader>
-      <Container className="grid items-start gap-lg py-xl lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-2">
+        <div>
           <PlayerEditor
             data={editorData}
             reference={{
@@ -124,7 +124,7 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
             }}
           />
         </div>
-        <div className="lg:col-span-1">
+        <div>
           <ProfileSidebar userId={viewer.user.id} kind="PLAYER" documentStatus={editorData.documentStatus} />
         </div>
       </Container>
