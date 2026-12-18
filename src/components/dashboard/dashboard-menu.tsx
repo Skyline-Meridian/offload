@@ -1,10 +1,11 @@
 'use client'
 
-import { Menu, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 
+import { logout } from '@/actions/auth'
 import { menuIcons } from '@/components/dashboard/menu-icons'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Badge } from '@/components/ui/badge'
@@ -78,6 +79,15 @@ export function DashboardMenu({ sections, user }: { sections: MenuSection[]; use
             </ul>
           </div>
         ))}
+        <form action={logout}>
+          <button
+            type="submit"
+            className="text-body transition-fast hover:bg-text flex w-full cursor-pointer items-center gap-xs px-md py-xs text-left"
+          >
+            <Icon icon={LogOut} size="md" />
+            Log out
+          </button>
+        </form>
       </div>
     </nav>
   )
