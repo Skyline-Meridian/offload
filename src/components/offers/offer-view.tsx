@@ -72,19 +72,19 @@ export function OfferView({ offer, apply }: { offer: OfferPageData; apply: React
           {offer.expiresAt ? <p className="text-hint">Closes {formatDate(offer.expiresAt)}</p> : null}
         </header>
         <section className="flex flex-col gap-xs">
-          <h2 className="text-h3">About the offer</h2>
+          <h2 className="text-h4">About the offer</h2>
           {/* Stored HTML was cleaned by sanitize-html when the offer was saved. */}
           <div className="rich-text text-body" dangerouslySetInnerHTML={{ __html: offer.descriptionHtml }} />
         </section>
         {offer.positions.length > 0 ? (
           <section className="flex flex-col gap-xs">
-            <h2 className="text-h3">Positions</h2>
+            <h2 className="text-h4">Positions</h2>
             <Pills items={offer.positions} />
           </section>
         ) : null}
         {offer.skills.length > 0 ? (
           <section className="flex flex-col gap-xs">
-            <h2 className="text-h3">Required skills</h2>
+            <h2 className="text-h4">Required skills</h2>
             <Pills items={offer.skills} />
           </section>
         ) : null}

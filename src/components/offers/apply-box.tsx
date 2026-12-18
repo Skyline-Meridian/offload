@@ -30,7 +30,7 @@ export function ApplyBox({ offerId, mode, status, blockedReason }: Props): React
   const blocked = mode === 'blocked'
   return (
     <section className="flex flex-col gap-xs">
-      <h2 className="text-h3">Apply</h2>
+      <h2 className="text-h4">Apply</h2>
       <form action={formAction} className="bg-surface flex flex-col gap-sm p-md" noValidate>
         <FormMessage state={state} />
         <input type="hidden" name="offerId" value={offerId} />
