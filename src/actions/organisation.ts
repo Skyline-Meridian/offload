@@ -22,12 +22,7 @@ import type { OrganisationPickerOption } from '@/lib/view-models/organisations'
 import { runAsUser } from '@/server/context'
 import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { db } from '@/server/db'
-import {
-  listOrganisationsForPicker,
-  searchOrganisations,
-  searchOrganisationsForPicker,
-  type OrganisationPage,
-} from '@/server/dal/organisations'
+import { listOrganisationsForPicker, searchOrganisations, type OrganisationPage } from '@/server/dal/organisations'
 import { errorInfo, log } from '@/server/log'
 import { canEditOrganisation } from '@/server/policies/organisations'
 import { removeOrganisationFromProfile } from '@/server/services/organisations/members'
@@ -257,13 +252,6 @@ export async function checkDuplicateOrganisations(input: {
     country: input.country,
     registrationNumber: input.registrationNumber,
   })
-}
-
-/** Search for published organisations of one type: claim picker and current-club pickers. */
-export async function searchOrganisationOptions(type: string, q: string): Promise<OrganisationPickerOption[]> {
-  const parsed = typeSchema.safeParse(type)
-  if (!parsed.success) return []
-  return searchOrganisationsForPicker(parsed.data, q)
 }
 
 /** All published organisations of one type, for the dropdown where a manager claims an organisation. */

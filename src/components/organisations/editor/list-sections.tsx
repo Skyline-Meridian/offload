@@ -10,7 +10,7 @@ import {
   saveSessionEntry,
 } from '@/actions/organisation'
 import { FormMessage } from '@/components/forms/form-message'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationOrText } from '@/components/forms/organisation-or-text'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { UploadField } from '@/components/forms/upload-field'
 import type { OrganisationEditorData } from '@/components/organisations/editor/types'
@@ -232,21 +232,15 @@ function PathwayForm({ entry }: { entry?: OrganisationEditorData['pathways'][num
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
       <FormMessage state={state} />
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
-      <OrganisationPicker
-        name="institutionId"
-        label="College or university on Offload"
+      <OrganisationOrText
+        idName="institutionId"
+        textName="institutionText"
+        label="College or university"
         type="INSTITUTION"
-        defaultOption={
-          entry?.institutionId ? { id: entry.institutionId, name: entry.institutionName, city: null } : undefined
-        }
-        errors={errors('institutionId')}
-      />
-      <TextField
-        name="institutionText"
-        label="Or type its name"
-        defaultValue={entry?.institutionText}
-        errors={errors('institutionText')}
-        hint="Use this when it is not on Offload."
+        id={entry?.institutionId}
+        name={entry?.institutionName}
+        text={entry?.institutionText}
+        errors={errors('institutionText') ?? errors('institutionId')}
       />
       <SubmitButton className="self-start" size="sm">
         {entry ? 'Save changes' : 'Add pathway'}

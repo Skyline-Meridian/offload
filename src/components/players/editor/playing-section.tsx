@@ -1,9 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-
 import { savePlaying } from '@/actions/player'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationOrText } from '@/components/forms/organisation-or-text'
 import { FormMessage } from '@/components/forms/form-message'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { SectionCard } from '@/components/players/editor/section-card'
@@ -18,45 +16,6 @@ const rugbyCodes = [
   { value: 'UNION_ONLY', label: 'Union only' },
   { value: 'BOTH', label: 'Both' },
 ]
-
-type LinkedProps = {
-  idName: string
-  textName: string
-  label: string
-  id: string
-  text: string
-  name: string
-  errors?: string[]
-}
-
-/** Pick an organisation on Offload, or type a name when it is not there. Picking one clears the typed text. */
-function OrganisationText({
-  idName,
-  textName,
-  label,
-  id,
-  text,
-  name,
-  errors,
-  type,
-}: LinkedProps & { type: 'CLUB' | 'UNION' | 'INSTITUTION' }): React.JSX.Element {
-  const [linked, setLinked] = useState(Boolean(id))
-  return (
-    <div className="flex flex-col gap-xs">
-      <OrganisationPicker
-        name={idName}
-        label={label}
-        type={type}
-        defaultOption={id ? { id, name, city: null } : undefined}
-        onChange={(option) => setLinked(option !== null)}
-        hint="Search organisations on Offload. If it is not there, type the name below."
-      />
-      {!linked ? (
-        <TextField name={textName} label={`${label} (name, if not on Offload)`} defaultValue={text} errors={errors} />
-      ) : null}
-    </div>
-  )
-}
 
 export function PlayingSection({
   data,
@@ -111,7 +70,7 @@ export function PlayingSection({
             errors={errors('weightKg')}
           />
         </div>
-        <OrganisationText
+        <OrganisationOrText
           idName="currentClubId"
           type="CLUB"
           textName="currentClubText"
@@ -121,7 +80,7 @@ export function PlayingSection({
           name={data.currentClubName}
           errors={errors('currentClubText')}
         />
-        <OrganisationText
+        <OrganisationOrText
           idName="currentUnionId"
           type="UNION"
           textName="currentUnionText"
@@ -131,7 +90,7 @@ export function PlayingSection({
           name={data.currentUnionName}
           errors={errors('currentUnionText')}
         />
-        <OrganisationText
+        <OrganisationOrText
           idName="currentInstitutionId"
           type="INSTITUTION"
           textName="currentInstitutionText"

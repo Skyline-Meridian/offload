@@ -54,6 +54,8 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
     registrationRoleOptions.some((o) => o.value === defaultRole) ? (defaultRole ?? '') : '',
   )
   const [step, setStep] = useState<StepId>('role')
+  // Claiming an organisation needs one to be chosen before the person can go on.
+  const [organisationReady, setOrganisationReady] = useState(true)
   const [seen, setSeen] = useState(state)
   const form = useRef<HTMLFormElement>(null)
   const errors = state.status === 'error' ? state.fieldErrors : undefined
@@ -89,8 +91,10 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
     return true
   }
 
+  const blocked = (step === 'role' && !role) || (step === 'professional' && !organisationReady)
+
   const next = (): void => {
-    if (step === 'role' && !role) return
+    if (blocked) return
     if (!currentStepIsValid()) return
     const target = order[index + 1]
     if (target) setStep(target)
@@ -164,6 +168,7 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
             countries={countries}
             industries={industries}
             prefix="org"
+            onReadyChange={setOrganisationReady}
             errors={(name) => errors?.[name]}
           />
         </div>
@@ -195,7 +200,7 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
         {last ? (
           <SubmitButton isDisabled={sending}>{sending ? 'Creating account…' : 'Create account'}</SubmitButton>
         ) : (
-          <Button onPress={next} isDisabled={step === 'role' && !role}>
+          <Button onPress={next} isDisabled={blocked}>
             Next
           </Button>
         )}

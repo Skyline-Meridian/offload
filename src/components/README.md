@@ -76,7 +76,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `FullAddressField` | An address with its map: place search fills the lines, the person edits them, the address is looked up on the server (Geocoding) as it is typed, and a pin can be dragged when it is not found exactly. Used for the club, training ground and playing ground (`names` gives the form field names). Sends `placeId`, `latitude`, `longitude` and the one-line `mapAddress` |
 | `PinMap` | A Google map with one draggable pin (click the map to move it); part of the address form, so it loads with the page |
 | `RichTextEditor` | Bold, italic, lists and links; the server cleans the HTML again |
-| `OrganisationPicker` | Search published organisations of one type and pick one (hidden id field) |
+| `OrganisationSelect` | A dropdown with a search box of the published organisations of one type (hidden id field) |
+| `OrganisationOrText` | Pick an organisation on Offload from the dropdown, or choose "Not on Offload" and type its name; only one of the two is sent (player current club, club pathways) |
 
 ### shared/
 

@@ -419,19 +419,7 @@ export async function searchOrganisations(
   }
 }
 
-/** Up to 10 published organisations of a type, for the "current club" style pickers. */
-export async function searchOrganisationsForPicker(type: OrgTypeKey, q: string): Promise<OrganisationPickerOption[]> {
-  const text = q.trim().slice(0, 100)
-  if (text.length < 2) return []
-  const rows = await db.$queryRaw<OrganisationPickerOption[]>`
-    SELECT "id", "name", "city" FROM "Organisation"
-    WHERE "type" = ${type}::"OrganisationType" AND "status" = 'PUBLISHED' AND "deletedAt" IS NULL
-      AND immutable_unaccent(lower("name")) LIKE '%' || immutable_unaccent(lower(${text})) || '%'
-    ORDER BY "name" LIMIT 10`
-  return rows
-}
-
-/** Every published organisation of a type, by name, for the "claim an organisation" dropdown. */
+/** Every published organisation of a type, by name, for the dropdowns that pick an organisation. */
 export async function listOrganisationsForPicker(type: OrgTypeKey): Promise<OrganisationPickerOption[]> {
   return db.organisation.findMany({
     where: { type: type as OrganisationType, status: 'PUBLISHED', deletedAt: null },

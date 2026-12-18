@@ -24,6 +24,7 @@ type Props = { countries: SelectOption[]; industries: SelectOption[] }
 /** Shown to a manager with no current organisation (03 section 7.1). */
 export function AddOrClaim({ countries, industries }: Props): React.JSX.Element {
   const [type, setType] = useState<OrgTypeKey | ''>('')
+  const [claimId, setClaimId] = useState('')
   const add = useSection(addNewOrganisation)
   const claim = useSection(claimExistingOrganisation)
   return (
@@ -33,7 +34,10 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
         label="Organisation type"
         options={typeOptions}
         placeholder="Choose…"
-        onValueChange={(v) => setType(v as OrgTypeKey | '')}
+        onValueChange={(v) => {
+          setType(v as OrgTypeKey | '')
+          setClaimId('')
+        }}
       />
       {type ? (
         <>
@@ -62,10 +66,13 @@ export function AddOrClaim({ countries, industries }: Props): React.JSX.Element 
                 name="organisationId"
                 label="Organisation"
                 type={type}
+                onValueChange={setClaimId}
                 errors={claim.errors('organisationId')}
                 hint="You will manage it only after Offload approves your request."
               />
-              <SubmitButton className="self-start">Send claim</SubmitButton>
+              <SubmitButton className="self-start" isDisabled={!claimId}>
+                Send claim
+              </SubmitButton>
             </form>
           </Card>
         </>

@@ -22,8 +22,8 @@ import { cn } from '@/lib/cn'
 export type SearchSelectOption = { value: string; label: string }
 
 type Props = {
-  /** The name sent with the form. The chosen value is sent as it is. */
-  name: string
+  /** The name sent with the form. The chosen value is sent as it is. Leave it out to send nothing and use `onValueChange`. */
+  name?: string
   label: string
   options: readonly SearchSelectOption[]
   defaultValue?: string
@@ -65,7 +65,7 @@ export function SearchSelect({
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </span>
-      <input type="hidden" name={name} value={value} />
+      {name ? <input type="hidden" name={name} value={value} /> : null}
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         <AriaButton
           aria-labelledby={`${id}-label`}
