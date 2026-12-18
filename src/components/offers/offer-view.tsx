@@ -46,7 +46,7 @@ export function OfferView({ offer, apply }: { offer: OfferPageData; apply: React
     <article className="grid items-start gap-lg lg:grid-cols-3">
       <aside className="flex flex-col gap-lg lg:col-span-1">
         <section className="bg-white border-thin border-border flex flex-col items-center gap-sm p-lg text-center">
-          <OrganisationLogo fileId={offer.organisationLogoFileId} name={offer.organisationName} variant="card" />
+          <OrganisationLogo fileId={offer.organisationLogoFileId} name={offer.organisationName} variant="large" />
           <Link href={routes.orgPage(offer.offeredBy, offer.organisationSlug)} className="hover:underline">
             <span className="text-h4">{offer.organisationName}</span>
           </Link>
@@ -71,19 +71,22 @@ export function OfferView({ offer, apply }: { offer: OfferPageData; apply: React
           </div>
           {offer.expiresAt ? <p className="text-hint">Closes {formatDate(offer.expiresAt)}</p> : null}
         </header>
-        <ProfileSection title="About the offer">
+        <section className="flex flex-col gap-xs">
+          <h2 className="text-h3">About the offer</h2>
           {/* Stored HTML was cleaned by sanitize-html when the offer was saved. */}
           <div className="rich-text text-body" dangerouslySetInnerHTML={{ __html: offer.descriptionHtml }} />
-        </ProfileSection>
+        </section>
         {offer.positions.length > 0 ? (
-          <ProfileSection title="Positions">
+          <section className="flex flex-col gap-xs">
+            <h2 className="text-h3">Positions</h2>
             <Pills items={offer.positions} />
-          </ProfileSection>
+          </section>
         ) : null}
         {offer.skills.length > 0 ? (
-          <ProfileSection title="Required skills">
+          <section className="flex flex-col gap-xs">
+            <h2 className="text-h3">Required skills</h2>
             <Pills items={offer.skills} />
-          </ProfileSection>
+          </section>
         ) : null}
         {apply}
       </div>

@@ -52,7 +52,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | Component | For |
 |---|---|
 | `UserAvatar` | Profile picture through `/media` with placeholder |
-| `OrganisationLogo` | Logo through `/media` with placeholder |
+| `OrganisationLogo` | Logo through `/media` with placeholder; `variant` `avatar`, `card` or `large` |
 
 ## auth/ (module)
 
