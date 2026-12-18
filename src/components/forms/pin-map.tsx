@@ -2,9 +2,7 @@
 
 import { MapPin } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { acceptedCategory } from 'vanilla-cookieconsent'
 
-import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { loadMapLibraries, mapId, mapsKey } from '@/lib/google-maps'
 
@@ -19,8 +17,8 @@ export type MapView = {
 type Props = {
   /** Where the map looks. The map moves only when `key` changes, so dragging the pin does not reset the zoom. */
   view: MapView
-  /** Where the pin stands. */
-  pin: { latitude: number; longitude: number }
+  /** Where the pin stands. Without it there is no pin until the person clicks the map. */
+  pin: { latitude: number; longitude: number } | null
   /** Called when the person drags the pin or clicks the map. */
   onMove: (latitude: number, longitude: number) => void
 }
@@ -36,12 +34,10 @@ function toLiteral(position: Position | null | undefined): { lat: number; lng: n
 }
 
 /**
- * A Google map with one pin that the person can drag, or move by clicking the map. It loads only after the "maps"
- * cookie category is accepted, or when the person asks for the map.
+ * A Google map with one pin that the person can drag, or move by clicking the map. It is part of the address form, so
+ * it loads with the page, as the address search above it does.
  */
 export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
-  const [allowed, setAllowed] = useState(false)
-  const [forced, setForced] = useState(false)
   const [failed, setFailed] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<google.maps.Map | null>(null)
@@ -52,21 +48,8 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
   })
 
   useEffect(() => {
-    const check = (): void => setAllowed(acceptedCategory('maps'))
-    check()
-    window.addEventListener('cc:onConsent', check)
-    window.addEventListener('cc:onChange', check)
-    return () => {
-      window.removeEventListener('cc:onConsent', check)
-      window.removeEventListener('cc:onChange', check)
-    }
-  }, [])
-
-  const show = Boolean(mapsKey) && (allowed || forced)
-
-  useEffect(() => {
     const element = container.current
-    if (!show || !element) return
+    if (!mapsKey || !element) return
     let cancelled = false
     loadMapLibraries()
       .then(({ maps, marker: markerLibrary }) => {
@@ -80,8 +63,8 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
           mapTypeControl: false,
         })
         const pinElement = new markerLibrary.AdvancedMarkerElement({
-          map: instance,
-          position: { lat: start.pin.latitude, lng: start.pin.longitude },
+          map: start.pin ? instance : null,
+          position: start.pin ? { lat: start.pin.latitude, lng: start.pin.longitude } : null,
           gmpDraggable: true,
           title: 'Drag the pin to the right spot',
         })
@@ -93,6 +76,7 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
           const at = toLiteral(event.latLng)
           if (!at) return
           pinElement.position = at
+          pinElement.map = instance
           latest.current.onMove(at.lat, at.lng)
         })
         map.current = instance
@@ -105,11 +89,20 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
       marker.current = null
       map.current = null
     }
-  }, [show])
+  }, [])
 
+  const pinLatitude = pin?.latitude ?? null
+  const pinLongitude = pin?.longitude ?? null
   useEffect(() => {
-    if (marker.current) marker.current.position = { lat: pin.latitude, lng: pin.longitude }
-  }, [pin.latitude, pin.longitude])
+    const pinElement = marker.current
+    if (!pinElement) return
+    if (pinLatitude !== null && pinLongitude !== null) {
+      pinElement.position = { lat: pinLatitude, lng: pinLongitude }
+      pinElement.map = map.current
+    } else {
+      pinElement.map = null
+    }
+  }, [pinLatitude, pinLongitude])
 
   useEffect(() => {
     if (!map.current) return
@@ -119,26 +112,15 @@ export function PinMap({ view, pin, onMove }: Props): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.key])
 
-  if (show && !failed) {
+  if (failed || !mapsKey) {
     return (
-      <div ref={container} className="bg-surface h-pin-map w-full" role="region" aria-label="Map to place the pin on" />
+      <div className="bg-surface flex h-pin-map flex-col items-center justify-center gap-sm p-xl text-center">
+        <Icon icon={MapPin} size="lg" />
+        <p className="text-body">{failed ? 'The map could not be loaded.' : 'The map is not available.'}</p>
+      </div>
     )
   }
   return (
-    <div className="bg-surface flex h-pin-map flex-col items-center justify-center gap-sm p-xl text-center">
-      <Icon icon={MapPin} size="lg" />
-      <p className="text-body">
-        {failed
-          ? 'The map could not be loaded.'
-          : mapsKey
-            ? 'The map is provided by Google. Accept the maps cookies, or show it for now.'
-            : 'The map is not available.'}
-      </p>
-      {mapsKey && !failed ? (
-        <Button variant="ghost" size="sm" onPress={() => setForced(true)}>
-          Show map
-        </Button>
-      ) : null}
-    </div>
+    <div ref={container} className="bg-surface h-pin-map w-full" role="region" aria-label="Map to place the pin on" />
   )
 }

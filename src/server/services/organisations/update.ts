@@ -92,7 +92,11 @@ export async function updateOrganisation(
           : await placeCoordinates(placeId)
         : null)
     const hasAddress = [data.addressLine1, data.city, data.postcode].some((v) => typeof v === 'string' && v !== '')
-    if (hasAddress && !coordinates) throw new DomainError('no-location', 'Check the address on the map before saving.')
+    if (hasAddress && !coordinates)
+      throw new DomainError(
+        'no-location',
+        'The address must be on the map before saving. Wait for it to be found, or place the pin.',
+      )
     await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
     await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
     // A file that is already on the organisation stays valid even when its uploader has left.
