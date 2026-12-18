@@ -620,6 +620,38 @@ async function call(endpoint, body) {
   return { ok: false, status: 429, json: null }
 }
 
+if (args.includes('--send-test')) {
+  // Sends the chosen templates, filled with their sample data, to OUTBOUND_REDIRECT_EMAIL only.
+  const read = (name) => {
+    const l = fs
+      .readFileSync(envFile, 'utf8')
+      .split(/\r?\n/)
+      .find((x) => x.startsWith(`${name}=`))
+    return l
+      ?.slice(name.length + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
+  }
+  const to = read('OUTBOUND_REDIRECT_EMAIL')
+  const from = read('EMAIL_FROM_ADDRESS')
+  const fromName = read('EMAIL_FROM_NAME') || 'Offload'
+  if (!to || !from) throw new Error('OUTBOUND_REDIRECT_EMAIL and EMAIL_FROM_ADDRESS are needed in the env file')
+  const wanted = args[args.indexOf('--send-test') + 1].split(',')
+  for (const t of Object.values(templates)) {
+    if (!wanted.includes(t.id)) continue
+    const sent = await call('email/send', {
+      sender: `${fromName} <${from}>`,
+      to: [to],
+      template_id: t.id,
+      template_data: t.sample,
+    })
+    console.log(
+      `${t.id}: ${sent.ok ? `sent (succeeded ${sent.json?.data?.succeeded ?? '?'}, failed ${sent.json?.data?.failed ?? '?'})` : `FAILED ${sent.status} ${JSON.stringify(sent.json?.data ?? sent.json)}`}`,
+    )
+  }
+  process.exit(0)
+}
+
 let created = 0
 let updated = 0
 for (const [type, t] of Object.entries(templates)) {
