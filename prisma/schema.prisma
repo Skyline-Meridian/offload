@@ -1017,6 +1017,12 @@ model Offer {
   description          String? // formatted text; required to publish
   paid                 PaidStatus? // required to publish
   locationText         String? // one-line address; defaults to the organisation's address
+  locationLine1        String? // the address as typed, like the organisation address
+  locationLine2        String?
+  locationCity         String?
+  locationRegion       String?
+  locationPostcode     String?
+  locationCountry      String?          @db.Char(2)
   locationPlaceId      String? // Google place id
   locationLat          Float? // position of locationPlaceId, for the map tab
   locationLng          Float?

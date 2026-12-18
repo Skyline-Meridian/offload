@@ -1,10 +1,11 @@
 'use client'
 
 import { saveOffer } from '@/actions/offer'
-import { SingleAddressField } from '@/components/forms/address-field'
 import { FormMessage } from '@/components/forms/form-message'
+import { FullAddressField, OFFER_ADDRESS_NAMES } from '@/components/forms/full-address-field'
 import { RichTextEditor } from '@/components/forms/rich-text-editor'
 import { SubmitButton } from '@/components/forms/submit-button'
+import type { AddressData } from '@/components/organisations/editor/types'
 import { TextField } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { useSection } from '@/hooks/use-section'
@@ -14,11 +15,13 @@ type Props = {
   offer?: OfferEditorData
   positions: SelectOption[]
   skills: SelectOption[]
-  defaultLocation?: { text: string; placeId: string }
+  countries: SelectOption[]
+  /** The location to start with: the offer's own, or the organisation's address for a new offer. */
+  address: AddressData
 }
 
 /** Two buttons: "Save draft" and "Publish". A published offer has one: "Save changes". */
-export function OfferForm({ offer, positions, skills, defaultLocation }: Props): React.JSX.Element {
+export function OfferForm({ offer, positions, skills, countries, address }: Props): React.JSX.Element {
   const { state, formAction, errors } = useSection(saveOffer)
   const isPublished = offer?.status === 'PUBLISHED'
   return (
@@ -66,11 +69,11 @@ export function OfferForm({ offer, positions, skills, defaultLocation }: Props):
           defaultValue={offer?.skillIds}
         />
       </div>
-      <SingleAddressField
-        name="locationText"
+      <FullAddressField
+        value={address}
+        countries={countries}
         label="Location"
-        defaultValue={offer?.locationText ?? defaultLocation?.text}
-        defaultPlaceId={offer?.locationPlaceId ?? defaultLocation?.placeId}
+        names={OFFER_ADDRESS_NAMES}
         errors={errors}
       />
       <div className="flex flex-wrap gap-sm">

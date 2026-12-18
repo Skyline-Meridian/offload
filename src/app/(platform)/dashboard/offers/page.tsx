@@ -11,6 +11,7 @@ import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { OfferForm } from '@/components/offers/offer-form'
+import { groundAddress } from '@/components/organisations/editor/editor-data'
 import { Alert } from '@/components/ui/alert'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -59,15 +60,59 @@ export default async function MyOffersPage({
   }
   const { edit, page: pageParam } = await searchParams
   const organisationId = viewer.organisation.id
-  const [offers, reference, organisation] = await Promise.all([
+  const [offers, reference, countries, organisation] = await Promise.all([
     listOrganisationOffers(organisationId),
     getOfferReferenceData(),
-    db.organisation.findUnique({ where: { id: organisationId }, select: { mapAddress: true, placeId: true } }),
+    db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } }),
+    db.organisation.findUniqueOrThrow({
+      where: { id: organisationId },
+      select: {
+        mapAddress: true,
+        placeId: true,
+        latitude: true,
+        longitude: true,
+        addressLine1: true,
+        addressLine2: true,
+        city: true,
+        region: true,
+        postcode: true,
+        country: true,
+      },
+    }),
   ])
   const requested = typeof edit === 'string' && /^[0-9a-f-]{36}$/i.test(edit) ? edit : undefined
   const found = requested ? await getOfferForEdit(organisationId, requested) : null
   const editing = found && canEditOffer(viewer, { organisationId, status: found.status }) ? found : undefined
   const list = pageOfList(offers, pageNumber(typeof pageParam === 'string' ? pageParam : undefined))
+  // The location starts as the offer's own, or as the organisation's address with its pin for a new offer.
+  const address = groundAddress(
+    editing
+      ? {
+          text: editing.location.text,
+          placeId: editing.location.placeId,
+          line1: editing.location.line1,
+          line2: editing.location.line2,
+          city: editing.location.city,
+          region: editing.location.region,
+          postcode: editing.location.postcode,
+          country: editing.location.country,
+          latitude: editing.location.latitude,
+          longitude: editing.location.longitude,
+        }
+      : {
+          text: organisation.mapAddress,
+          placeId: organisation.placeId,
+          line1: organisation.addressLine1,
+          line2: organisation.addressLine2,
+          city: organisation.city,
+          region: organisation.region,
+          postcode: organisation.postcode,
+          country: organisation.country,
+          latitude: organisation.latitude,
+          longitude: organisation.longitude,
+        },
+    organisation.country,
+  )
 
   return (
     <main>
@@ -81,7 +126,8 @@ export default async function MyOffersPage({
             offer={editing}
             positions={reference.positions.map((p) => ({ value: p.id, label: p.label }))}
             skills={reference.skills.map((s) => ({ value: s.id, label: s.label }))}
-            defaultLocation={{ text: organisation?.mapAddress ?? '', placeId: organisation?.placeId ?? '' }}
+            countries={countries.map((c) => ({ value: c.code, label: c.name }))}
+            address={address}
           />
           {editing ? (
             <Link href={routes.myOffers} className="text-link self-start">

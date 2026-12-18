@@ -54,6 +54,13 @@ export function OfferView({ offer, apply }: { offer: OfferPageData; apply: React
           <h2 className="text-h3">Location</h2>
           {offer.locationPlaceId ? (
             <MapEmbed placeId={offer.locationPlaceId} address={offer.locationText} title="Offer location" />
+          ) : offer.locationLatitude !== null && offer.locationLongitude !== null ? (
+            <MapEmbed
+              latitude={offer.locationLatitude}
+              longitude={offer.locationLongitude}
+              address={offer.locationText}
+              title="Offer location"
+            />
           ) : (
             <p className="text-body">{offer.locationText}</p>
           )}

@@ -34,6 +34,14 @@ export function optionalText(max: number): z.ZodType<string | undefined> {
   ) as z.ZodType<string | undefined>
 }
 
+/** A latitude or longitude sent as text, within `limit` degrees. Empty means "none". */
+export function optionalCoordinate(limit: number): z.ZodType<number | undefined> {
+  return z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? undefined : Number(v)),
+    z.number('Not a number').min(-limit).max(limit).optional(),
+  ) as unknown as z.ZodType<number | undefined>
+}
+
 export function optionalDate(label = 'Date'): z.ZodType<Date | undefined> {
   return z.preprocess(
     emptyToUndefined,

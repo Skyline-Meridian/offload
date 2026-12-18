@@ -4,7 +4,6 @@ import type { z } from 'zod'
 
 import type { OrganisationType } from '@/generated/prisma/client'
 import { DomainError } from '@/lib/errors'
-import { isCoordinate } from '@/lib/locate'
 import type { OrgTypeKey } from '@/lib/constants'
 import type {
   coachSchema,
@@ -15,7 +14,7 @@ import type {
 } from '@/lib/validation/organisation'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
-import { placeCoordinates, placeExists, type Coordinates } from '@/server/integrations/places'
+import { resolveLocation } from '@/server/services/location'
 import { notifyStaffPending } from '@/server/services/staff/notify'
 import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server/sanitize'
 
@@ -23,12 +22,6 @@ import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server
 const REVIEWED_FIELDS = ['name', 'country', 'registrationNumber', 'documentFileId'] as const
 
 type OrganisationInput = Record<string, unknown> & { name: string; country: string; description: string }
-
-async function assertPlace(placeId: unknown, previous: string | null): Promise<void> {
-  if (typeof placeId !== 'string' || placeId === '' || placeId === previous) return
-  if (!(await placeExists(placeId)))
-    throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
-}
 
 async function assertOwnFile(
   tx: Tx,
@@ -55,50 +48,6 @@ async function assertOwnFile(
     })
     if (!sameOrg) throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
   }
-}
-
-type LocationFields = {
-  placeId: string
-  latitude: string
-  longitude: string
-  /** The address fields of which at least one means "there is an address". */
-  lines: readonly string[]
-}
-
-/**
- * The position of one address of the form. The form sends the position it checked on the map (a found address, or a
- * pin the person placed); without one, the position of the place id is used. An address with no position is refused,
- * and no address means no position.
- */
-async function resolveLocation(
-  data: OrganisationInput,
-  fields: LocationFields,
-  stored: { placeId: string | null; latitude: number | null; longitude: number | null },
-  what: string,
-): Promise<Coordinates | null> {
-  const hasAddress = fields.lines.some((name) => {
-    const v = data[name]
-    return typeof v === 'string' && v !== ''
-  })
-  if (!hasAddress) return null
-  await assertPlace(data[fields.placeId], stored.placeId)
-  const placeId =
-    typeof data[fields.placeId] === 'string' && data[fields.placeId] !== '' ? String(data[fields.placeId]) : null
-  const latitude = data[fields.latitude]
-  const longitude = data[fields.longitude]
-  const coordinates: Coordinates | null = isCoordinate(latitude, longitude)
-    ? { latitude: latitude as number, longitude: longitude as number }
-    : placeId
-      ? placeId === stored.placeId && stored.latitude !== null && stored.longitude !== null
-        ? { latitude: stored.latitude, longitude: stored.longitude }
-        : await placeCoordinates(placeId)
-      : null
-  if (!coordinates)
-    throw new DomainError(
-      'no-location',
-      `The ${what} must be on the map before saving. Wait for it to be found, or place the pin.`,
-    )
-  return coordinates
 }
 
 /** Saves the main organisation form. Returns true when some changes wait for review. */

@@ -70,6 +70,20 @@ export const CLUB_ADDRESS_NAMES: AddressNames = {
   longitude: 'longitude',
 }
 
+/** The fields of an offer's location: `locationLine1`, `locationCity`, the one-line `locationText` and so on. */
+export const OFFER_ADDRESS_NAMES: AddressNames = {
+  addressLine1: 'locationLine1',
+  addressLine2: 'locationLine2',
+  city: 'locationCity',
+  region: 'locationRegion',
+  postcode: 'locationPostcode',
+  country: 'locationCountry',
+  mapAddress: 'locationText',
+  placeId: 'locationPlaceId',
+  latitude: 'locationLat',
+  longitude: 'locationLng',
+}
+
 /** The fields of a training or playing ground: `trainingGroundLine1`, `trainingGroundCity` and so on. */
 export function groundAddressNames(ground: 'trainingGround' | 'playingGround'): AddressNames {
   return {

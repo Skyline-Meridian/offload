@@ -163,6 +163,8 @@ export async function getOfferPage(
       ...cardSelect,
       description: true,
       locationPlaceId: true,
+      locationLat: true,
+      locationLng: true,
       status: true,
       organisationId: true,
       organisation: { select: { name: true, logoFileId: true, slug: true, status: true } },
@@ -181,6 +183,8 @@ export async function getOfferPage(
     descriptionHtml: row.description ?? '',
     skills: [...row.skills].sort((a, b) => a.skill.sortOrder - b.skill.sortOrder).map((s) => s.skill.label),
     locationPlaceId: row.locationPlaceId,
+    locationLatitude: row.locationLat,
+    locationLongitude: row.locationLng,
     status: row.status,
   }
 }
@@ -240,8 +244,18 @@ export async function getOfferForEdit(organisationId: string, id: string): Promi
     paid: row.paid ?? '',
     positionIds: row.positions.map((p) => p.positionId),
     skillIds: row.skills.map((s) => s.skillId),
-    locationText: row.locationText ?? '',
-    locationPlaceId: row.locationPlaceId ?? '',
+    location: {
+      text: row.locationText ?? '',
+      placeId: row.locationPlaceId ?? '',
+      line1: row.locationLine1 ?? '',
+      line2: row.locationLine2 ?? '',
+      city: row.locationCity ?? '',
+      region: row.locationRegion ?? '',
+      postcode: row.locationPostcode ?? '',
+      country: row.locationCountry ?? '',
+      latitude: row.locationLat,
+      longitude: row.locationLng,
+    },
   }
 }
 

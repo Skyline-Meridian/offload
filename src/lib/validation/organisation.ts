@@ -3,17 +3,17 @@ import { z } from 'zod'
 
 import type { OrgTypeKey } from '@/lib/constants'
 import { normaliseSocial, type SocialNetwork } from '@/lib/format/social'
-import { emptyToUndefined, optionalDate, optionalInt, optionalText, stringList } from '@/lib/validation/fields'
+import {
+  emptyToUndefined,
+  optionalCoordinate,
+  optionalDate,
+  optionalInt,
+  optionalText,
+  stringList,
+} from '@/lib/validation/fields'
 
 const opt = <T extends z.ZodType>(schema: T) =>
   z.preprocess(emptyToUndefined, schema.optional()) as unknown as z.ZodType<z.output<T> | undefined>
-
-/** A latitude or longitude sent as text. Empty means "none". */
-const coordinate = (limit: number) =>
-  z.preprocess(
-    (v) => (v === '' || v === undefined || v === null ? undefined : Number(v)),
-    z.number('Not a number').min(-limit).max(limit).optional(),
-  ) as unknown as z.ZodType<number | undefined>
 
 const httpsUrl = z
   .string()
@@ -89,8 +89,8 @@ const baseFields = {
   country,
   mapAddress: optionalText(300),
   placeId: opt(z.string().trim().max(300)),
-  latitude: coordinate(90),
-  longitude: coordinate(180),
+  latitude: optionalCoordinate(90),
+  longitude: optionalCoordinate(180),
   facebookUrl: social('facebook'),
   instagramUrl: social('instagram'),
   linkedinUrl: social('linkedin'),
@@ -109,8 +109,8 @@ const sportsFields = {
   trainingGroundRegion: optionalText(100),
   trainingGroundPostcode: optionalText(20),
   trainingGroundCountry: opt(country),
-  trainingGroundLatitude: coordinate(90),
-  trainingGroundLongitude: coordinate(180),
+  trainingGroundLatitude: optionalCoordinate(90),
+  trainingGroundLongitude: optionalCoordinate(180),
   playingGround: optionalText(300),
   playingGroundPlaceId: opt(z.string().trim().max(300)),
   playingGroundLine1: optionalText(200),
@@ -119,8 +119,8 @@ const sportsFields = {
   playingGroundRegion: optionalText(100),
   playingGroundPostcode: optionalText(20),
   playingGroundCountry: opt(country),
-  playingGroundLatitude: coordinate(90),
-  playingGroundLongitude: coordinate(180),
+  playingGroundLatitude: optionalCoordinate(90),
+  playingGroundLongitude: optionalCoordinate(180),
   previousResults: optionalText(2000),
 }
 

@@ -89,7 +89,7 @@ const changeLabels: Record<string, string> = {
   documentFileId: 'Document',
 }
 
-type StoredGround = {
+export type StoredGround = {
   text: string | null
   placeId: string | null
   line1: string | null
@@ -103,10 +103,10 @@ type StoredGround = {
 }
 
 /**
- * A ground as the address form needs it. A ground saved before grounds had a full address has only one line of
+ * A stored address (a ground, an offer's location, or the organisation itself) as the address form needs it. A ground saved before grounds had a full address has only one line of
  * text: it goes into line 1, and the form looks it up on the map.
  */
-function groundAddress(ground: StoredGround, organisationCountry: string | null): AddressData {
+export function groundAddress(ground: StoredGround, organisationCountry: string | null): AddressData {
   const typed = Boolean(ground.line1 || ground.line2 || ground.city || ground.postcode)
   return {
     addressLine1: typed ? s(ground.line1) : s(ground.text),
