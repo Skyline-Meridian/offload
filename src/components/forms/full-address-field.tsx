@@ -101,8 +101,8 @@ export function FullAddressField({ value, countries, errors, label = 'Address' }
   const { mount, isAvailable } = usePlaceSearch((place) => {
     request.current += 1
     set({
-      addressLine1: place.line1,
-      addressLine2: '',
+      addressLine1: place.addressLine1,
+      addressLine2: place.addressLine2,
       city: place.city,
       region: place.region,
       postcode: place.postcode,
