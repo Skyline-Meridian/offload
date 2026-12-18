@@ -6,6 +6,7 @@ import { DomainError } from '@/lib/errors'
 import type { identitySchema } from '@/lib/validation/player'
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
+import { assertOwnProfilePicture } from '@/server/services/accounts/profile'
 import { notifyStaffPending } from '@/server/services/staff/notify'
 
 /** The manager's own details. Same fields as a player's identity section. */
@@ -15,15 +16,7 @@ export async function updateManagerIdentity(userId: string, input: z.output<type
     if ((await tx.country.count({ where: { code: { in: countries } } })) !== countries.length) {
       throw new DomainError('bad-reference', 'One of the chosen countries is not available.')
     }
-    if (input.profilePictureId) {
-      const file = await tx.file.findUnique({
-        where: { id: input.profilePictureId },
-        select: { ownerId: true, purpose: true, status: true },
-      })
-      if (!file || file.ownerId !== userId || file.purpose !== 'PROFILE_PICTURE' || file.status !== 'READY') {
-        throw new DomainError('bad-file', 'This file cannot be used. Upload it again.')
-      }
-    }
+    await assertOwnProfilePicture(tx, input.profilePictureId, userId)
     await tx.user.update({
       where: { id: userId },
       data: {

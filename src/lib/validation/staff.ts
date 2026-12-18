@@ -22,6 +22,14 @@ export const staffUserEditSchema = identitySchema
   .pick({ firstName: true, lastName: true, dateOfBirth: true, nationalities: true, personalPhone: true, bio: true })
   .extend({ email: emailSchema })
 
+/** What a staff member keeps on their own profile: name, phone and picture. */
+export const ownProfileSchema = identitySchema.pick({
+  firstName: true,
+  lastName: true,
+  personalPhone: true,
+  profilePictureId: true,
+})
+
 export const changeEmailSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
 
 export const changePasswordSchema = z

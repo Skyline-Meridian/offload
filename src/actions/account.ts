@@ -13,12 +13,14 @@ import {
   changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
+  ownProfileSchema,
 } from '@/lib/validation/staff'
 import { auth } from '@/server/auth'
 import { getViewer } from '@/server/dal/viewer'
 import { errorInfo, log } from '@/server/log'
 import { withCaptcha } from '@/server/request'
 import { parseForm, runUser } from '@/server/staff-action'
+import { updateOwnProfile } from '@/server/services/accounts/profile'
 import { acceptInvite } from '@/server/services/accounts/staff'
 import { deleteAccount } from '@/server/services/accounts/delete'
 import {
@@ -32,6 +34,16 @@ import {
   setNewsletter,
 } from '@/server/services/accounts/self'
 import { getSetting } from '@/server/settings'
+
+/** A staff member saves their own name, phone and picture. Players and managers have their own profile forms. */
+export async function saveOwnProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(ownProfileSchema, formData)
+  if (!parsed.ok) return parsed.state
+  return runUser(async (viewer) => {
+    if (!viewer.isStaff) throw new DomainError('not-allowed', messages.notAllowed)
+    await updateOwnProfile(viewer.user.id, parsed.data)
+  })
+}
 
 export async function changeEmail(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = parseForm(changeEmailSchema, formData)

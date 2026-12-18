@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import { StaffProfileForm } from '@/components/dashboard/staff-profile-form'
 import { VerificationPanel } from '@/components/dashboard/verification-panel'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
@@ -11,7 +12,7 @@ import { toDateInputValue } from '@/lib/format/date'
 import { getManagerIdentity } from '@/server/dal/organisations'
 import { loginWithNext, routes } from '@/lib/routes'
 import { getOwnPlayerProfile, getPlayerReferenceData } from '@/server/dal/players'
-import { getViewer } from '@/server/dal/viewer'
+import { getViewer, type Viewer } from '@/server/dal/viewer'
 import { completenessFor } from '@/server/services/players/completeness'
 
 export const metadata: Metadata = { title: 'My profile' }
@@ -54,9 +55,30 @@ async function ManagerProfilePage({ userId }: { userId: string }): Promise<React
   )
 }
 
+async function StaffProfilePage({ viewer }: { viewer: Viewer }): Promise<React.JSX.Element> {
+  const user = await getManagerIdentity(viewer.user.id)
+  if (!user) notFound()
+  return (
+    <main>
+      <PageHeader title="My profile" eyebrow={viewer.role === 'ADMINISTRATOR' ? 'Administrator' : 'Offload admin'} />
+      <Container size="narrow" className="py-xl">
+        <StaffProfileForm
+          data={{
+            firstName: user.firstName ?? '',
+            lastName: user.lastName ?? '',
+            personalPhone: user.personalPhone ?? '',
+            profilePictureId: user.profilePictureId ?? '',
+          }}
+        />
+      </Container>
+    </main>
+  )
+}
+
 export default async function ProfilePage(): Promise<React.JSX.Element> {
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(`${routes.dashboard}/profile`))
+  if (viewer.isStaff) return <StaffProfilePage viewer={viewer} />
   if (viewer.role === 'MANAGER') return <ManagerProfilePage userId={viewer.user.id} />
   if (viewer.role !== 'PLAYER') notFound()
 

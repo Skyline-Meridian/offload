@@ -67,7 +67,7 @@ const role =
  */
 const account: Definition[] = [
   { label: 'Dashboard', href: routes.dashboard, icon: 'dashboard', show: () => true },
-  { label: 'My profile', href: routes.profile, icon: 'profile', show: role('PLAYER', 'MANAGER') },
+  { label: 'My profile', href: routes.profile, icon: 'profile', show: () => true },
   { label: 'Organisation', href: routes.myOrganisation, icon: 'organisation', show: role('MANAGER') },
   { label: 'Offers', href: routes.myOffers, icon: 'offers', show: role('MANAGER') },
   { label: 'Applications', href: routes.applications, icon: 'applications', show: role('MANAGER') },
