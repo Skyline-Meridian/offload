@@ -17,7 +17,11 @@ type Props = {
   industries: SelectOption[]
 }
 
-/** The filter column of a directory. The filters live in the address (a GET form); choosing an option applies it. */
+/**
+ * The filter column of a directory: search, sort, has an active offer, then the filter that belongs to the type of
+ * organisation (leagues, college or university, industry) and the country. The filters live in the address (a GET
+ * form); choosing an option applies it.
+ */
 export function OrganisationFilters({
   type,
   action,
@@ -30,8 +34,27 @@ export function OrganisationFilters({
   return (
     <ListingFilterForm action={action} keep={keep}>
       <TextField name="q" label="Search" placeholder="Search…" defaultValue={filters.q} />
+      <Select
+        name="sort"
+        label="Sort by"
+        defaultValue={filters.sort}
+        options={[
+          { value: 'newest', label: 'Newest' },
+          { value: 'name', label: 'Name (A to Z)' },
+        ]}
+      />
+      <Checkbox name="hasOffer" value="yes" defaultSelected={filters.hasOffer}>
+        Has an active offer
+      </Checkbox>
       {type === 'CLUB' || type === 'UNION' ? (
-        <CheckboxFilter name="leagues" title="By Leagues" options={leagues} selected={filters.leagues} scroll />
+        <CheckboxFilter
+          name="leagues"
+          title="By Leagues"
+          titleStyle="label"
+          options={leagues}
+          selected={filters.leagues}
+          scroll
+        />
       ) : null}
       {type === 'INSTITUTION' ? (
         <Select
@@ -55,18 +78,6 @@ export function OrganisationFilters({
         />
       ) : null}
       <Select name="country" label="By Country" options={countries} placeholder="Any" defaultValue={filters.country} />
-      <Checkbox name="hasOffer" value="yes" defaultSelected={filters.hasOffer}>
-        Has an active offer
-      </Checkbox>
-      <Select
-        name="sort"
-        label="Sort by"
-        defaultValue={filters.sort}
-        options={[
-          { value: 'newest', label: 'Newest' },
-          { value: 'name', label: 'Name (A to Z)' },
-        ]}
-      />
     </ListingFilterForm>
   )
 }
