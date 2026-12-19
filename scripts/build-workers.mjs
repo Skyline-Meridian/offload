@@ -19,6 +19,21 @@ const emptyServerOnly = {
   },
 }
 
+// `next/cache` cannot be loaded by plain Node (the package has no `./cache` export for ES modules), and it only works
+// inside a Next.js request: there is no page cache to clear in the worker, which is a separate process. The shared code
+// that imports it gets these empty functions instead.
+const nextCacheStub = {
+  name: 'next-cache-stub',
+  setup(b) {
+    b.onResolve({ filter: /^next\/cache$/ }, () => ({ path: 'next/cache', namespace: 'next-cache-stub' }))
+    b.onLoad({ filter: /.*/, namespace: 'next-cache-stub' }, () => ({
+      contents:
+        'export const revalidateTag = () => {}\nexport const revalidatePath = () => {}\nexport const updateTag = () => {}\nexport const cacheLife = () => {}\nexport const cacheTag = () => {}\n',
+      loader: 'js',
+    }))
+  },
+}
+
 // `.mjs` so Node treats the files as ES modules wherever they are copied.
 const common = {
   platform: 'node',
@@ -37,7 +52,7 @@ await build({
   bundle: true,
   packages: 'external',
   conditions: ['react-server'],
-  plugins: [emptyServerOnly],
+  plugins: [emptyServerOnly, nextCacheStub],
 })
 
 await build({
