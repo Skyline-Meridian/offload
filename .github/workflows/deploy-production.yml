@@ -53,6 +53,7 @@ jobs:
             NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
             NEXT_PUBLIC_GLITCHTIP_DSN=${{ vars.NEXT_PUBLIC_GLITCHTIP_DSN }}
             NEXT_PUBLIC_REALTIME_URL=${{ vars.NEXT_PUBLIC_REALTIME_URL }}
+            APP_URL=${{ vars.APP_URL }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
       - name: migrate
