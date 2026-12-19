@@ -135,11 +135,11 @@
   --duration-normal: 300ms;
 
   /* Page loader (the logo outline that draws itself): one cycle, the gap between letters, the wait before it shows */
-  --duration-draw: 1800ms;
+  --duration-draw: 2000ms;
   --duration-stagger: 80ms;
   --duration-loader-delay: 200ms;
-  --size-page-loader: 12rem;
-  --stroke-page-loader: 4;
+  --size-page-loader: 50rem;
+  --stroke-page-loader: 1;
   --stroke-map-pin: 1.6;
 }
 
@@ -385,6 +385,7 @@
  */
 @utility page-loader {
   width: var(--size-page-loader);
+  max-width: 100%;
   height: auto;
   color: var(--color-heading);
   fill: none;

@@ -63,7 +63,7 @@ export function HomeIntro(): React.JSX.Element {
             {homeIntro.title}
           </h2>
           <TitleBar narrow />
-          <p className="text-h4">{homeIntro.tagline}</p>
+          <p className="text-h3 py-md">{homeIntro.tagline}</p>
           <p className="text-body text-justify">{homeIntro.text}</p>
           <div className="grid w-full grid-cols-2 gap-xs">
             {homeIntro.images.map((image) => (
