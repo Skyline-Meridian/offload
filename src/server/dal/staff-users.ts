@@ -32,9 +32,15 @@ export function userWhere(filters: FilterInput): Prisma.UserWhereInput {
       },
     })
   if (filters.country) and.push({ nationalities: { has: filters.country } })
-  if (filters.from) and.push({ createdAt: { gte: new Date(`${filters.from}T00:00:00.000Z`) } })
-  if (filters.to)
-    and.push({ createdAt: { lt: new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000) } })
+  // "Joined" is the original WordPress signup date for imported users and the creation date for everyone else.
+  if (filters.from) {
+    const from = new Date(`${filters.from}T00:00:00.000Z`)
+    and.push({ OR: [{ legacyRegisteredAt: { gte: from } }, { legacyRegisteredAt: null, createdAt: { gte: from } }] })
+  }
+  if (filters.to) {
+    const before = new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000)
+    and.push({ OR: [{ legacyRegisteredAt: { lt: before } }, { legacyRegisteredAt: null, createdAt: { lt: before } }] })
+  }
   return { AND: and }
 }
 
@@ -61,6 +67,7 @@ async function usersWindow(filters: FilterInput, windowIndex: number): Promise<Q
         status: true,
         documentStatus: true,
         createdAt: true,
+        legacyRegisteredAt: true,
         memberships: {
           where: { status: { in: ['PENDING', 'ACTIVE'] } },
           take: 1,
@@ -80,7 +87,7 @@ async function usersWindow(filters: FilterInput, windowIndex: number): Promise<Q
       documentStatus: u.documentStatus,
       organisationName: u.memberships[0]?.organisation.name ?? null,
       organisationType: u.memberships[0]?.organisation.type ?? null,
-      createdAt: u.createdAt,
+      joinedAt: u.legacyRegisteredAt ?? u.createdAt,
     })),
     total,
   }

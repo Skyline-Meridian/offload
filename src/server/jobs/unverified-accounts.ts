@@ -15,7 +15,8 @@ const DELETE_DAYS = 180
 /**
  * An account is unverified while both its email and its identity document are unverified (GEN-3.8).
  * Reminders go out after 150 and 173 days, and the account is deleted after 180 (GEN-3.9, GEN-3.10).
- * The age counts from the registration date, which for imported accounts is the original WordPress date.
+ * The age counts from the day the account was created on this site. Accounts imported from WordPress count from the
+ * import date, so their 180 days start at go-live (their original signup date is kept in `legacyRegisteredAt`).
  */
 export async function unverifiedAccounts(): Promise<Record<string, number>> {
   const now = Date.now()
@@ -32,14 +33,13 @@ export async function unverifiedAccounts(): Promise<Record<string, number>> {
       email: true,
       firstName: true,
       createdAt: true,
-      legacyRegisteredAt: true,
       unverifiedReminderStage: true,
     },
   })
   let reminded = 0
   let deleted = 0
   for (const user of candidates) {
-    const age = Math.floor((now - (user.legacyRegisteredAt ?? user.createdAt).getTime()) / DAY_MS)
+    const age = Math.floor((now - user.createdAt.getTime()) / DAY_MS)
     try {
       if (age >= DELETE_DAYS) {
         await deleteAccount(user.id)
