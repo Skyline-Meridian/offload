@@ -1,6 +1,6 @@
 // Makes sure SMTP2GO reports bounces and spam complaints to the site: a webhook for <site>/api/webhooks/smtp2go with the
 // shared secret as the Basic password (the app accepts any user name). Safe to run again.
-// Usage: node scripts/email/smtp2go-webhook.mjs https://test.offloadagency.com [--env-file .env.prod]
+// Usage: node scripts/email/smtp2go-webhook.mjs https://offloadagency.com [--env-file .env.prod] [--replace]
 import fs from 'node:fs'
 
 const args = process.argv.slice(2)
@@ -43,12 +43,24 @@ if (Array.isArray(existing) && existing.some((w) => w.url === url)) {
   process.exit(0)
 }
 
-const added = await call('webhook/add', {
+const payload = {
   url,
   events: ['bounce', 'spam'],
   output_format: 'json',
   auth_header_type: 'basic',
   auth_header_value: Buffer.from(`smtp2go:${secret}`).toString('base64'),
-})
+}
+
+// The free SMTP2GO plan allows one webhook. With --replace, the existing one is pointed at this site instead.
+if (args.includes('--replace') && Array.isArray(existing) && existing.length === 1) {
+  const id = existing[0].id ?? existing[0].webhook_id
+  const edited = await call('webhook/edit', { webhook_id: id, ...payload })
+  if (!edited.ok)
+    throw new Error(`webhook/edit failed: ${edited.status} ${JSON.stringify(edited.json?.data ?? edited.json)}`)
+  console.log(`the existing webhook now points to ${url}`)
+  process.exit(0)
+}
+
+const added = await call('webhook/add', payload)
 if (!added.ok) throw new Error(`webhook/add failed: ${added.status} ${JSON.stringify(added.json?.data ?? added.json)}`)
 console.log(`webhook added for ${url} (bounce, spam; JSON; Basic auth)`)

@@ -80,7 +80,7 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
     <header className="bg-white border-border z-sticky relative border-b">
       <Container className="flex items-center justify-between gap-md py-xs">
         <Link href={routes.home} aria-label="Offload home" className="shrink-0 lg:flex-1">
-          <Image src="/images/brand/logo.svg" alt="Offload" width={200} height={58} priority />
+          <Image src="/images/brand/logo.svg" alt="Offload" width={200} height={58} className="header-logo" priority />
         </Link>
 
         <button

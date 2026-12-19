@@ -199,8 +199,8 @@ export type PlayerFilters = {
   nationality: string[]
   primaryPosition?: string
   anyPosition: string[]
-  contractFrom?: string
-  contractTo?: string
+  /** The year the current contract ends, for example 2027. */
+  contractYear?: number
   eligible: string[]
   capped?: boolean
   qualification: string[]
@@ -208,6 +208,8 @@ export type PlayerFilters = {
   keenToRelocate?: boolean
   retired?: boolean
   brandPartnership?: boolean
+  academicInterest?: boolean
+  graduated?: boolean
   club?: string
   skills: string[]
   skillsMode: 'any' | 'all'
@@ -230,9 +232,10 @@ function bool(value: string | string[] | undefined): boolean | undefined {
   return v === 'yes' ? true : v === 'no' ? false : undefined
 }
 
-function dateOnly(value: string | string[] | undefined): string | undefined {
+function year(value: string | string[] | undefined): number | undefined {
   const v = single(value)
-  return v && z.iso.date().safeParse(v).success ? v : undefined
+  const n = v && /^\d{4}$/.test(v) ? Number(v) : undefined
+  return n !== undefined && n >= 1900 && n <= 2200 ? n : undefined
 }
 
 export function parsePlayerFilters(params: Record<string, string | string[] | undefined>): PlayerFilters {
@@ -254,8 +257,7 @@ export function parsePlayerFilters(params: Record<string, string | string[] | un
     nationality: countries(params.nationality),
     primaryPosition: single(params.primaryPosition),
     anyPosition: list(params.anyPosition),
-    contractFrom: dateOnly(params.contractFrom),
-    contractTo: dateOnly(params.contractTo),
+    contractYear: year(params.contractYear),
     eligible: countries(params.eligible),
     capped: bool(params.capped),
     qualification: list(params.qualification),
@@ -263,6 +265,8 @@ export function parsePlayerFilters(params: Record<string, string | string[] | un
     keenToRelocate: bool(params.keenToRelocate),
     retired: bool(params.retired),
     brandPartnership: bool(params.brandPartnership),
+    academicInterest: bool(params.academicInterest),
+    graduated: bool(params.graduated),
     club: single(params.club)?.slice(0, 100),
     skills: list(params.skills),
     skillsMode: single(params.skillsMode) === 'all' ? 'all' : 'any',
@@ -285,8 +289,7 @@ export function toSearchParams(filters: PlayerFilters): URLSearchParams {
   setList('nationality', filters.nationality)
   set('primaryPosition', filters.primaryPosition)
   setList('anyPosition', filters.anyPosition)
-  set('contractFrom', filters.contractFrom)
-  set('contractTo', filters.contractTo)
+  set('contractYear', filters.contractYear?.toString())
   setList('eligible', filters.eligible)
   set('capped', yn(filters.capped))
   setList('qualification', filters.qualification)
@@ -294,6 +297,8 @@ export function toSearchParams(filters: PlayerFilters): URLSearchParams {
   set('keenToRelocate', yn(filters.keenToRelocate))
   set('retired', yn(filters.retired))
   set('brandPartnership', yn(filters.brandPartnership))
+  set('academicInterest', yn(filters.academicInterest))
+  set('graduated', yn(filters.graduated))
   set('club', filters.club)
   setList('skills', filters.skills)
   if (filters.skills.length > 1 && filters.skillsMode === 'all') out.set('skillsMode', 'all')

@@ -133,14 +133,16 @@ async function buildWhere(filters: PlayerFilters, today: Date): Promise<Prisma.P
       OR: [{ primaryPositionId: { in: ids } }, { secondaryPositionId: { in: ids } }, { otherPositionId: { in: ids } }],
     })
   }
-  if (filters.contractFrom || filters.contractTo) {
+  if (filters.contractYear !== undefined) {
     and.push({
       contractEndDate: {
-        gte: filters.contractFrom ? new Date(`${filters.contractFrom}T00:00:00.000Z`) : undefined,
-        lte: filters.contractTo ? new Date(`${filters.contractTo}T00:00:00.000Z`) : undefined,
+        gte: new Date(Date.UTC(filters.contractYear, 0, 1)),
+        lt: new Date(Date.UTC(filters.contractYear + 1, 0, 1)),
       },
     })
   }
+  if (filters.academicInterest !== undefined) and.push({ hasAcademicInterest: filters.academicInterest })
+  if (filters.graduated !== undefined) and.push({ isGraduated: filters.graduated })
   if (filters.eligible.length)
     and.push({ countries: { some: { kind: 'ELIGIBLE', country: { in: filters.eligible } } } })
   if (filters.capped !== undefined) and.push({ isCapped: filters.capped })
@@ -373,4 +375,14 @@ export async function getPlayerReferenceData() {
     db.country.findMany({ orderBy: { name: 'asc' }, select: { code: true, name: true } }),
   ])
   return { positions, skills, qualifications, countries }
+}
+
+/** The years in which a listed player's contract ends, for the "Contract end year" filter. */
+export async function listContractEndYears(): Promise<number[]> {
+  const rows = await db.$queryRaw<{ year: number }[]>`
+    SELECT DISTINCT EXTRACT(YEAR FROM "contractEndDate")::int AS "year"
+    FROM "PlayerProfile"
+    WHERE "listedAt" IS NOT NULL AND "isHidden" = false AND "contractEndDate" IS NOT NULL
+    ORDER BY 1`
+  return rows.map((r) => r.year)
 }
