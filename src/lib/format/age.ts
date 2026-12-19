@@ -15,9 +15,3 @@ export function contractEndingSoon(date: Date | null, today: Date): boolean {
   const limit = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, today.getUTCDate())
   return date.getTime() >= start && date.getTime() < limit
 }
-
-/** Years the "Contract end year" filter offers: from `yearsBack` before the current year to `yearsAhead` after it. */
-export function contractYearChoices(today: Date, yearsBack = 5, yearsAhead = 10): number[] {
-  const first = today.getUTCFullYear() - yearsBack
-  return Array.from({ length: yearsBack + yearsAhead + 1 }, (_, i) => first + i)
-}

@@ -14,7 +14,7 @@ type Props = {
   skills: SelectOption[]
   qualifications: SelectOption[]
   countries: SelectOption[]
-  /** The years offered by "Contract end year" (see `contractYearChoices`). */
+  /** The years in which listed players' contracts end. */
   contractYears: number[]
 }
 

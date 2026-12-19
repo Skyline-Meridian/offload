@@ -7,11 +7,10 @@ import { PlayerDirectory } from '@/components/players/player-directory'
 import { ActiveFilters } from '@/components/shared/active-filters'
 import { DirectoryLayout } from '@/components/shared/directory-layout'
 import { activeFilterChips, chipLabel, requestParams } from '@/lib/active-filters'
-import { contractYearChoices } from '@/lib/format/age'
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import { parsePlayerFilters, toSearchParams } from '@/lib/validation/player'
-import { getPlayerReferenceData, searchPlayers } from '@/server/dal/players'
+import { getPlayerReferenceData, listContractEndYears, searchPlayers } from '@/server/dal/players'
 import { getViewer } from '@/server/dal/viewer'
 import { playersGate } from '@/server/policies/players'
 
@@ -50,8 +49,11 @@ export default async function PlayersPage({
 
   const query = await searchParams
   const filters = parsePlayerFilters(query)
-  const [page, reference] = await Promise.all([searchPlayers(filters), getPlayerReferenceData()])
-  const contractYears = contractYearChoices(new Date())
+  const [page, reference, contractYears] = await Promise.all([
+    searchPlayers(filters),
+    getPlayerReferenceData(),
+    listContractEndYears(),
+  ])
   const params = Object.fromEntries(toSearchParams(filters))
 
   const positions = reference.positions.map((p) => ({ value: p.id, label: p.label }))
