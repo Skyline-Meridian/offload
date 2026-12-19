@@ -46,9 +46,10 @@ export async function getStaffStats(): Promise<StaffStats> {
       FROM "Offer"`,
     Promise.all([db.application.count(), db.message.count(), db.conversation.count()]),
     db.$queryRaw<{ week: Date; role: string; count: number }[]>`
-      SELECT date_trunc('week', "createdAt") AS "week", "role"::text AS "role", count(*)::int AS "count"
+      SELECT date_trunc('week', COALESCE("legacyRegisteredAt", "createdAt")) AS "week", "role"::text AS "role", count(*)::int AS "count"
       FROM "User"
-      WHERE "role" IN ('PLAYER', 'MANAGER') AND "createdAt" >= date_trunc('week', now()) - interval '11 weeks'
+      WHERE "role" IN ('PLAYER', 'MANAGER')
+        AND COALESCE("legacyRegisteredAt", "createdAt") >= date_trunc('week', now()) - interval '11 weeks'
       GROUP BY 1, 2
       ORDER BY 1`,
   ])

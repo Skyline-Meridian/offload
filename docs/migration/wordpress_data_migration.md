@@ -89,7 +89,7 @@ The tool recounts these on every run; the report compares them with this table.
 |---|---|---|
 | `wp_users.ID` | `User.legacyId` | |
 | `user_email` | `email` | trimmed, lower case; the tool stops if two accounts differ only by case |
-| `user_registered` | `legacyRegisteredAt` | `createdAt` = migration time, so the 180-day unverified clock starts at go-live |
+| `user_registered` | `legacyRegisteredAt` | `createdAt` = migration time, so the 180-day unverified clock starts at go-live; the staff user list and the signup chart show `legacyRegisteredAt` as the joined date |
 | `user_pass` | `Account.password` | hash wrapping (section 6) |
 | `first_name`, `last_name` | `firstName`, `lastName` | |
 | `wp_capabilities` | `role` | `player` → `PLAYER`; `club_manager`, `union_manager`, `college_university_manager`, `brand_manager` → `MANAGER`; `administrator` → `ADMINISTRATOR`; `offload_admin` → `OFFLOAD_ADMIN` |

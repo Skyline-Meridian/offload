@@ -126,7 +126,7 @@ export default async function UsersPage({
                   <Badge variant="warning">{statusLabels[u.status]}</Badge>
                 )}
               </Cell>
-              <Cell>{formatDate(u.createdAt)}</Cell>
+              <Cell>{formatDate(u.joinedAt)}</Cell>
             </Row>
           ))}
         </StaffTable>
