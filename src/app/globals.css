@@ -98,6 +98,8 @@
   --size-sponsor: 10rem;
   --size-gallery: 12.5rem;
   --size-brand-logo: 4.5rem;
+  --size-header-logo: 12.5rem;
+  --size-header-logo-mobile: 7.5rem;
   --size-map: 37.5rem;
   --size-map-mobile: 25rem;
   --size-map-pin: 2.25rem;
@@ -286,10 +288,10 @@
   text-transform: uppercase;
 }
 
-/* The main menu links in the middle of the header: text-nav, smaller and semibold */
+/* The main menu links in the middle of the header: text-nav, semibold */
 @utility text-nav-compact {
   font-family: var(--font-body);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-normal);
@@ -670,6 +672,16 @@
 /* A brand logo in its own shape: this height, the width follows the picture */
 @utility h-brand-logo {
   height: var(--size-brand-logo);
+}
+
+/* The logo in the site header: 60% of the full width on phones, the full width from tablet size up */
+@utility header-logo {
+  width: var(--size-header-logo-mobile);
+  height: auto;
+
+  @media (width >= theme(--breakpoint-md)) {
+    width: var(--size-header-logo);
+  }
 }
 
 @utility h-gallery {
