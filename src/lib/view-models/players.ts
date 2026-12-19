@@ -6,6 +6,8 @@ export type PlayerCardData = {
   pictureFileId: string | null
   primaryPosition: string | null
   clubName: string | null
+  /** The logo of the club, when the player's club is an organisation on Offload that has one. */
+  clubLogoFileId: string | null
   heightCm: number | null
   weightKg: number | null
   eligibleCountries: string[]

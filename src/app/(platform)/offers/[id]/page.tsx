@@ -23,8 +23,9 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   const offer = await getOfferPage(id, { allowAnyStatusForOrganisationId: viewer.organisation?.id })
   if (!offer) notFound()
 
-  let mode: 'login' | 'apply' | 'applied' | 'reapply' | 'verify' | 'none' = 'none'
+  let mode: 'apply' | 'applied' | 'reapply' | 'blocked' = 'blocked'
   let status: string | undefined
+  let blockedReason = 'Only players can apply to offers.'
   if (viewer.role === 'PLAYER') {
     const existing = await getPlayerApplicationStatus(viewer.user.id, id)
     const open = canApply(viewer, {
@@ -37,24 +38,31 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
       status = existing
     } else if (open) {
       mode = existing === 'WITHDRAWN' ? 'reapply' : 'apply'
-    } else if (offer.status === 'PUBLISHED' && (!viewer.isVerified || !viewer.user.isEmailVerified)) {
-      mode = 'verify'
+    } else if (offer.status !== 'PUBLISHED' || (offer.expiresAt !== null && offer.expiresAt <= new Date())) {
+      blockedReason = 'This offer is closed.'
+    } else if (offer.organisationStatus !== 'PUBLISHED') {
+      blockedReason = 'This organisation is not taking applications.'
+    } else if (!viewer.isVerified || !viewer.user.isEmailVerified) {
+      blockedReason = 'Verify your email and your identity to apply.'
+    } else {
+      blockedReason = 'You cannot apply to this offer.'
     }
   }
 
   return (
     <main>
-      <Container size="narrow" className="py-xl">
+      <Container className="py-xl">
         <OfferView
           offer={offer}
           apply={
-            viewer.permissions.has('offers.moderate') ? (
-              <LinkButton href={routes.staff.offer(id)} variant="ghost" className="self-start">
-                Moderate this offer
-              </LinkButton>
-            ) : (
-              <ApplyBox offerId={id} mode={mode} status={status} />
-            )
+            <>
+              {viewer.permissions.has('offers.moderate') ? (
+                <LinkButton href={routes.staff.offer(id)} variant="ghost" className="self-start">
+                  Moderate this offer
+                </LinkButton>
+              ) : null}
+              <ApplyBox offerId={id} mode={mode} status={status} blockedReason={blockedReason} />
+            </>
           }
         />
       </Container>

@@ -1,36 +1,26 @@
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 
-import {
-  DeleteSection,
-  EmailSection,
-  ExportSection,
-  NewsletterSection,
-  PasswordSection,
-  SessionsSection,
-} from '@/components/dashboard/settings-forms'
+import { DeleteSection, ExportSection, SessionsSection } from '@/components/dashboard/settings-forms'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { loginWithNext, routes } from '@/lib/routes'
-import { getAccountSettings } from '@/server/dal/account'
 import { getViewer } from '@/server/dal/viewer'
 
 export const metadata: Metadata = { title: 'Account settings' }
 
+/** Sessions, the copy of your data and deleting the account. Email, password and newsletter are on the profile. */
 export default async function SettingsPage(): Promise<React.JSX.Element> {
   const viewer = await getViewer()
   if (!viewer) redirect(loginWithNext(routes.settings))
-  const settings = await getAccountSettings(viewer.user.id)
-  if (!settings) notFound()
   return (
     <main>
-      <PageHeader title="Account settings" />
-      <Container size="narrow" className="flex flex-col gap-lg py-xl">
-        <EmailSection email={settings.email} pendingEmail={settings.pendingEmail} />
-        <PasswordSection />
-        <SessionsSection />
-        <NewsletterSection optedIn={settings.isNewsletterOptedIn} />
-        <ExportSection />
+      <PageHeader title="Account settings" eyebrow="User" />
+      <Container className="grid items-start gap-lg py-xl lg:grid-cols-2">
+        <div className="flex flex-col gap-lg">
+          <SessionsSection />
+          <ExportSection />
+        </div>
         <DeleteSection />
       </Container>
     </main>

@@ -14,7 +14,7 @@ import type {
 } from '@/lib/validation/organisation'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
-import { placeCoordinates, placeExists, type Coordinates } from '@/server/integrations/places'
+import { resolveLocation } from '@/server/services/location'
 import { notifyStaffPending } from '@/server/services/staff/notify'
 import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server/sanitize'
 
@@ -22,12 +22,6 @@ import { DESCRIPTION_MAX_CHARS, htmlToText, sanitizeDescription } from '@/server
 const REVIEWED_FIELDS = ['name', 'country', 'registrationNumber', 'documentFileId'] as const
 
 type OrganisationInput = Record<string, unknown> & { name: string; country: string; description: string }
-
-async function assertPlace(placeId: unknown, previous: string | null): Promise<void> {
-  if (typeof placeId !== 'string' || placeId === '' || placeId === previous) return
-  if (!(await placeExists(placeId)))
-    throw new DomainError('bad-place', "We couldn't find this place. Pick it again from the list.")
-}
 
 async function assertOwnFile(
   tx: Tx,
@@ -76,16 +70,42 @@ export async function updateOrganisation(
     if (!current || current.type !== (type as OrganisationType))
       throw new DomainError('not-found', 'Organisation not found.')
 
-    await assertPlace(data.placeId, current.placeId)
-    // The position is looked up when the place changes (or was never looked up), and kept otherwise.
-    const placeId = typeof data.placeId === 'string' && data.placeId !== '' ? data.placeId : null
-    const coordinates: Coordinates | null = !placeId
-      ? null
-      : placeId === current.placeId && current.latitude !== null && current.longitude !== null
-        ? { latitude: current.latitude, longitude: current.longitude }
-        : await placeCoordinates(placeId)
-    await assertPlace(data.trainingGroundPlaceId, current.trainingGroundPlaceId)
-    await assertPlace(data.playingGroundPlaceId, current.playingGroundPlaceId)
+    const coordinates = await resolveLocation(
+      data,
+      { placeId: 'placeId', latitude: 'latitude', longitude: 'longitude', lines: ['addressLine1', 'city', 'postcode'] },
+      current,
+      'address',
+    )
+    const training = await resolveLocation(
+      data,
+      {
+        placeId: 'trainingGroundPlaceId',
+        latitude: 'trainingGroundLatitude',
+        longitude: 'trainingGroundLongitude',
+        lines: ['trainingGroundLine1', 'trainingGroundCity', 'trainingGroundPostcode'],
+      },
+      {
+        placeId: current.trainingGroundPlaceId,
+        latitude: current.trainingGroundLatitude,
+        longitude: current.trainingGroundLongitude,
+      },
+      'training ground address',
+    )
+    const playing = await resolveLocation(
+      data,
+      {
+        placeId: 'playingGroundPlaceId',
+        latitude: 'playingGroundLatitude',
+        longitude: 'playingGroundLongitude',
+        lines: ['playingGroundLine1', 'playingGroundCity', 'playingGroundPostcode'],
+      },
+      {
+        placeId: current.playingGroundPlaceId,
+        latitude: current.playingGroundLatitude,
+        longitude: current.playingGroundLongitude,
+      },
+      'playing ground address',
+    )
     // A file that is already on the organisation stays valid even when its uploader has left.
     if (data.logoFileId !== current.logoFileId) await assertOwnFile(tx, data.logoFileId, userId, 'ORGANISATION_LOGO')
     if (data.documentFileId !== current.documentFileId)
@@ -137,10 +157,26 @@ export async function updateOrganisation(
       linkedinUrl: str(data.linkedinUrl),
       xUrl: str(data.xUrl),
       youtubeUrl: str(data.youtubeUrl),
-      trainingGround: str(data.trainingGround),
-      trainingGroundPlaceId: str(data.trainingGround) ? str(data.trainingGroundPlaceId) : null,
-      playingGround: str(data.playingGround),
-      playingGroundPlaceId: str(data.playingGround) ? str(data.playingGroundPlaceId) : null,
+      trainingGround: training ? str(data.trainingGround) : null,
+      trainingGroundPlaceId: training ? str(data.trainingGroundPlaceId) : null,
+      trainingGroundLine1: str(data.trainingGroundLine1),
+      trainingGroundLine2: str(data.trainingGroundLine2),
+      trainingGroundCity: str(data.trainingGroundCity),
+      trainingGroundRegion: str(data.trainingGroundRegion),
+      trainingGroundPostcode: str(data.trainingGroundPostcode),
+      trainingGroundCountry: training ? str(data.trainingGroundCountry) : null,
+      trainingGroundLatitude: training?.latitude ?? null,
+      trainingGroundLongitude: training?.longitude ?? null,
+      playingGround: playing ? str(data.playingGround) : null,
+      playingGroundPlaceId: playing ? str(data.playingGroundPlaceId) : null,
+      playingGroundLine1: str(data.playingGroundLine1),
+      playingGroundLine2: str(data.playingGroundLine2),
+      playingGroundCity: str(data.playingGroundCity),
+      playingGroundRegion: str(data.playingGroundRegion),
+      playingGroundPostcode: str(data.playingGroundPostcode),
+      playingGroundCountry: playing ? str(data.playingGroundCountry) : null,
+      playingGroundLatitude: playing?.latitude ?? null,
+      playingGroundLongitude: playing?.longitude ?? null,
       previousResults: str(data.previousResults),
       level: str(data.level),
       institutionKind: type === 'INSTITUTION' ? (data.institutionKind as 'COLLEGE' | 'UNIVERSITY') : null,

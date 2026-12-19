@@ -9,6 +9,7 @@ import {
   unpublishOrganisationAction,
 } from '@/actions/staff'
 import { ReviewDocuments } from '@/components/dashboard/review-documents'
+import { DecisionForm } from '@/components/dashboard/decision-form'
 import { ActionForm, FormTextField } from '@/components/forms/action-form'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
@@ -119,35 +120,15 @@ export default async function ReviewPage({
             ) : null}
           </Card>
 
-          <Card as="section">
-            <h2 className="text-h4">Earlier decisions</h2>
-            {review.history.length === 0 ? (
-              <p className="text-body">None.</p>
-            ) : (
-              <ul className="flex flex-col gap-2xs">
-                {review.history.map((h) => (
-                  <li key={h.id} className="text-body">
-                    {h.decidedAt ? formatDate(h.decidedAt) : 'Not decided'}: {h.status.toLowerCase()}
-                    {h.reason ? ` (${h.reason})` : ''}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
           {pending ? (
             <Card as="section">
               <h2 className="text-h4">Decision</h2>
-              <ActionForm action={approveRequestAction} submitLabel="Approve" hidden={{ requestId }} />
-              <ActionForm action={rejectRequestAction} submitLabel="Reject" variant="ghost" hidden={{ requestId }}>
-                <FormTextField
-                  name="reason"
-                  label="Reason (sent to the person)"
-                  multiline
-                  isRequired
-                  maxLength={REASON_MAX}
-                />
-              </ActionForm>
+              <DecisionForm
+                requestId={requestId}
+                approveAction={approveRequestAction}
+                rejectAction={rejectRequestAction}
+                reasonMax={REASON_MAX}
+              />
             </Card>
           ) : null}
 
@@ -182,10 +163,28 @@ export default async function ReviewPage({
           ) : null}
         </div>
 
-        <Card as="section">
-          <h2 className="text-h4">Documents</h2>
-          <ReviewDocuments documents={review.documents} />
-        </Card>
+        <div className="flex flex-col gap-md">
+          <Card as="section">
+            <h2 className="text-h4">Documents</h2>
+            <ReviewDocuments documents={review.documents} />
+          </Card>
+
+          <Card as="section">
+            <h2 className="text-h4">Earlier decisions</h2>
+            {review.history.length === 0 ? (
+              <p className="text-body">None.</p>
+            ) : (
+              <ul className="flex flex-col gap-2xs">
+                {review.history.map((h) => (
+                  <li key={h.id} className="text-body">
+                    {h.decidedAt ? formatDate(h.decidedAt) : 'Not decided'}: {h.status.toLowerCase()}
+                    {h.reason ? ` (${h.reason})` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
       </Container>
     </main>
   )

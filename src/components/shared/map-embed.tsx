@@ -14,6 +14,9 @@ type Props = {
   placeId?: string
   /** A search text such as "London Eye, London, United Kingdom", for a place without a saved place id. */
   query?: string
+  /** A position (a pin placed by hand), for a place without a place id. Give both, or neither. */
+  latitude?: number
+  longitude?: number
   address: string
   title: string
   /** `tall` is the full-width map of the contact page: no address line above it and a taller frame. */
@@ -21,7 +24,15 @@ type Props = {
 }
 
 /** Shows the address, and the Google map only after the visitor accepts the "maps" cookie category. */
-export function MapEmbed({ placeId, query, address, title, size = 'default' }: Props): React.JSX.Element | null {
+export function MapEmbed({
+  placeId,
+  query,
+  latitude,
+  longitude,
+  address,
+  title,
+  size = 'default',
+}: Props): React.JSX.Element | null {
   const [allowed, setAllowed] = useState(false)
   useEffect(() => {
     const check = (): void => setAllowed(acceptedCategory('maps'))
@@ -35,7 +46,11 @@ export function MapEmbed({ placeId, query, address, title, size = 'default' }: P
   }, [])
   const [forced, setForced] = useState(false)
 
-  const place = placeId ? `place_id:${placeId}` : query
+  const place = placeId
+    ? `place_id:${placeId}`
+    : latitude !== undefined && longitude !== undefined
+      ? `${latitude},${longitude}`
+      : query
   if (!place) return null
   const tall = size === 'tall'
 

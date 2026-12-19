@@ -3,11 +3,11 @@ import { redirect } from 'next/navigation'
 
 import { LoginForm } from '@/components/auth/login-form'
 import { Alert } from '@/components/ui/alert'
-import { AuthPage } from '@/components/layout/auth-page'
+import { AuthHeroPage } from '@/components/layout/auth-hero-page'
 import { routes, safeNextPath } from '@/lib/routes'
 import { getViewer } from '@/server/dal/viewer'
 
-export const metadata: Metadata = { title: 'Sign in' }
+export const metadata: Metadata = { title: 'Log in' }
 
 export default async function LoginPage({
   searchParams,
@@ -18,11 +18,12 @@ export default async function LoginPage({
   const next = typeof params.next === 'string' ? safeNextPath(params.next, '') : ''
   if (await getViewer()) redirect(next || routes.dashboard)
   return (
-    <AuthPage title="Sign in">
+    <AuthHeroPage>
+      <h1 className="text-h2">Login to Offload</h1>
       {params.reset ? (
-        <Alert variant="success">Your password has been changed. Sign in with your new password.</Alert>
+        <Alert variant="success">Your password has been changed. Log in with your new password.</Alert>
       ) : null}
       <LoginForm next={next || undefined} />
-    </AuthPage>
+    </AuthHeroPage>
   )
 }

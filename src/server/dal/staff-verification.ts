@@ -2,9 +2,10 @@ import 'server-only'
 
 import type { OrganisationType, Prisma } from '@/generated/prisma/client'
 import { countryName } from '@/lib/countries'
-import { STAFF_PAGE_SIZE, type Paged } from '@/lib/pagination'
+import { pageFrom, STAFF_QUERY_SIZE, windowOf, type Paged, type QueryWindow } from '@/lib/pagination'
 import type { ChangeRow, QueueRow, ReviewData } from '@/lib/view-models/staff'
 import { db } from '@/server/db'
+import { cacheStaffWindow } from '@/server/staff-cache'
 
 export const userTabs = {
   players: { label: 'Players', subject: 'PLAYER', type: null },
@@ -12,6 +13,8 @@ export const userTabs = {
   'union-managers': { label: 'Union managers', subject: 'MANAGER', type: 'UNION' },
   'college-university-managers': { label: 'College and university managers', subject: 'MANAGER', type: 'INSTITUTION' },
   'brand-managers': { label: 'Brand managers', subject: 'MANAGER', type: 'BRAND' },
+  // Managers whose request has no organisation, which happens for accounts brought over from WordPress.
+  'managers-no-organisation': { label: 'Managers without an organisation', subject: 'MANAGER', type: 'NONE' },
 } as const
 
 export const organisationTabs = {
@@ -55,12 +58,16 @@ export async function getPendingCounts(): Promise<PendingCounts> {
     'union-managers': 0,
     'college-university-managers': 0,
     'brand-managers': 0,
+    'managers-no-organisation': 0,
   }
   const organisations: Record<OrganisationTab, number> = { clubs: 0, unions: 0, 'colleges-universities': 0, brands: 0 }
   for (const g of groups) {
     if (g.subject === 'PLAYER') users.players += g.count
     else if (g.subject === 'MANAGER') {
-      const tab = (Object.keys(userTabs) as UserTab[]).find((t) => userTabs[t].type === g.type)
+      // Only the manager tabs: the Players tab also has no organisation type, so it must not take these.
+      const tab = (Object.keys(userTabs) as UserTab[]).find(
+        (t) => userTabs[t].subject === 'MANAGER' && userTabs[t].type === (g.type ?? 'NONE'),
+      )
       if (tab) users[tab] += g.count
     } else {
       const tab = (Object.keys(organisationTabs) as OrganisationTab[]).find((t) => organisationTabs[t].type === g.type)
@@ -74,7 +81,8 @@ export async function getPendingCounts(): Promise<PendingCounts> {
 
 type QueueQuery = {
   subject: 'PLAYER' | 'MANAGER' | 'ORGANISATION'
-  organisationType: OrganisationType | null
+  /** `NONE` is a manager request that has no organisation. Null means the type does not matter. */
+  organisationType: OrganisationType | 'NONE' | null
   q: string
   sort: QueueSort
   page: number
@@ -85,11 +93,23 @@ const fullName = (u: { firstName: string | null; lastName: string | null } | nul
 
 /** The pending requests of one list: oldest first by default, searchable by name or email (ADM-6.1). */
 export async function listVerificationQueue(query: QueueQuery): Promise<Paged<QueueRow>> {
+  const { page, ...rest } = query
+  return pageFrom(await queueWindow(rest, windowOf(page).index), page)
+}
+
+/** One database query: up to 35 pending requests, which is five pages. */
+async function queueWindow(query: Omit<QueueQuery, 'page'>, windowIndex: number): Promise<QueryWindow<QueueRow>> {
+  'use cache'
+  cacheStaffWindow()
   const search = query.q.trim()
   const where: Prisma.VerificationRequestWhereInput = {
     status: 'PENDING',
     subject: query.subject,
-    ...(query.organisationType ? { organisation: { type: query.organisationType } } : {}),
+    ...(query.organisationType === 'NONE'
+      ? { organisationId: null }
+      : query.organisationType
+        ? { organisation: { type: query.organisationType } }
+        : {}),
     ...(search
       ? {
           OR: [
@@ -119,8 +139,8 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
     db.verificationRequest.findMany({
       where,
       orderBy,
-      skip: (query.page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       select: {
         id: true,
         subject: true,
@@ -133,14 +153,13 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
     }),
     db.verificationRequest.count({ where }),
   ])
-  const page = rows.slice(0, STAFF_PAGE_SIZE)
-  const duplicateIds = page.map((r) => r.possibleDuplicateOfId).filter((id): id is string => Boolean(id))
+  const duplicateIds = rows.map((r) => r.possibleDuplicateOfId).filter((id): id is string => Boolean(id))
   const duplicates = duplicateIds.length
     ? await db.organisation.findMany({ where: { id: { in: duplicateIds } }, select: { id: true, name: true } })
     : []
   const duplicateName = new Map(duplicates.map((d) => [d.id, d.name]))
   return {
-    rows: page.map((r) => ({
+    rows: rows.map((r) => ({
       id: r.id,
       subject: r.subject,
       name: r.subject === 'ORGANISATION' ? (r.organisation?.name ?? 'Unnamed') : fullName(r.user),
@@ -154,8 +173,6 @@ export async function listVerificationQueue(query: QueueQuery): Promise<Paged<Qu
         : null,
       duplicateId: r.possibleDuplicateOfId,
     })),
-    page: query.page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
 }
@@ -176,13 +193,20 @@ function changeValue(key: string, value: unknown, documentText: string): string 
 
 /** Pending organisation changes with the current and the requested values side by side. */
 export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>> {
+  return pageFrom(await changesWindow(windowOf(page).index), page)
+}
+
+/** One database query: up to 35 pending changes, which is five pages. */
+async function changesWindow(windowIndex: number): Promise<QueryWindow<ChangeRow>> {
+  'use cache'
+  cacheStaffWindow()
   const where = { status: 'PENDING' as const }
   const [rows, total] = await Promise.all([
     db.organisationChangeRequest.findMany({
       where,
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      skip: (page - 1) * STAFF_PAGE_SIZE,
-      take: STAFF_PAGE_SIZE + 1,
+      skip: windowIndex * STAFF_QUERY_SIZE,
+      take: STAFF_QUERY_SIZE,
       include: {
         organisation: {
           select: { id: true, name: true, country: true, registrationNumber: true, documentFileId: true },
@@ -192,7 +216,7 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
     db.organisationChangeRequest.count({ where }),
   ])
   return {
-    rows: rows.slice(0, STAFF_PAGE_SIZE).map((r) => {
+    rows: rows.map((r) => {
       const changes = r.changes as Record<string, unknown>
       const current: Record<string, unknown> = r.organisation
       return {
@@ -207,8 +231,6 @@ export async function listPendingChanges(page: number): Promise<Paged<ChangeRow>
         })),
       }
     }),
-    page,
-    hasNext: rows.length > STAFF_PAGE_SIZE,
     total,
   }
 }

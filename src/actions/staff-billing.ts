@@ -3,6 +3,7 @@
 import { z } from 'zod'
 
 import type { FormState } from '@/lib/form-state'
+import { keyFromText } from '@/lib/key'
 import { idSchema } from '@/lib/validation/staff'
 import { runStaff, parseForm } from '@/server/staff-action'
 import {
@@ -171,10 +172,13 @@ export async function createDiscountAction(_prev: FormState, formData: FormData)
       maxRedemptions: optionalInt,
     }),
     formData,
-    { planIds: formData.getAll('planIds').map(String).filter(Boolean) },
   )
   if (!parsed.ok) return parsed.state
-  const planIds = formData.getAll('planIds').map(String).filter(Boolean)
+  // The plans field sends the chosen plans as one text, separated by commas. Empty means every plan.
+  const planIds = String(formData.get('planIds') ?? '')
+    .split(',')
+    .filter(Boolean)
+  if (!planIds.every((id) => idSchema.safeParse(id).success)) return { status: 'error', message: 'Choose valid plans.' }
   return runStaff(
     'billing.manage',
     async (viewer) => void (await createDiscountCode(viewer, { ...parsed.data, planIds })),
@@ -210,7 +214,6 @@ export async function expireDiscountAction(_prev: FormState, formData: FormData)
 export async function addPlanAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = parseForm(
     z.object({
-      key: z.string().trim().min(3, 'Use at least 3 characters.'),
       name: z.string().trim().min(1, 'Enter a name.').max(100),
       organisationType: z.enum(['CLUB', 'UNION', 'INSTITUTION', 'BRAND'], 'Choose a type.'),
       interval: z.enum(['MONTH', 'YEAR'], 'Choose an interval.'),
@@ -220,9 +223,12 @@ export async function addPlanAction(_prev: FormState, formData: FormData): Promi
   )
   if (!parsed.ok) return parsed.state
   const { amount, ...rest } = parsed.data
+  // The key always comes from the name, so it cannot be typed or changed in the form.
+  const key = keyFromText(rest.name, 40)
+  if (key.length < 3) return { status: 'error', fieldErrors: { name: ['Use a longer name.'] } }
   return runStaff(
     'plans.manage',
-    async (viewer) => void (await addPlan(viewer, { ...rest, amountPence: amount })),
+    async (viewer) => void (await addPlan(viewer, { ...rest, key, amountPence: amount })),
     'Plan added.',
   )
 }
@@ -250,7 +256,23 @@ export async function moveSubscribersAction(_prev: FormState, formData: FormData
   const result = await runStaff('plans.manage', async (viewer) => {
     moved = await moveSubscribersToCurrentPrice(viewer, parsed.data.planId)
   })
-  return result.status === 'ok'
-    ? { status: 'ok', message: `${moved} subscribers will pay the new price from their next renewal. They were told.` }
-    : result
+  if (result.status !== 'ok') return result
+  if (moved === 0) return { status: 'ok', message: 'Nobody needed moving: everyone is on the current price.' }
+  return {
+    status: 'ok',
+    message: `${moved} ${moved === 1 ? 'subscriber' : 'subscribers'} will pay the new price from their next renewal. They were told.`,
+  }
+}
+
+/** Moves one subscription to the current price of its plan, from its next renewal. */
+export async function moveSubscriptionToCurrentPriceAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('subscriptionId').extend({ planId: idSchema }), formData)
+  if (!parsed.ok) return parsed.state
+  let moved = 0
+  const result = await runStaff('plans.manage', async (viewer) => {
+    moved = await moveSubscribersToCurrentPrice(viewer, parsed.data.planId, parsed.data.subscriptionId)
+  })
+  if (result.status !== 'ok') return result
+  if (moved === 0) return { status: 'error', message: 'This subscription is already on the current price.' }
+  return { status: 'ok', message: 'This subscription pays the new price from its next renewal. The manager was told.' }
 }

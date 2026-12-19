@@ -77,21 +77,27 @@ export function parseOrganisationFilters(params: Params): OrganisationFilters {
 }
 
 export type AuditFilters = {
-  userId?: string
-  organisationId?: string
-  action?: string
+  /** Part of a person's name or email. */
+  user?: string
+  /** Part of an organisation's name. */
+  organisation?: string
+  /** Event names, from the `action` value of the address: names separated by commas. */
+  actions: string[]
   from?: string
   to?: string
   page: number
 }
 
 export function parseAuditFilters(params: Params): AuditFilters {
-  const uuid = (v: string | undefined): string | undefined => (z.uuid().safeParse(v).success ? v : undefined)
-  const action = first(params.action)?.trim().toLowerCase()
+  const actions = (first(params.action) ?? '')
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter((name) => /^[a-z0-9._-]{1,60}$/.test(name))
+    .slice(0, 100)
   return {
-    userId: uuid(first(params.userId)),
-    organisationId: uuid(first(params.organisationId)),
-    action: action && /^[a-z0-9._-]{1,60}$/.test(action) ? action : undefined,
+    user: first(params.user)?.trim().slice(0, 100) || undefined,
+    organisation: first(params.organisation)?.trim().slice(0, 100) || undefined,
+    actions,
     from: isoDate(first(params.from)),
     to: isoDate(first(params.to)),
     page: pageNumber(first(params.page)),

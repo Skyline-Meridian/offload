@@ -1,7 +1,8 @@
 'use client'
 
-import { Check, Circle } from 'lucide-react'
+import { Check, Circle, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from 'react-aria-components'
 
 import { Icon } from '@/components/ui/icon'
 import { TextField } from '@/components/ui/input'
@@ -15,6 +16,8 @@ type Props = {
   /** Show which rules are met while typing (GEN-2.3). */
   showRules?: boolean
   autoComplete?: 'new-password' | 'current-password'
+  /** An eye button inside the field that shows or hides what is typed. */
+  revealable?: boolean
 }
 
 export function PasswordField({
@@ -23,19 +26,33 @@ export function PasswordField({
   errors,
   showRules = false,
   autoComplete = 'new-password',
+  revealable = false,
 }: Props): React.JSX.Element {
   const [value, setValue] = useState('')
+  const [shown, setShown] = useState(false)
   return (
     <div className="flex flex-col gap-xs">
       <TextField
         name={name}
         label={label}
-        type="password"
+        type={shown ? 'text' : 'password'}
         autoComplete={autoComplete}
         isRequired
         errors={errors}
         value={value}
         onChange={setValue}
+        endAdornment={
+          revealable ? (
+            <Button
+              aria-label={shown ? 'Hide password' : 'Show password'}
+              aria-pressed={shown}
+              onPress={() => setShown((current) => !current)}
+              className="text-text-light hover:text-heading cursor-pointer p-2xs"
+            >
+              <Icon icon={shown ? EyeOff : Eye} size="sm" />
+            </Button>
+          ) : undefined
+        }
       />
       {showRules ? (
         <ul className="flex flex-col gap-2xs" aria-label="Password rules">

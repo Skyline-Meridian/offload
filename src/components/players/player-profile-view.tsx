@@ -319,7 +319,6 @@ export function PlayerProfileView({
                 ['Primary position', profile.primaryPosition?.label],
                 ['Secondary position', profile.secondaryPosition?.label],
                 ['Other position', profile.otherPosition?.label],
-                ['Contract ends', profile.contractEndDate ? formatDate(profile.contractEndDate) : null],
                 [
                   'Rugby code',
                   profile.rugbyCode

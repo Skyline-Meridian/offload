@@ -6,6 +6,8 @@ import { db } from '@/server/db'
 export type StaffAccountRow = {
   id: string
   name: string
+  firstName: string
+  lastName: string
   email: string
   role: UserRole
   status: UserStatus
@@ -32,6 +34,8 @@ export async function listStaffAccounts(): Promise<StaffAccountRow[]> {
   return rows.map((r) => ({
     id: r.id,
     name: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
+    firstName: r.firstName ?? '',
+    lastName: r.lastName ?? '',
     email: r.email,
     role: r.role,
     status: r.status,

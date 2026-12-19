@@ -22,7 +22,7 @@ type Props = {
   unreadMessages?: number
 }
 
-const linkClass = 'text-nav text-heading hover:text-accent transition-fast py-xs'
+const linkClass = 'text-nav-compact text-heading hover:text-accent transition-fast py-xs'
 
 function isActive(pathname: string, href: string | undefined): boolean {
   if (!href) return false
@@ -77,9 +77,9 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
   const close = (): void => setOpen(false)
 
   return (
-    <header className="bg-white border-border z-sticky sticky top-0 border-b">
+    <header className="bg-white border-border z-sticky relative border-b">
       <Container className="flex items-center justify-between gap-md py-xs">
-        <Link href={routes.home} aria-label="Offload home" className="shrink-0">
+        <Link href={routes.home} aria-label="Offload home" className="shrink-0 lg:flex-1">
           <Image src="/images/brand/logo.svg" alt="Offload" width={200} height={58} priority />
         </Link>
 
@@ -98,14 +98,16 @@ export function Navbar({ signedInName, unreadNotifications = 0, unreadMessages =
           id="main-menu"
           aria-label="Main"
           className={cn(
-            'flex-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:bg-white max-lg:p-md',
+            'max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:flex max-lg:flex-col max-lg:gap-xs max-lg:bg-white max-lg:p-md lg:contents',
             !open && 'max-lg:hidden',
           )}
         >
-          <ul className="flex items-center justify-end gap-lg max-lg:flex-col max-lg:items-start max-lg:gap-xs">
+          <ul className="flex items-center justify-center gap-md max-lg:flex-col max-lg:items-start max-lg:gap-xs">
             {mainNav.map((item) => (
               <NavLink key={item.label} item={item} pathname={pathname} onNavigate={close} />
             ))}
+          </ul>
+          <ul className="flex items-center justify-end gap-lg max-lg:flex-col max-lg:items-start max-lg:gap-xs lg:flex-1">
             {signedInName ? (
               <>
                 <li>

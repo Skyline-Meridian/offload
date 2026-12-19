@@ -12,6 +12,14 @@ export type OrganisationCardData = {
   country: string | null
 }
 
+/** A training or playing ground: its address text, and where it is on the map. */
+export type GroundData = {
+  text: string
+  placeId: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
 export type OrganisationPageData = {
   id: string
   type: OrgTypeKey
@@ -23,6 +31,7 @@ export type OrganisationPageData = {
   logoFileId: string | null
   officialEmail: string | null
   officialPhone: string | null
+  registrationNumber: string | null
   website: string | null
   foundedYear: number | null
   address: {
@@ -35,14 +44,18 @@ export type OrganisationPageData = {
   }
   mapAddress: string | null
   placeId: string | null
+  latitude: number | null
+  longitude: number | null
   social: { label: string; url: string }[]
-  trainingGround: { text: string; placeId: string | null } | null
-  playingGround: { text: string; placeId: string | null } | null
+  trainingGround: GroundData | null
+  playingGround: GroundData | null
   previousResults: string | null
   level: string | null
   institutionKind: 'COLLEGE' | 'UNIVERSITY' | null
   industry: string | null
   leagues: string[]
+  /** The active managers of the organisation, by name only. */
+  managers: { id: string; name: string }[]
   coaches: {
     id: string
     name: string

@@ -40,14 +40,24 @@ export function IdentitySection({ data, reference, action = saveIdentity }: Prop
             errors={errors('lastName')}
           />
         </div>
-        <TextField
-          name="dateOfBirth"
-          label="Date of birth"
-          type="date"
-          defaultValue={data.dateOfBirth}
-          isRequired
-          errors={errors('dateOfBirth')}
-        />
+        <div className="grid gap-md md:grid-cols-2">
+          <TextField
+            name="dateOfBirth"
+            label="Date of birth"
+            type="date"
+            defaultValue={data.dateOfBirth}
+            isRequired
+            errors={errors('dateOfBirth')}
+          />
+          <TextField
+            name="personalPhone"
+            label="Phone number"
+            type="tel"
+            defaultValue={data.personalPhone}
+            errors={errors('personalPhone')}
+            hint="Only Offload staff can see this."
+          />
+        </div>
         <Select
           name="nationalities"
           label="Nationality"
@@ -57,14 +67,6 @@ export function IdentitySection({ data, reference, action = saveIdentity }: Prop
           defaultValue={data.nationalities}
           hint="Hold Ctrl (Cmd on a Mac) to choose more than one."
           errors={errors('nationalities')}
-        />
-        <TextField
-          name="personalPhone"
-          label="Phone number"
-          type="tel"
-          defaultValue={data.personalPhone}
-          errors={errors('personalPhone')}
-          hint="Only Offload staff can see this."
         />
         <TextField name="bio" label="Biography" multiline rows={6} defaultValue={data.bio} errors={errors('bio')} />
         <UploadField

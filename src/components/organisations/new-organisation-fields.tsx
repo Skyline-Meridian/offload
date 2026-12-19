@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { checkDuplicateOrganisations } from '@/actions/organisation'
-import { OrganisationPicker } from '@/components/forms/organisation-picker'
+import { OrganisationSelect } from '@/components/forms/organisation-select'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/input'
@@ -21,6 +21,8 @@ type Props = {
   prefix?: string
   /** Show the choice between adding a new organisation and claiming an existing one. */
   allowClaim?: boolean
+  /** Called when the form becomes ready to go on (or not): claiming needs an organisation to be chosen first. */
+  onReadyChange?: (ready: boolean) => void
 }
 
 function fieldName(prefix: string, name: string): string {
@@ -35,8 +37,14 @@ export function NewOrganisationFields({
   errors,
   prefix = '',
   allowClaim = true,
+  onReadyChange,
 }: Props): React.JSX.Element {
   const [mode, setMode] = useState<'new' | 'claim'>('new')
+  const [claimedId, setClaimedId] = useState('')
+  const ready = mode === 'new' || claimedId !== ''
+  useEffect(() => {
+    onReadyChange?.(ready)
+  }, [ready, onReadyChange])
   const [name, setName] = useState('')
   const [country, setCountry] = useState('')
   const [registration, setRegistration] = useState('')
@@ -63,19 +71,29 @@ export function NewOrganisationFields({
             Register a new organisation
           </label>
           <label className="text-body flex items-center gap-2xs">
-            <input type="radio" name="orgModeChoice" checked={mode === 'claim'} onChange={() => setMode('claim')} />
+            <input
+              type="radio"
+              name="orgModeChoice"
+              checked={mode === 'claim'}
+              onChange={() => {
+                setClaimedId(claimOption?.id ?? '')
+                setMode('claim')
+              }}
+            />
             Claim an existing organisation
           </label>
         </div>
       ) : null}
 
       {mode === 'claim' ? (
-        <OrganisationPicker
+        <OrganisationSelect
           key={claimOption?.id ?? 'none'}
           name="organisationId"
           label="Organisation"
           type={type}
           defaultOption={claimOption}
+          required
+          onValueChange={setClaimedId}
           errors={errors?.('organisationId')}
           hint="You will manage it only after Offload approves your request."
         />
@@ -118,6 +136,7 @@ export function NewOrganisationFields({
                         size="sm"
                         onPress={() => {
                           setClaimOption(d)
+                          setClaimedId(d.id)
                           setMode('claim')
                         }}
                       >

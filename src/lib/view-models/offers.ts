@@ -19,6 +19,8 @@ export type OfferPageData = OfferCardData & {
   descriptionHtml: string
   skills: string[]
   locationPlaceId: string | null
+  locationLatitude: number | null
+  locationLongitude: number | null
   status: 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'CLOSED' | 'EXPIRED'
 }
 
@@ -42,8 +44,19 @@ export type OfferEditorData = {
   paid: string
   positionIds: string[]
   skillIds: string[]
-  locationText: string
-  locationPlaceId: string
+  /** The location as stored: the lines as typed, the one-line text for the map, and the position. */
+  location: {
+    text: string
+    placeId: string
+    line1: string
+    line2: string
+    city: string
+    region: string
+    postcode: string
+    country: string
+    latitude: number | null
+    longitude: number | null
+  }
 }
 
 export type ManagerApplicationRow = {

@@ -84,7 +84,23 @@ export async function applyStripeSubscription(subscription: Stripe.Subscription)
 
   return db.$transaction(async (tx) => {
     await lockBilling(tx, organisationId)
-    const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id } })
+    let existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id } })
+
+    // A subscription moved from WordPress carries the WordPress id in its metadata. If the webhook arrives before the
+    // migration has linked the local row, link it here instead of treating it as a second purchase.
+    const legacyId = subscription.metadata.legacyId
+    if (!existing && legacyId) {
+      const imported = await tx.subscription.findFirst({
+        where: { organisationId, legacyId, kind: 'PAID', stripeSubscriptionId: null, status: { not: 'ENDED' } },
+        select: { id: true },
+      })
+      if (imported) {
+        existing = await tx.subscription.update({
+          where: { id: imported.id },
+          data: { stripeSubscriptionId: subscription.id },
+        })
+      }
+    }
 
     if (!existing) {
       // A cancelled duplicate or an old ended subscription we never stored: nothing to keep.

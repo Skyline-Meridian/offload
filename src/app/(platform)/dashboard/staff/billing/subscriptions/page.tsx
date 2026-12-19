@@ -7,7 +7,6 @@ import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
-import { EmptyState } from '@/components/ui/empty-state'
 import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formatDate } from '@/lib/format/date'
@@ -86,39 +85,36 @@ export default async function SubscriptionsPage({
           <TextField name="endFrom" label="Next payment or end from" type="date" defaultValue={filters.endFrom ?? ''} />
           <TextField name="endTo" label="Next payment or end to" type="date" defaultValue={filters.endTo ?? ''} />
         </FilterForm>
-        {list.rows.length === 0 ? (
-          <EmptyState title="No subscriptions found" />
-        ) : (
-          <StaffTable
-            caption="Subscriptions"
-            head={['Organisation', 'Plan', 'Status', 'Price', 'Started', 'Next payment or end', '']}
-          >
-            {list.rows.map((s) => (
-              <Row key={s.id}>
-                <Cell>
-                  <Link href={routes.staff.organisation(s.organisationId)} className="text-link">
-                    {s.organisationName}
-                  </Link>
-                </Cell>
-                <Cell>
-                  {s.planName} {s.kind === 'TRIAL' ? <Badge>Free trial</Badge> : null}
-                </Cell>
-                <Cell>
-                  {statusLabels[s.status]}{' '}
-                  {s.isCancelledAtPeriodEnd ? <Badge variant="warning">ends at period end</Badge> : null}
-                </Cell>
-                <Cell>{s.pricePence === null ? 'Free' : formatMoney(s.pricePence)}</Cell>
-                <Cell>{formatDate(s.startedAt)}</Cell>
-                <Cell>{s.currentPeriodEnd ? formatDate(s.currentPeriodEnd) : ''}</Cell>
-                <Cell>
-                  <Link href={routes.staff.subscription(s.id)} className="text-link">
-                    Open
-                  </Link>
-                </Cell>
-              </Row>
-            ))}
-          </StaffTable>
-        )}
+        <StaffTable
+          caption="Subscriptions"
+          head={['Organisation', 'Plan', 'Status', 'Price', 'Started', 'Next payment or end', '']}
+          empty="No subscriptions found"
+        >
+          {list.rows.map((s) => (
+            <Row key={s.id}>
+              <Cell>
+                <Link href={routes.staff.organisation(s.organisationId)} className="text-link">
+                  {s.organisationName}
+                </Link>
+              </Cell>
+              <Cell>
+                {s.planName} {s.kind === 'TRIAL' ? <Badge>Free trial</Badge> : null}
+              </Cell>
+              <Cell>
+                {statusLabels[s.status]}{' '}
+                {s.isCancelledAtPeriodEnd ? <Badge variant="warning">ends at period end</Badge> : null}
+              </Cell>
+              <Cell>{s.pricePence === null ? 'Free' : formatMoney(s.pricePence)}</Cell>
+              <Cell>{formatDate(s.startedAt)}</Cell>
+              <Cell>{s.currentPeriodEnd ? formatDate(s.currentPeriodEnd) : ''}</Cell>
+              <Cell>
+                <Link href={routes.staff.subscription(s.id)} className="text-link">
+                  Open
+                </Link>
+              </Cell>
+            </Row>
+          ))}
+        </StaffTable>
         <Pager
           basePath={routes.staff.billing}
           params={keep}

@@ -22,11 +22,7 @@ export function PlayerEditor({ data, reference }: { data: EditorData; reference:
       <AchievementsSection entries={data.achievements} />
       <VideosSection highlightVideoUrl={data.highlightVideoUrl} featured={data.featuredVideos} />
       <SocialSection data={data.social} />
-      <DocumentsSection
-        cvFileId={data.cvFileId}
-        documentStatus={data.documentStatus}
-        isEmailVerified={data.isEmailVerified}
-      />
+      <DocumentsSection cvFileId={data.cvFileId} />
     </div>
   )
 }
