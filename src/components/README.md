@@ -86,7 +86,7 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 | `InfiniteList` | Loads the next page when the end scrolls into view, with a "Load more" fallback; cursor kept in the address |
 | `DirectoryLayout`, `FilterPanel` | A listing body: filters in a column on the left (a button on small screens), results on the right |
 | `ListingFilterForm` | The filter form of a listing: a GET form that applies a chosen option at once and typed text on Enter; `keep` values stay |
-| `CheckboxFilter`, `FilterGroup`, `FilterSection` | Filter blocks: a titled checkbox list (scrolls when long), a titled group, a collapsible group |
+| `CheckboxFilter`, `FilterGroup`, `FilterSection` | Filter blocks: a titled checkbox list (scrolls when long), a titled group, a collapsible group. `titleStyle="label"` gives a checkbox list a title that looks like the label of a field, so it lines up with the selects and text fields |
 | `ActiveFilters` | The result count with a removable chip for each filter in use (`src/lib/active-filters.ts`) |
 | `DirectoryTabs` | Full-width tabs that are links: current one orange, others grey (list and Map; offers by who offers) |
 | `ListingMap` | The Map tab of a listing: a pin for each result with a position, loaded only after the "maps" cookies are accepted (or on request) |

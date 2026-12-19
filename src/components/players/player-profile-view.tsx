@@ -35,6 +35,7 @@ function Video({ url, title }: { url: string; title: string }): React.JSX.Elemen
         title={title}
         loading="lazy"
         allow="encrypted-media; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
         allowFullScreen
         className="absolute inset-0 size-full"
       />

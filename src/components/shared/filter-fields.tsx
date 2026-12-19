@@ -7,14 +7,17 @@ export function FilterGroup({
   title,
   children,
   className,
+  titleStyle = 'heading',
 }: {
   title: string
   children: React.ReactNode
   className?: string
+  /** `label` looks like the label of a text field or a select, so a list of checkboxes sits in line with them. */
+  titleStyle?: 'heading' | 'label'
 }): React.JSX.Element {
   return (
-    <fieldset className={cn('flex min-w-0 flex-col gap-xs', className)}>
-      <legend className="text-h5 mb-xs">{title}</legend>
+    <fieldset className={cn('flex min-w-0 flex-col', titleStyle === 'label' ? 'gap-2xs' : 'gap-xs', className)}>
+      <legend className={titleStyle === 'label' ? 'text-label mb-2xs' : 'text-h5 mb-xs'}>{title}</legend>
       {children}
     </fieldset>
   )
@@ -27,15 +30,17 @@ export function CheckboxFilter({
   options,
   selected,
   scroll,
+  titleStyle,
 }: {
   name: string
   title: string
   options: readonly SelectOption[]
   selected: readonly string[]
   scroll?: boolean
+  titleStyle?: 'heading' | 'label'
 }): React.JSX.Element {
   return (
-    <FilterGroup title={title}>
+    <FilterGroup title={title} titleStyle={titleStyle}>
       <div className={cn('flex flex-col gap-xs', scroll && 'max-h-list overflow-y-auto')}>
         {options.map((option) => (
           <Checkbox

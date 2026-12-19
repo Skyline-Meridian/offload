@@ -23,7 +23,8 @@ const csp = [
   // The Google map (vector tiles) draws in a web worker made from a blob.
   "worker-src 'self' blob:",
   // storage.googleapis.com: identity documents in the staff review page are PDFs shown in a frame.
-  "frame-src 'self' https://www.google.com https://js.stripe.com https://hooks.stripe.com https://storage.googleapis.com",
+  // youtube-nocookie.com and player.vimeo.com: the videos on player profiles (embedUrl in lib/format/video.ts).
+  "frame-src 'self' https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://js.stripe.com https://hooks.stripe.com https://storage.googleapis.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
