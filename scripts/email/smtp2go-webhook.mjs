@@ -53,8 +53,9 @@ const payload = {
 
 // The free SMTP2GO plan allows one webhook. With --replace, the existing one is pointed at this site instead.
 if (args.includes('--replace') && Array.isArray(existing) && existing.length === 1) {
-  const id = existing[0].id ?? existing[0].webhook_id
-  const edited = await call('webhook/edit', { webhook_id: id, ...payload })
+  const id = existing[0].id ?? existing[0].webhook_id ?? existing[0].webhookId
+  if (!id) throw new Error(`no id field in the webhook; fields: ${Object.keys(existing[0]).join(', ')}`)
+  const edited = await call('webhook/edit', { id, ...payload })
   if (!edited.ok)
     throw new Error(`webhook/edit failed: ${edited.status} ${JSON.stringify(edited.json?.data ?? edited.json)}`)
   console.log(`the existing webhook now points to ${url}`)
