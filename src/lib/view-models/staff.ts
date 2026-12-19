@@ -84,7 +84,8 @@ export type StaffUserRow = {
   documentStatus: DocumentStatus
   organisationName: string | null
   organisationType: OrganisationType | null
-  createdAt: Date
+  /** The signup date: the original WordPress date for imported users. */
+  joinedAt: Date
 }
 
 export type AuditRow = {

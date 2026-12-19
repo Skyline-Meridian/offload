@@ -86,7 +86,7 @@ export default async function StaffUserPage({
                 )}
               </Detail>
               <Detail label="Verification">{user.documentStatus.toLowerCase().replace('_', ' ')}</Detail>
-              <Detail label="Joined">{formatDate(user.createdAt)}</Detail>
+              <Detail label="Joined">{formatDate(user.legacyRegisteredAt ?? user.createdAt)}</Detail>
               <Detail label="Newsletter">{user.isNewsletterOptedIn ? 'Subscribed' : 'Not subscribed'}</Detail>
               {user.playerProfile ? (
                 <Detail label="In the players directory">{user.playerProfile.listedAt ? 'Yes' : 'No'}</Detail>
