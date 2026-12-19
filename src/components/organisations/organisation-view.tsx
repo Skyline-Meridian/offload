@@ -142,8 +142,10 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
         </Container>
       </header>
 
-      <Container className="grid items-start gap-lg px-lg py-3xl lg:grid-cols-3">
-        <div className="flex flex-col gap-lg lg:col-span-2">
+      {/* grid-cols-1 and min-w-0: on a phone the column is as wide as the screen. Without them it grows to fit the
+          widest card of the players carousel and the whole page scrolls sideways. */}
+      <Container className="grid grid-cols-1 items-start gap-lg px-lg py-3xl lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-lg lg:col-span-2">
           <ProfileSection title="About">
             {org.descriptionHtml ? (
               /* The only place stored HTML is rendered: it was cleaned by sanitize-html when it was saved. */
@@ -158,7 +160,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
           {hasSportsFields ? (
             <ProfileSection title="Coaches">
               {org.coaches.length > 0 ? (
-                <ul className="grid gap-md md:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-md md:grid-cols-2">
                   {org.coaches.map((c) => (
                     <CoachCard key={c.id} coach={c} />
                   ))}
@@ -172,7 +174,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
           {offers}
 
           {hasSportsFields ? (
-            <div className="grid items-stretch gap-lg md:grid-cols-2">
+            <div className="grid grid-cols-1 items-stretch gap-lg md:grid-cols-2">
               <ProfileSection title="Seasons">
                 {org.seasons.length > 0 ? (
                   <ul className="flex flex-col gap-xs">
@@ -201,7 +203,7 @@ export function OrganisationView({ org, countryNames, actions, offers, players }
           ) : null}
         </div>
 
-        <aside className="flex flex-col gap-lg">
+        <aside className="flex min-w-0 flex-col gap-lg">
           <ProfileSection title="Address">
             {org.placeId ? (
               <MapEmbed
