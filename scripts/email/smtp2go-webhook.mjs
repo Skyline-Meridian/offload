@@ -1,6 +1,6 @@
 // Makes sure SMTP2GO reports bounces and spam complaints to the site: a webhook for <site>/api/webhooks/smtp2go with the
 // shared secret as the Basic password (the app accepts any user name). Safe to run again.
-// Usage: node scripts/email/smtp2go-webhook.mjs https://test.offloadagency.com [--env-file .env.prod]
+// Usage: node scripts/email/smtp2go-webhook.mjs https://offloadagency.com [--env-file .env.prod]
 import fs from 'node:fs'
 
 const args = process.argv.slice(2)
