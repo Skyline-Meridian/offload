@@ -376,13 +376,3 @@ export async function getPlayerReferenceData() {
   ])
   return { positions, skills, qualifications, countries }
 }
-
-/** The years in which a listed player's contract ends, for the "Contract end year" filter. */
-export async function listContractEndYears(): Promise<number[]> {
-  const rows = await db.$queryRaw<{ year: number }[]>`
-    SELECT DISTINCT EXTRACT(YEAR FROM "contractEndDate")::int AS "year"
-    FROM "PlayerProfile"
-    WHERE "listedAt" IS NOT NULL AND "isHidden" = false AND "contractEndDate" IS NOT NULL
-    ORDER BY 1`
-  return rows.map((r) => r.year)
-}
