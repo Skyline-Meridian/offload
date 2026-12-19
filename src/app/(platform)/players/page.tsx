@@ -10,7 +10,7 @@ import { activeFilterChips, chipLabel, requestParams } from '@/lib/active-filter
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import { parsePlayerFilters, toSearchParams } from '@/lib/validation/player'
-import { getPlayerReferenceData, searchPlayers } from '@/server/dal/players'
+import { getPlayerReferenceData, listContractEndYears, searchPlayers } from '@/server/dal/players'
 import { getViewer } from '@/server/dal/viewer'
 import { playersGate } from '@/server/policies/players'
 
@@ -49,7 +49,11 @@ export default async function PlayersPage({
 
   const query = await searchParams
   const filters = parsePlayerFilters(query)
-  const [page, reference] = await Promise.all([searchPlayers(filters), getPlayerReferenceData()])
+  const [page, reference, contractYears] = await Promise.all([
+    searchPlayers(filters),
+    getPlayerReferenceData(),
+    listContractEndYears(),
+  ])
   const params = Object.fromEntries(toSearchParams(filters))
 
   const positions = reference.positions.map((p) => ({ value: p.id, label: p.label }))
@@ -88,10 +92,12 @@ export default async function PlayersPage({
         return chipLabel('Retired', value === 'yes' ? 'Yes' : 'No')
       case 'brandPartnership':
         return chipLabel('Brand partnerships', value === 'yes' ? 'Yes' : 'No')
-      case 'contractFrom':
-        return chipLabel('Contract ends from', value)
-      case 'contractTo':
-        return chipLabel('Contract ends to', value)
+      case 'contractYear':
+        return chipLabel('Contract ends in', value)
+      case 'academicInterest':
+        return chipLabel('Academic interests', value === 'yes' ? 'Yes' : 'No')
+      case 'graduated':
+        return chipLabel('Graduated', value === 'yes' ? 'Yes' : 'No')
       default: {
         const range = /^(\w+?)(Min|Max)$/.exec(name)
         const title = range ? rangeTitles[range[1]!] : undefined
@@ -111,6 +117,7 @@ export default async function PlayersPage({
             skills={skills}
             qualifications={qualifications}
             countries={countries}
+            contractYears={contractYears}
           />
         }
       >
