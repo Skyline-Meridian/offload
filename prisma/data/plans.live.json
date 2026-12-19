@@ -1,0 +1,34 @@
+{
+  "club_monthly": {
+    "productId": "prod_VpmC8rObUMGJiH",
+    "priceId": "price_1Uo6eE02S714jZUVh849cmNk"
+  },
+  "club_annual": {
+    "productId": "prod_VpmCyXmmM54EpK",
+    "priceId": "price_1Uo6eG02S714jZUViFJK5x5E"
+  },
+  "union_monthly": {
+    "productId": "prod_VpmCfB1wVyfFKl",
+    "priceId": "price_1Uo6eH02S714jZUVTUfgU34A"
+  },
+  "union_annual": {
+    "productId": "prod_VpmC96Mlh7aVHn",
+    "priceId": "price_1Uo6eJ02S714jZUVGH9GPhzu"
+  },
+  "university_monthly": {
+    "productId": "prod_VpmC9UsTQfMSog",
+    "priceId": "price_1Uo6eK02S714jZUVa6QjrsKS"
+  },
+  "university_annual": {
+    "productId": "prod_VpmCuF3cgW8nI6",
+    "priceId": "price_1Uo6eM02S714jZUVLf20gzum"
+  },
+  "brand_monthly": {
+    "productId": "prod_VpmCPOiSsvTsRj",
+    "priceId": "price_1Uo6eN02S714jZUVhOqbcfNE"
+  },
+  "brand_annual": {
+    "productId": "prod_VpmCJ0jtOGIfi9",
+    "priceId": "price_1Uo6eO02S714jZUVxMIcjSVT"
+  }
+}
