@@ -26,7 +26,7 @@ const statusLabels = {
 
 /**
  * People who signed up for the newsletter in the footer and have no account. When one of them registers, the row is
- * removed and they appear in the users list instead.
+ * removed and they appear in the users list instead. The explanation sits in the page header.
  */
 export default async function NewsletterGuestsPage({
   searchParams,
@@ -40,11 +40,10 @@ export default async function NewsletterGuestsPage({
   const params = newsletterGuestFiltersToParams(filters)
   return (
     <main>
-      <PageHeader title="Newsletter guests" eyebrow="Staff" />
+      <PageHeader title="Newsletter guests" eyebrow="Staff">
+        People who signed up for newsletter but have no account. They move to the users list when they register.
+      </PageHeader>
       <Container className="flex flex-col gap-md py-xl">
-        <p className="text-body">
-          People who signed up in the footer and have no account. Someone who registers moves to the users list.
-        </p>
         <FilterForm basePath={routes.staff.newsletterGuests}>
           <TextField name="q" label="Search by name or email" defaultValue={filters.q ?? ''} />
           <Select
