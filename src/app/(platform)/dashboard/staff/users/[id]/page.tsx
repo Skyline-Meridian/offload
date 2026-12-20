@@ -247,7 +247,7 @@ export default async function StaffUserPage({
                     Manage staff accounts
                   </Link>
                 ) : null}
-                {can('users.delete') ? (
+                {can('users.delete') && !isStaffUser ? (
                   <ActionForm
                     action={deleteUserAction}
                     submitLabel="Delete account"

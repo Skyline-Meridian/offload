@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import {
+  deleteStaffAction,
   inviteStaffAction,
   reactivateUserAction,
   removeFromStaffAction,
@@ -40,7 +41,7 @@ export default async function StaffAccountsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<React.JSX.Element> {
-  await requirePermission('staff.manage')
+  const viewer = await requirePermission('staff.manage')
   const { edit, page: pageParam } = await searchParams
   const staff = await listStaffAccounts()
   const editing = typeof edit === 'string' ? staff.find((member) => member.id === edit) : undefined
@@ -154,7 +155,7 @@ export default async function StaffAccountsPage({
                     <ConfirmActionDialog
                       action={removeFromStaffAction}
                       hidden={{ userId: member.id }}
-                      icon="delete"
+                      icon="close"
                       verify={{ value: member.email, fieldName: 'confirmEmail' }}
                       triggerLabel={
                         member.previousRole
@@ -176,6 +177,18 @@ export default async function StaffAccountsPage({
                       icon="reactivate"
                       label={`Reactivate ${member.name}`}
                       hidden={{ userId: member.id }}
+                    />
+                  ) : null}
+                  {member.id !== viewer.user.id ? (
+                    <ConfirmActionDialog
+                      action={deleteStaffAction}
+                      hidden={{ userId: member.id }}
+                      icon="delete"
+                      verify={{ value: member.email, fieldName: 'confirmEmail' }}
+                      triggerLabel={`Delete ${member.name}`}
+                      title="Delete this staff account"
+                      description={`${member.name} is signed out and the account is deleted for good: the name, email and password are removed. Records that refer to them, such as history entries, stay without their name. This cannot be undone. To keep the account but stop it signing in, suspend it instead.`}
+                      confirmLabel="Delete account"
                     />
                   ) : null}
                 </div>
