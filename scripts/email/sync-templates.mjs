@@ -1,4 +1,4 @@
-// Builds the 28 SMTP2GO email templates and creates or updates them through the SMTP2GO API.
+// Builds the 29 SMTP2GO email templates and creates or updates them through the SMTP2GO API.
 // One layout, one definition per email type. The template ids are chosen here and must match `src/server/email/types.ts`.
 //
 //   node scripts/email/sync-templates.mjs --preview              write HTML previews to .local-storage/email-preview/
@@ -86,6 +86,21 @@ const templates = {
     button: ['Accept invitation', 'link'],
     note: "If you weren't expecting this invitation, you can ignore this email.",
     sample: { firstName: 'Alex', link: `${SITE}/accept-invite?token=example` },
+  },
+  'newsletter.confirm': {
+    id: 'ol_newsletter_confirm',
+    name: 'Newsletter: confirm subscription',
+    subject: 'Confirm your Offload newsletter subscription',
+    preheader: 'One click to start receiving the Offload newsletter.',
+    eyebrow: 'Offload newsletter',
+    title: 'Confirm your subscription',
+    greeting: false,
+    body: [
+      'Thanks for your interest in the Offload newsletter. Confirm your email address to start receiving news about women’s rugby recruitment.',
+    ],
+    button: ['Confirm subscription', 'link'],
+    note: "If you didn't ask for this, you can ignore this email and you won't be subscribed.",
+    sample: { link: `${SITE}/newsletter/confirm?token=example` },
   },
   'message.new': {
     id: 'ol_message_new',

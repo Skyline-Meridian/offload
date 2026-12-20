@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
 import { formatDate } from '@/lib/format/date'
+import { newsletterStatusLabel } from '@/lib/format/newsletter'
 import { routes } from '@/lib/routes'
 import { parseUserFilters, userFiltersToParams } from '@/lib/validation/staff-filters'
 import { getOrganisationReferenceData } from '@/server/dal/organisations'
@@ -101,7 +102,7 @@ export default async function UsersPage({
         ) : null}
         <StaffTable
           caption="Users"
-          head={['Name', 'Email', 'Role', 'Organisation', 'Verification', 'Status', 'Joined']}
+          head={['Name', 'Email', 'Role', 'Organisation', 'Verification', 'Newsletter', 'Status', 'Joined']}
           empty="No users found"
         >
           {list.rows.map((u) => (
@@ -119,6 +120,7 @@ export default async function UsersPage({
                   : ''}
               </Cell>
               <Cell>{verificationLabels[u.documentStatus]}</Cell>
+              <Cell>{newsletterStatusLabel(u.isNewsletterOptedIn, u.newsletterTag)}</Cell>
               <Cell>
                 {u.status === 'ACTIVE' ? (
                   statusLabels.ACTIVE

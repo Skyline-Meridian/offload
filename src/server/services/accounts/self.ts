@@ -13,6 +13,7 @@ import { sendEmail } from '@/server/email/send'
 import { env } from '@/server/env'
 import { enqueue } from '@/server/outbox'
 import { hit } from '@/server/rate-limit'
+import { claimGuestForUser } from '@/server/services/newsletter/guests'
 
 const CHANGE_EMAIL_PREFIX = 'change-email:'
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex')
@@ -106,6 +107,8 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
       },
     })
     await tx.verification.deleteMany({ where: { value: user.id, identifier: { startsWith: CHANGE_EMAIL_PREFIX } } })
+    // The new address may be one that signed up in the footer.
+    await claimGuestForUser(tx, user.id)
     await audit(tx, {
       action: 'account.email-changed',
       subjectType: 'User',

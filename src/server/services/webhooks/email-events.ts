@@ -59,9 +59,15 @@ function kitEmails(payload: unknown): string[] {
 export async function handleKitUnsubscribe(payload: unknown): Promise<number> {
   const emails = kitEmails(payload)
   if (emails.length === 0) return 0
-  const result = await db.user.updateMany({
-    where: { email: { in: emails }, isNewsletterOptedIn: true },
-    data: { isNewsletterOptedIn: false },
-  })
-  return result.count
+  const [users, guests] = await Promise.all([
+    db.user.updateMany({
+      where: { email: { in: emails }, isNewsletterOptedIn: true },
+      data: { isNewsletterOptedIn: false, newsletterTag: null },
+    }),
+    db.newsletterGuest.updateMany({
+      where: { email: { in: emails }, status: { not: 'UNSUBSCRIBED' } },
+      data: { status: 'UNSUBSCRIBED', unsubscribedAt: new Date(), kitTag: null, confirmTokenHash: null },
+    }),
+  ])
+  return users.count + guests.count
 }

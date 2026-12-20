@@ -86,6 +86,20 @@ export type StaffUserRow = {
   organisationType: OrganisationType | null
   /** The signup date: the original WordPress date for imported users. */
   joinedAt: Date
+  isNewsletterOptedIn: boolean
+  /** The Kit tag applied to the subscriber, or null when Kit does not have the person yet. */
+  newsletterTag: string | null
+}
+
+export type NewsletterGuestRow = {
+  id: string
+  email: string
+  name: string
+  status: 'PENDING' | 'SUBSCRIBED' | 'UNSUBSCRIBED'
+  /** The Kit tag applied to the subscriber, or null when Kit does not have the person yet. */
+  kitTag: string | null
+  /** When they confirmed, or asked for the newsletter when they have not confirmed yet. */
+  at: Date
 }
 
 export type AuditRow = {

@@ -16,7 +16,8 @@ export const outboxPayloads = {
     /** Used by the worker to skip emails that are no longer needed (for example a read message). */
     context: z.record(z.string(), z.string()).optional(),
   }),
-  'newsletter.subscribe': z.object({ userId: z.uuid() }),
+  /** An account holder (`userId`) or someone who signed up in the footer and confirmed (`guestId`). */
+  'newsletter.subscribe': z.union([z.object({ userId: z.uuid() }), z.object({ guestId: z.uuid() })]),
   /** `email` is given when the user row no longer holds the address (a deleted account). */
   'newsletter.unsubscribe': z.object({ userId: z.uuid(), email: z.email().optional() }),
   'image.process': z.object({ fileId: z.uuid() }),

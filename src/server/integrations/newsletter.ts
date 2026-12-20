@@ -1,9 +1,18 @@
 import 'server-only'
 
+import { NEWSLETTER_TAGS } from '@/lib/constants'
 import { env } from '@/server/env'
 import { log } from '@/server/log'
 
 const KIT = 'https://api.kit.com/v4'
+
+/** Who the newsletter goes to: an account holder (`member`) or someone who signed up in the footer (`guest`). */
+export type NewsletterAudience = keyof typeof NEWSLETTER_TAGS
+
+export type NewsletterPerson = { email: string; firstName: string | null; lastName: string | null }
+
+/** `tag` is the tag name now on the person in Kit, or null when Kit was not called or could not be given the tag. */
+export type SubscribeResult = { tag: string | null }
 
 function headers(): Record<string, string> {
   if (!env.KIT_API_KEY) throw new Error('KIT_API_KEY is not set')
@@ -17,22 +26,56 @@ function isLive(): boolean {
   return false
 }
 
-export async function subscribeToNewsletter(email: string, firstName: string | null): Promise<void> {
-  if (!isLive()) return
+function tagIdFor(audience: NewsletterAudience): string | undefined {
+  return audience === 'member' ? env.KIT_TAG_ID : env.KIT_GUEST_TAG_ID
+}
+
+/**
+ * Adds the person to Kit with the tag of their audience. A member also loses the guest tag, so a guest who registers
+ * moves from one tag to the other. Kit does not change the state of someone who unsubscribed there, so nobody is
+ * subscribed again by this call: that person keeps no tag from us.
+ */
+export async function subscribeToNewsletter(
+  person: NewsletterPerson,
+  audience: NewsletterAudience,
+): Promise<SubscribeResult> {
+  if (!isLive()) return { tag: null }
   const created = await fetch(`${KIT}/subscribers`, {
     method: 'POST',
     headers: headers(),
-    body: JSON.stringify({ email_address: email, first_name: firstName ?? undefined }),
+    body: JSON.stringify({
+      email_address: person.email,
+      first_name: person.firstName ?? undefined,
+      ...(person.lastName ? { fields: { last_name: person.lastName } } : {}),
+    }),
   })
   if (!created.ok) throw new Error(`Kit responded with status ${created.status}`)
-  if (env.KIT_TAG_ID) {
-    const tagged = await fetch(`${KIT}/tags/${env.KIT_TAG_ID}/subscribers`, {
+  const body = (await created.json()) as { subscriber?: { id?: number; state?: string } }
+  const subscriber = body.subscriber
+  if (subscriber?.state && subscriber.state !== 'active') {
+    log.warn('newsletter: the person is not active in Kit, nobody was subscribed again', { state: subscriber.state })
+    return { tag: null }
+  }
+
+  const tagId = tagIdFor(audience)
+  if (tagId) {
+    const tagged = await fetch(`${KIT}/tags/${tagId}/subscribers`, {
       method: 'POST',
       headers: headers(),
-      body: JSON.stringify({ email_address: email }),
+      body: JSON.stringify({ email_address: person.email }),
     })
     if (!tagged.ok) throw new Error(`Kit responded with status ${tagged.status}`)
   }
+
+  if (audience === 'member' && env.KIT_GUEST_TAG_ID && subscriber?.id) {
+    const removed = await fetch(`${KIT}/tags/${env.KIT_GUEST_TAG_ID}/subscribers/${subscriber.id}`, {
+      method: 'DELETE',
+      headers: headers(),
+    })
+    // 404 means the person did not have the guest tag, which is the usual case.
+    if (!removed.ok && removed.status !== 404) throw new Error(`Kit responded with status ${removed.status}`)
+  }
+  return { tag: tagId ? NEWSLETTER_TAGS[audience] : null }
 }
 
 export async function unsubscribeFromNewsletter(email: string): Promise<void> {

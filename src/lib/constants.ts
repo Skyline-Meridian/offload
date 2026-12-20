@@ -28,9 +28,21 @@ export const RATE_LIMITS = {
   accountSensitiveUser: { limit: 5, windowSeconds: HOUR },
   dataExportUser: { limit: 3, windowSeconds: DAY },
   staffInviteUser: { limit: 20, windowSeconds: DAY },
+  /** The footer newsletter form: per visitor address, and per email address so nobody can be flooded with emails. */
+  newsletterIp: { limit: 5, windowSeconds: HOUR },
+  newsletterEmail: { limit: 3, windowSeconds: DAY },
 } as const
 
 export type RateLimitName = keyof typeof RATE_LIMITS
+
+/** The Kit tags kept on newsletter subscribers. The names are stored on the user or guest row once Kit has applied them. */
+export const NEWSLETTER_TAGS = { member: 'offload-subscribers', guest: 'guest-subscribers' } as const
+
+/** Version of the consent wording next to the footer form. Raise it when the wording changes. */
+export const NEWSLETTER_CONSENT_VERSION = '1'
+
+/** How long the link in the confirmation email works. */
+export const NEWSLETTER_CONFIRM_DAYS = 7
 
 export const MB = 1024 * 1024
 
