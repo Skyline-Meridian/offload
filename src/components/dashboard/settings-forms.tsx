@@ -25,7 +25,7 @@ import { formatCountdown } from '@/lib/format/newsletter'
 import { idleFormState, type FormState } from '@/lib/form-state'
 import { newsletterTexts } from '@/lib/messages'
 import type { AccountSettings, NewsletterState } from '@/lib/view-models/account'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
@@ -156,6 +156,15 @@ export function NewsletterSection({
 }): React.JSX.Element {
   const secondsLeft = useCountdown(cooldownSeconds)
   const t = newsletterTexts.block
+  // The box is controlled here, so Save is on exactly when the box differs from what the account has. The box starts
+  // again from the account state whenever the page brings a new one (after a save).
+  const subscribed = state === 'subscribed'
+  const [checked, setChecked] = useState(subscribed)
+  const [shownState, setShownState] = useState(state)
+  if (shownState !== state) {
+    setShownState(state)
+    setChecked(subscribed)
+  }
   if (state === 'pending') {
     const used = resends?.used ?? 0
     const limit = resends?.limit ?? 0
@@ -186,8 +195,8 @@ export function NewsletterSection({
       <p className="text-body" role={locked ? 'timer' : undefined}>
         {locked ? t.locked(formatCountdown(secondsLeft)) : stateText}
       </p>
-      <ActionForm action={setNewsletterAction} submitLabel={t.save} guard="changed" isSubmitDisabled={locked}>
-        <Checkbox name="isNewsletterOptedIn" defaultSelected={state === 'subscribed'} isDisabled={locked}>
+      <ActionForm action={setNewsletterAction} submitLabel={t.save} isSubmitDisabled={locked || checked === subscribed}>
+        <Checkbox name="isNewsletterOptedIn" isSelected={checked} onChange={setChecked} isDisabled={locked}>
           {t.checkbox}
         </Checkbox>
       </ActionForm>
