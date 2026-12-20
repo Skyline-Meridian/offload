@@ -31,6 +31,8 @@ export const RATE_LIMITS = {
   /** The footer newsletter form: per visitor address, and per email address so nobody can be flooded with emails. */
   newsletterIp: { limit: 5, windowSeconds: HOUR },
   newsletterEmail: { limit: 3, windowSeconds: DAY },
+  /** "Resend Confirmation Email" on the account page: per account, shown to the person as used/limit. */
+  newsletterResendUser: { limit: 3, windowSeconds: DAY },
 } as const
 
 export type RateLimitName = keyof typeof RATE_LIMITS

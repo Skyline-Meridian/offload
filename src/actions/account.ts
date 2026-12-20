@@ -31,6 +31,7 @@ import {
   requestDataExport,
   requestEmailChange,
   resendEmailChange,
+  cancelNewsletterConfirmation,
   resendNewsletterConfirmation,
   setNewsletter,
   type NewsletterChange,
@@ -132,6 +133,10 @@ export async function resendNewsletterConfirmationAction(): Promise<FormState> {
     await resendNewsletterConfirmation(viewer.user.id)
   })
   return state.status === 'ok' ? { status: 'ok', message: newsletterTexts.after.resent(email) } : state
+}
+
+export async function cancelNewsletterConfirmationAction(): Promise<FormState> {
+  return runUser((viewer) => cancelNewsletterConfirmation(viewer.user.id), newsletterTexts.after.cancelled)
 }
 
 export async function requestExport(): Promise<FormState> {

@@ -11,5 +11,7 @@ export type AccountSettings = {
   newsletterState: NewsletterState
   /** Seconds left before the newsletter box can be changed again (it is locked for a few minutes after a change); 0 when free. */
   newsletterCooldownSeconds: number
+  /** Only for `pending`: how many times the confirmation email was sent again today, of how many are allowed. */
+  newsletterResends: { used: number; limit: number; hoursUntilReset: number } | null
   isEmailVerified: boolean
 }

@@ -23,7 +23,11 @@ export const newsletterTexts = {
   block: {
     checkbox: 'Send me the Offload newsletter',
     save: 'Save',
-    resend: 'Resend Confirmation Email',
+    /** The button shows how many resends were used today, for example "Resend Confirmation Email (1/3)". */
+    resend: (used: number, limit: number): string => `Resend Confirmation Email (${used}/${limit})`,
+    resendUsedUp: (limit: number, hoursUntilReset: number): string =>
+      `You have used all ${limit} resends for today. You can ask again in about ${hoursUntilReset} ${hoursUntilReset === 1 ? 'hour' : 'hours'}.`,
+    cancel: 'Cancel',
     never: 'You are missing our newsletters!',
     pending: (email: string): string =>
       `We've sent a confirmation link to ${email}. Please click the link and confirm email to start receiving Offload newsletter. The link is valid for ${NEWSLETTER_CONFIRM_DAYS} days. If it did not arrive, check your spam folder or ask for a new one.`,
@@ -40,6 +44,7 @@ export const newsletterTexts = {
       'Check your inbox. We have sent you a link to confirm. You will not get the newsletter until you click it.',
     subscribedAgain: (email: string): string => `You are subscribed again. The newsletter will go to ${email}.`,
     unsubscribed: 'You are unsubscribed. You will not get any more newsletters.',
+    cancelled: 'Cancelled. You are not subscribed, and the confirmation link no longer works.',
     resent: (email: string): string => `Email sent to ${email}. Use the newest link. Earlier links no longer work.`,
   },
   errors: {

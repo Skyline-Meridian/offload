@@ -2,6 +2,7 @@
 
 import {
   cancelChangeEmail,
+  cancelNewsletterConfirmationAction,
   changeEmail,
   changePassword,
   deleteMyAccount,
@@ -23,8 +24,9 @@ import { useCountdown } from '@/hooks/use-countdown'
 import { formatCountdown } from '@/lib/format/newsletter'
 import { idleFormState, type FormState } from '@/lib/form-state'
 import { newsletterTexts } from '@/lib/messages'
-import type { NewsletterState } from '@/lib/view-models/account'
+import type { AccountSettings, NewsletterState } from '@/lib/view-models/account'
 import { useActionState } from 'react'
+import { Button as AriaButton } from 'react-aria-components'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -39,18 +41,33 @@ function ButtonForm({
   action,
   label,
   variant,
+  isDisabled,
 }: {
   action: () => Promise<FormState>
   label: string
   variant?: 'ghost' | 'primary' | 'danger'
+  isDisabled?: boolean
 }): React.JSX.Element {
   const [state, formAction] = useActionState<FormState>(() => action(), idleFormState)
   return (
     <form action={formAction} className="flex flex-col gap-xs">
       <FormMessage state={state} />
-      <SubmitButton variant={variant} size="sm" className="self-start">
+      <SubmitButton variant={variant} size="sm" className="self-start" isDisabled={isDisabled}>
         {label}
       </SubmitButton>
+    </form>
+  )
+}
+
+/** A form with one submit button that looks like a link, for a quiet "Cancel" next to a real button. */
+function LinkForm({ action, label }: { action: () => Promise<FormState>; label: string }): React.JSX.Element {
+  const [state, formAction] = useActionState<FormState>(() => action(), idleFormState)
+  return (
+    <form action={formAction} className="flex flex-col gap-xs">
+      <FormMessage state={state} />
+      <AriaButton type="submit" className="text-link cursor-pointer self-start py-xs data-disabled:opacity-60">
+        {label}
+      </AriaButton>
     </form>
   )
 }
@@ -130,21 +147,35 @@ export function NewsletterSection({
   state,
   email,
   cooldownSeconds,
+  resends,
 }: {
   state: NewsletterState
   email: string
   cooldownSeconds: number
+  resends: AccountSettings['newsletterResends']
 }): React.JSX.Element {
   const secondsLeft = useCountdown(cooldownSeconds)
   const t = newsletterTexts.block
   if (state === 'pending') {
+    const used = resends?.used ?? 0
+    const limit = resends?.limit ?? 0
+    const usedUp = limit > 0 && used >= limit
     return (
       <Section title="Newsletter">
         <p className="text-body">{t.pending(email)}</p>
         <Checkbox name="isNewsletterOptedIn" isSelected isDisabled>
           {t.checkbox}
         </Checkbox>
-        <ButtonForm action={resendNewsletterConfirmationAction} label={t.resend} variant="ghost" />
+        <div className="flex flex-wrap items-end gap-md">
+          <ButtonForm
+            action={resendNewsletterConfirmationAction}
+            label={t.resend(used, limit)}
+            variant="ghost"
+            isDisabled={usedUp}
+          />
+          <LinkForm action={cancelNewsletterConfirmationAction} label={t.cancel} />
+        </div>
+        {usedUp && resends ? <p className="text-hint">{t.resendUsedUp(limit, resends.hoursUntilReset)}</p> : null}
       </Section>
     )
   }

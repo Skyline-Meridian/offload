@@ -201,9 +201,37 @@ export async function resendNewsletterConfirmation(userId: string): Promise<void
   })
   if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
     throw new DomainError('not-waiting', newsletterTexts.errors.notWaiting)
-  if (!(await hit('newsletterEmail', user.email)).allowed)
+  if (!(await hit('newsletterResendUser', userId)).allowed)
     throw new DomainError('rate-limited', newsletterTexts.errors.resendLimit)
   await db.$transaction((tx) => sendMemberConfirmation(tx, userId))
+}
+
+/**
+ * "Cancel" next to the resend button: the account was waiting for its confirmation click and the person does not want
+ * the newsletter after all. The box is emptied and the link stops working. Nothing was in Kit, so Kit is not called.
+ * It works during the lock that follows ticking the box; it starts a new lock, so the box cannot be flipped at once.
+ */
+export async function cancelNewsletterConfirmation(userId: string): Promise<void> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+  })
+  if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
+    throw new DomainError('not-waiting', newsletterTexts.errors.notWaiting)
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: { isNewsletterOptedIn: false, newsletterChangedAt: new Date() },
+    })
+    await clearMemberConfirmation(tx, userId)
+    await audit(tx, {
+      action: 'account.newsletter',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      data: { optedIn: false, via: 'cancel' },
+    })
+  })
 }
 
 export async function requestDataExport(userId: string): Promise<void> {

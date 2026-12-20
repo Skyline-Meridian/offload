@@ -110,6 +110,7 @@ export function AccountPanel({ kind, documentStatus, account }: Props): React.JS
         state={account.newsletterState}
         email={account.email}
         cooldownSeconds={account.newsletterCooldownSeconds}
+        resends={account.newsletterResends}
       />
     </div>
   )
