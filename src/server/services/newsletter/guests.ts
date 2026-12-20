@@ -87,9 +87,13 @@ export async function requestGuestSubscription(email: string): Promise<void> {
 export async function describeConfirmLink(token: string): Promise<'guest' | 'member' | null> {
   const guest = await db.newsletterGuest.findUnique({
     where: { confirmTokenHash: sha256(token) },
-    select: { confirmTokenExpiresAt: true },
+    select: { confirmTokenExpiresAt: true, email: true },
   })
-  if (guest?.confirmTokenExpiresAt && guest.confirmTokenExpiresAt >= new Date()) return 'guest'
+  if (guest?.confirmTokenExpiresAt && guest.confirmTokenExpiresAt >= new Date()) {
+    // An address that has an account is confirmed as that account, which already has a name, so no name is asked.
+    const account = await db.user.findUnique({ where: { email: guest.email }, select: { status: true } })
+    return account && account.status !== 'DELETED' ? 'member' : 'guest'
+  }
   return (await findMemberForLink(token)) ? 'member' : null
 }
 
