@@ -18,6 +18,8 @@ import { SubmitButton } from '@/components/forms/submit-button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card } from '@/components/ui/card'
+import { useCountdown } from '@/hooks/use-countdown'
+import { formatCountdown } from '@/lib/format/newsletter'
 import { idleFormState, type FormState } from '@/lib/form-state'
 import { useActionState } from 'react'
 
@@ -116,19 +118,36 @@ export function SessionsSection(): React.JSX.Element {
   )
 }
 
-export function NewsletterSection({ optedIn, pending }: { optedIn: boolean; pending: boolean }): React.JSX.Element {
+export function NewsletterSection({
+  optedIn,
+  pending,
+  cooldownSeconds,
+}: {
+  optedIn: boolean
+  pending: boolean
+  cooldownSeconds: number
+}): React.JSX.Element {
+  // After a change the box stays locked for a few minutes, so nobody flips it back and forth. The server checks too.
+  const secondsLeft = useCountdown(cooldownSeconds)
+  const locked = secondsLeft > 0
   return (
     <Section title="Newsletter">
       {pending ? (
         <p className="text-body">
-          We have emailed you a link to confirm. Click it to start receiving the newsletter. If it did not arrive, clear
-          the box, save, then tick it and save again to get a new one.
+          We have emailed you a link to confirm. Click it to start receiving the newsletter. If it did not arrive, check
+          your spam folder. Once the box is free again you can clear it, save, then tick it and save again to get a new
+          link.
         </p>
       ) : null}
-      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed">
-        <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
+      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed" isSubmitDisabled={locked}>
+        <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn} isDisabled={locked}>
           Send me the Offload newsletter
         </Checkbox>
+        {locked ? (
+          <p className="text-hint" role="timer">
+            You can change this again in {formatCountdown(secondsLeft)}.
+          </p>
+        ) : null}
       </ActionForm>
     </Section>
   )

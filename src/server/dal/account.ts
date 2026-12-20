@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { newsletterCooldownSeconds } from '@/lib/format/newsletter'
 import type { AccountSettings } from '@/lib/view-models/account'
 import { db } from '@/server/db'
 
@@ -11,6 +12,7 @@ export async function getAccountSettings(userId: string): Promise<AccountSetting
       pendingEmail: true,
       isNewsletterOptedIn: true,
       newsletterConfirmedAt: true,
+      newsletterChangedAt: true,
       isEmailVerified: true,
     },
   })
@@ -20,6 +22,7 @@ export async function getAccountSettings(userId: string): Promise<AccountSetting
     pendingEmail: user.pendingEmail,
     isNewsletterOptedIn: user.isNewsletterOptedIn,
     isNewsletterPending: user.isNewsletterOptedIn && !user.newsletterConfirmedAt,
+    newsletterCooldownSeconds: newsletterCooldownSeconds(user.newsletterChangedAt, new Date()),
     isEmailVerified: user.isEmailVerified,
   }
 }

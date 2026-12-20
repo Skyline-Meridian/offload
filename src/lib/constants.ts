@@ -41,6 +41,12 @@ export const NEWSLETTER_TAGS = { member: 'offload-subscribers', guest: 'guest-su
 /** Version of the consent wording next to the footer form. Raise it when the wording changes. */
 export const NEWSLETTER_CONSENT_VERSION = '1'
 
+/**
+ * Seconds the newsletter box in the account stays locked after a change, so nobody flips it back and forth. Kit also
+ * reports an unsubscribe a little late, and the webhook ignores an event this soon after a consent.
+ */
+export const NEWSLETTER_CHANGE_COOLDOWN = 5 * MINUTE
+
 /** How long the link in the confirmation email works. */
 export const NEWSLETTER_CONFIRM_DAYS = 7
 

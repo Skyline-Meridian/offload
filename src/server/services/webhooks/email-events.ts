@@ -2,6 +2,7 @@ import 'server-only'
 
 import { z } from 'zod'
 
+import { NEWSLETTER_CHANGE_COOLDOWN } from '@/lib/constants'
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
 
@@ -60,7 +61,7 @@ function kitEmails(payload: unknown): string[] {
  * little later. An event this soon after a consent is that echo, so it is ignored; the daily sync settles any real
  * unsubscribe it meets.
  */
-const ECHO_WINDOW_MS = 5 * 60 * 1000
+const ECHO_WINDOW_MS = NEWSLETTER_CHANGE_COOLDOWN * 1000
 
 /**
  * A person unsubscribed in Kit (the link in the footer of an email), so the newsletter choice on their account is

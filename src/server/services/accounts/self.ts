@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { HOUR } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
+import { formatCountdown, newsletterCooldownSeconds } from '@/lib/format/newsletter'
 import { messages } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import { audit } from '@/server/audit'
@@ -149,29 +150,33 @@ export type NewsletterChange = 'unsubscribed' | 'subscribed' | 'confirmation-sen
 export async function setNewsletter(userId: string, optedIn: boolean): Promise<NewsletterChange> {
   const current = await db.user.findUnique({
     where: { id: userId },
-    select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+    select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true, newsletterChangedAt: true },
   })
   if (!current) throw new DomainError('not-found', 'Account not found.')
   if (current.isNewsletterOptedIn === optedIn) return 'unchanged'
+  const now = new Date()
+  const wait = newsletterCooldownSeconds(current.newsletterChangedAt, now)
+  if (wait > 0)
+    throw new DomainError('rate-limited', `You changed this a moment ago. Try again in ${formatCountdown(wait)}.`)
   const needsEmail = optedIn && !current.newsletterConfirmedAt
   if (needsEmail && !(await hit('newsletterEmail', current.email)).allowed)
     throw new DomainError('rate-limited', messages.tooManyRequests)
   return db.$transaction(async (tx): Promise<NewsletterChange> => {
     let change: NewsletterChange
     if (!optedIn) {
-      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: false } })
+      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: false, newsletterChangedAt: now } })
       await clearMemberConfirmation(tx, userId)
       await enqueue(tx, 'newsletter.unsubscribe', { userId })
       change = 'unsubscribed'
     } else if (current.newsletterConfirmedAt) {
       await tx.user.update({
         where: { id: userId },
-        data: { isNewsletterOptedIn: true, newsletterConsentAt: new Date() },
+        data: { isNewsletterOptedIn: true, newsletterConsentAt: now, newsletterChangedAt: now },
       })
       await enqueue(tx, 'newsletter.subscribe', { userId })
       change = 'subscribed'
     } else {
-      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: true } })
+      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: true, newsletterChangedAt: now } })
       await sendMemberConfirmation(tx, userId)
       change = 'confirmation-sent'
     }
