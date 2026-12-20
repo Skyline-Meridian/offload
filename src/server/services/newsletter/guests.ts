@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 
 import { DAY, NEWSLETTER_CONFIRM_DAYS, NEWSLETTER_CONSENT_VERSION } from '@/lib/constants'
+import { DomainError } from '@/lib/errors'
 import { routes } from '@/lib/routes'
 import { audit } from '@/server/audit'
 import { db, type Tx } from '@/server/db'
@@ -23,10 +24,31 @@ export async function requestGuestSubscription(email: string): Promise<void> {
   const token = randomBytes(32).toString('base64url')
   const confirmTokenExpiresAt = new Date(Date.now() + NEWSLETTER_CONFIRM_DAYS * DAY * 1000)
   await db.$transaction(async (tx) => {
-    const existing = await tx.newsletterGuest.findUnique({ where: { email }, select: { id: true, status: true } })
+    const existing = await tx.newsletterGuest.findUnique({
+      where: { email },
+      select: { id: true, status: true, deletedAt: true },
+    })
     // Already subscribed: nothing to confirm.
-    if (existing?.status === 'SUBSCRIBED') return
-    if (existing) {
+    if (existing?.status === 'SUBSCRIBED' && !existing.deletedAt) return
+    if (existing?.deletedAt) {
+      // Staff removed this person on request. Signing up again starts from the beginning.
+      await tx.newsletterGuest.update({
+        where: { id: existing.id },
+        data: {
+          status: 'PENDING',
+          deletedAt: null,
+          firstName: null,
+          lastName: null,
+          kitTag: null,
+          confirmedAt: null,
+          unsubscribedAt: null,
+          requestedAt: new Date(),
+          confirmTokenHash: sha256(token),
+          confirmTokenExpiresAt,
+          consentVersion: NEWSLETTER_CONSENT_VERSION,
+        },
+      })
+    } else if (existing) {
       // An unsubscribed person stays unsubscribed until they confirm again.
       await tx.newsletterGuest.update({
         where: { id: existing.id },
@@ -126,9 +148,10 @@ export async function claimGuestForUser(tx: Tx, userId: string, options: { email
   if (!user) return
   const guest = await tx.newsletterGuest.findUnique({
     where: { email: user.email },
-    select: { id: true, status: true },
+    select: { id: true, status: true, deletedAt: true },
   })
-  if (!guest) return
+  // A guest staff removed on request is gone; the account starts from its own choice.
+  if (!guest || guest.deletedAt) return
   // A guest who has not confirmed only counts once the account email is verified, and only if the box is ticked.
   if (guest.status === 'PENDING' && (!options.emailVerified || !user.isNewsletterOptedIn)) return
 
@@ -146,4 +169,31 @@ export async function claimGuestForUser(tx: Tx, userId: string, options: { email
   await tx.newsletterGuest.delete({ where: { id: guest.id } })
   // The worker gives the person the member tag and takes the guest tag away.
   if (subscribe) await enqueue(tx, 'newsletter.subscribe', { userId })
+}
+
+/**
+ * Staff remove a guest on request. The row is kept but hidden (soft delete) and the person is unsubscribed in Kit.
+ * Signing up again later starts from the beginning.
+ */
+export async function removeGuest(guestId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const guest = await tx.newsletterGuest.findUnique({
+      where: { id: guestId },
+      select: { id: true, email: true, deletedAt: true },
+    })
+    if (!guest || guest.deletedAt) throw new DomainError('not-found', 'This person is no longer on the list.')
+    await tx.newsletterGuest.update({
+      where: { id: guest.id },
+      data: {
+        deletedAt: new Date(),
+        status: 'UNSUBSCRIBED',
+        unsubscribedAt: new Date(),
+        kitTag: null,
+        confirmTokenHash: null,
+        confirmTokenExpiresAt: null,
+      },
+    })
+    await enqueue(tx, 'newsletter.unsubscribe', { email: guest.email })
+    await audit(tx, { action: 'newsletter.guest-removed', subjectType: 'NewsletterGuest', subjectId: guest.id })
+  })
 }

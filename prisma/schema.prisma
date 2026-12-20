@@ -383,6 +383,7 @@ model NewsletterGuest {
   requestedAt           DateTime              @default(now())
   confirmedAt           DateTime?
   unsubscribedAt        DateTime?
+  deletedAt             DateTime? // removed by staff on request: hidden from the staff page and unsubscribed in Kit
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
 

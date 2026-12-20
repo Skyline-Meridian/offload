@@ -87,13 +87,15 @@ export async function handleKitActivate(payload: unknown): Promise<number> {
       }
       const guest = await tx.newsletterGuest.findUnique({
         where: { email },
-        select: { id: true, status: true, kitTag: true },
+        select: { id: true, status: true, kitTag: true, deletedAt: true },
       })
       if (!guest) return false
-      if (guest.status === 'SUBSCRIBED' && guest.kitTag) return true
+      if (guest.status === 'SUBSCRIBED' && guest.kitTag && !guest.deletedAt) return true
       await tx.newsletterGuest.update({
         where: { id: guest.id },
         data: {
+          // Someone staff removed who confirms in Kit again is a new sign-up.
+          deletedAt: null,
           status: 'SUBSCRIBED',
           confirmedAt: new Date(),
           unsubscribedAt: null,

@@ -20,6 +20,8 @@ function guestWhere(filters: FilterInput): Prisma.NewsletterGuestWhereInput {
       ],
     })
   }
+  // People staff removed on request are hidden.
+  and.push({ deletedAt: null })
   // People who have not clicked the link yet are not subscribers, so they only show when asked for.
   if (filters.status) and.push({ status: filters.status })
   else and.push({ status: { in: ['SUBSCRIBED', 'UNSUBSCRIBED'] } })

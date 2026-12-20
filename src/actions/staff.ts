@@ -34,6 +34,7 @@ import {
   updateStaff,
 } from '@/server/services/accounts/staff'
 import { removeManager } from '@/server/services/admin/organisations'
+import { removeGuest } from '@/server/services/newsletter/guests'
 import { saveReferenceList } from '@/server/services/admin/reference'
 import { publishTermsVersion, saveSettings } from '@/server/services/admin/settings'
 import { sendPasswordResetLink, updateUserAsStaff } from '@/server/services/admin/users'
@@ -153,6 +154,13 @@ export async function sendResetLinkAction(_prev: FormState, formData: FormData):
   const parsed = parseForm(withId('userId'), formData)
   if (!parsed.ok) return parsed.state
   return runStaff('users.edit', () => sendPasswordResetLink(parsed.data.userId as string), 'Reset link sent.')
+}
+
+/** Removes a newsletter guest on request: hidden from the list and unsubscribed in Kit. */
+export async function removeNewsletterGuestAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('guestId'), formData)
+  if (!parsed.ok) return parsed.state
+  return runStaff('users.delete', () => removeGuest(parsed.data.guestId as string), 'The person was removed.')
 }
 
 /** Queues a CSV of the users list with the filters on screen. The file is announced by a notification (ADM-7.6). */

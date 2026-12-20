@@ -92,7 +92,7 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
     if (!row || row.expiresAt < new Date()) return 'invalid'
     const user = await tx.user.findUnique({
       where: { id: row.value },
-      select: { id: true, pendingEmail: true, status: true },
+      select: { id: true, email: true, pendingEmail: true, status: true, isNewsletterOptedIn: true },
     })
     if (!user?.pendingEmail || user.status !== 'ACTIVE') return 'invalid'
     if (await tx.user.findUnique({ where: { email: user.pendingEmail }, select: { id: true } })) return 'invalid'
@@ -104,8 +104,15 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
         isEmailVerified: true,
         emailVerifiedAt: new Date(),
         isEmailUndeliverable: false,
+        // Kit has the old address, so the stored tag does not describe the new one.
+        newsletterTag: null,
       },
     })
+    if (user.isNewsletterOptedIn) {
+      // The new address gets the same subscription as the account has, and the old address leaves the list.
+      await enqueue(tx, 'newsletter.unsubscribe', { userId: user.id, email: user.email })
+      await enqueue(tx, 'newsletter.subscribe', { userId: user.id })
+    }
     await tx.verification.deleteMany({ where: { value: user.id, identifier: { startsWith: CHANGE_EMAIL_PREFIX } } })
     // The new address may be one that signed up in the footer.
     await claimGuestForUser(tx, user.id, { emailVerified: true })

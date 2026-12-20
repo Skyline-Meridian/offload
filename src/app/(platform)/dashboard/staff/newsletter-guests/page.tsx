@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 
+import { removeNewsletterGuestAction } from '@/actions/staff'
 import { FilterForm } from '@/components/dashboard/filter-form'
 import { Pager } from '@/components/dashboard/pager'
+import { RowActionButton } from '@/components/dashboard/row-action-button'
 import { Cell, Row, StaffTable } from '@/components/dashboard/staff-table'
 import { Container } from '@/components/layout/container'
 import { PageHeader } from '@/components/layout/page-header'
@@ -31,7 +33,8 @@ export default async function NewsletterGuestsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<React.JSX.Element> {
-  await requirePermission('users.view')
+  const viewer = await requirePermission('users.view')
+  const canRemove = viewer.permissions.has('users.delete')
   const filters = parseNewsletterGuestFilters(await searchParams)
   const list = await listNewsletterGuests(filters)
   const params = newsletterGuestFiltersToParams(filters)
@@ -54,7 +57,7 @@ export default async function NewsletterGuestsPage({
         </FilterForm>
         <StaffTable
           caption="Newsletter guests"
-          head={['Email', 'Name', 'Status', 'Kit tag', 'Date']}
+          head={['Email', 'Name', 'Status', 'Kit tag', 'Date', ...(canRemove ? [''] : [])]}
           empty="No newsletter guests found"
         >
           {list.rows.map((g) => (
@@ -70,6 +73,17 @@ export default async function NewsletterGuestsPage({
               </Cell>
               <Cell>{g.status === 'SUBSCRIBED' ? (g.kitTag ?? 'Not in Kit yet') : ''}</Cell>
               <Cell>{formatDate(g.at)}</Cell>
+              {canRemove ? (
+                <Cell>
+                  <RowActionButton
+                    action={removeNewsletterGuestAction}
+                    icon="remove"
+                    label={`Remove ${g.email}`}
+                    hidden={{ guestId: g.id }}
+                    confirm="Remove this person from the newsletter? They are hidden here and unsubscribed in Kit."
+                  />
+                </Cell>
+              ) : null}
             </Row>
           ))}
         </StaffTable>

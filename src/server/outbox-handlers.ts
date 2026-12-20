@@ -41,7 +41,7 @@ const handlers: { [T in OutboxType]?: Handler<T> } = {
   'newsletter.subscribe': async (payload) => {
     if ('guestId' in payload) {
       const guest = await db.newsletterGuest.findUnique({ where: { id: payload.guestId } })
-      if (guest?.status !== 'SUBSCRIBED') return
+      if (guest?.status !== 'SUBSCRIBED' || guest.deletedAt) return
       const result = await subscribeToNewsletter(guest, 'guest')
       if (result.tag) await db.newsletterGuest.update({ where: { id: guest.id }, data: { kitTag: result.tag } })
       return
@@ -54,12 +54,13 @@ const handlers: { [T in OutboxType]?: Handler<T> } = {
     const result = await subscribeToNewsletter(user, 'member')
     if (result.tag) await db.user.update({ where: { id: payload.userId }, data: { newsletterTag: result.tag } })
   },
-  'newsletter.unsubscribe': async ({ userId, email }) => {
-    if (email) return unsubscribeFromNewsletter(email)
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+  'newsletter.unsubscribe': async (payload) => {
+    if (payload.email) return unsubscribeFromNewsletter(payload.email)
+    if (!('userId' in payload)) return
+    const user = await db.user.findUnique({ where: { id: payload.userId }, select: { email: true } })
     if (!user) return
     await unsubscribeFromNewsletter(user.email)
-    await db.user.update({ where: { id: userId }, data: { newsletterTag: null } })
+    await db.user.update({ where: { id: payload.userId }, data: { newsletterTag: null } })
   },
 }
 

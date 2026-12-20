@@ -18,8 +18,14 @@ export const outboxPayloads = {
   }),
   /** An account holder (`userId`) or someone who signed up in the footer and confirmed (`guestId`). */
   'newsletter.subscribe': z.union([z.object({ userId: z.uuid() }), z.object({ guestId: z.uuid() })]),
-  /** `email` is given when the user row no longer holds the address (a deleted account). */
-  'newsletter.unsubscribe': z.object({ userId: z.uuid(), email: z.email().optional() }),
+  /**
+   * `email` is given when the user row no longer holds the address (a deleted account, an old address after an email
+   * change) or when there is no user (a guest staff removed). Without `email`, the address of `userId` is used.
+   */
+  'newsletter.unsubscribe': z.union([
+    z.object({ userId: z.uuid(), email: z.email().optional() }),
+    z.object({ email: z.email() }),
+  ]),
   'image.process': z.object({ fileId: z.uuid() }),
   'export.user-data': z.object({ userId: z.uuid() }),
   'export.users-csv': z.object({ requestedById: z.uuid(), filters: z.record(z.string(), z.string()) }),
