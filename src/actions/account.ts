@@ -32,6 +32,7 @@ import {
   requestEmailChange,
   resendEmailChange,
   setNewsletter,
+  type NewsletterChange,
 } from '@/server/services/accounts/self'
 import { getSetting } from '@/server/settings'
 
@@ -106,10 +107,18 @@ export async function signOutEverywhere(): Promise<void> {
 
 export async function setNewsletterAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const optedIn = formData.get('isNewsletterOptedIn') === 'on'
-  return runUser(
-    (viewer) => setNewsletter(viewer.user.id, optedIn),
-    optedIn ? 'You are subscribed to the newsletter.' : 'You are unsubscribed from the newsletter.',
-  )
+  let change: NewsletterChange = 'unchanged'
+  const state = await runUser(async (viewer) => {
+    change = await setNewsletter(viewer.user.id, optedIn)
+  })
+  if (state.status !== 'ok') return state
+  const messageFor: Record<NewsletterChange, string> = {
+    subscribed: 'You are subscribed to the newsletter.',
+    unsubscribed: 'You are unsubscribed from the newsletter.',
+    'confirmation-sent': 'We have sent you an email. Click the link in it to start receiving the newsletter.',
+    unchanged: messages.saved,
+  }
+  return { status: 'ok', message: messageFor[change] }
 }
 
 export async function requestExport(): Promise<FormState> {

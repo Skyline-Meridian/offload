@@ -7,8 +7,8 @@ import type { RegistrationRole } from '@/lib/validation/auth'
 import { auth } from '@/server/auth'
 import { withRegistration } from '@/server/auth/registration-context'
 import { db, type Tx } from '@/server/db'
-import { enqueue } from '@/server/outbox'
 import { claimGuestForUser } from '@/server/services/newsletter/guests'
+import { sendMemberConfirmation } from '@/server/services/newsletter/members'
 import { getSetting } from '@/server/settings'
 import { messages } from '@/lib/messages'
 
@@ -79,9 +79,10 @@ export async function registerUser(
   try {
     await db.$transaction(async (tx) => {
       if (role === 'PLAYER') await tx.playerProfile.create({ data: { userId } })
-      if (input.isNewsletterOptedIn) await enqueue(tx, 'newsletter.subscribe', { userId })
-      // Someone who signed up in the footer before registering moves from the guest list to the account.
-      await claimGuestForUser(tx, userId, { emailVerified: false })
+      // Someone who signed up and confirmed in the footer before registering moves from the guest list to the account.
+      const adopted = await claimGuestForUser(tx, userId)
+      // Otherwise the ticked box starts a subscription: our confirmation email goes out with the verification email.
+      if (input.isNewsletterOptedIn && !adopted) await sendMemberConfirmation(tx, userId)
       if (extend) await extend(tx, userId)
     })
   } catch (error) {

@@ -120,7 +120,7 @@ export default async function UsersPage({
                   : ''}
               </Cell>
               <Cell>{verificationLabels[u.documentStatus]}</Cell>
-              <Cell>{newsletterStatusLabel(u.isNewsletterOptedIn, u.newsletterTag)}</Cell>
+              <Cell>{newsletterStatusLabel(u.isNewsletterOptedIn, u.newsletterConfirmedAt, u.newsletterTag)}</Cell>
               <Cell>
                 {u.status === 'ACTIVE' ? (
                   statusLabels.ACTIVE

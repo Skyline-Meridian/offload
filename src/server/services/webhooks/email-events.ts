@@ -4,7 +4,6 @@ import { z } from 'zod'
 
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
-import { enqueue } from '@/server/outbox'
 
 const smtp2goEvent = z.object({
   event: z.string(),
@@ -57,71 +56,32 @@ function kitEmails(payload: unknown): string[] {
 }
 
 /**
- * Kit says a person is active (they confirmed a subscription in Kit, for example after asking to come back). An
- * account or a guest with this address becomes subscribed, and the worker gives them their Kit tag. Addresses we do
- * not know (people who signed up only in Kit) are ignored.
+ * When an account holder consents again, Kit may still send the "unsubscribed" event of their earlier unsubscribe a
+ * little later. An event this soon after a consent is that echo, so it is ignored; the daily sync settles any real
+ * unsubscribe it meets.
  */
-export async function handleKitActivate(payload: unknown): Promise<number> {
-  const emails = kitEmails(payload)
-  let handled = 0
-  for (const email of emails) {
-    const done = await db.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { email },
-        select: { id: true, status: true, isNewsletterOptedIn: true, newsletterTag: true },
-      })
-      if (user && user.status !== 'DELETED') {
-        if (user.isNewsletterOptedIn && user.newsletterTag) return true
-        if (!user.isNewsletterOptedIn) {
-          await tx.user.update({ where: { id: user.id }, data: { isNewsletterOptedIn: true } })
-          await audit(tx, {
-            action: 'account.newsletter',
-            subjectType: 'User',
-            subjectId: user.id,
-            relatedUserIds: [user.id],
-            data: { optedIn: true, via: 'kit' },
-          })
-        }
-        await enqueue(tx, 'newsletter.subscribe', { userId: user.id })
-        return true
-      }
-      const guest = await tx.newsletterGuest.findUnique({
-        where: { email },
-        select: { id: true, status: true, kitTag: true, deletedAt: true },
-      })
-      if (!guest) return false
-      if (guest.status === 'SUBSCRIBED' && guest.kitTag && !guest.deletedAt) return true
-      await tx.newsletterGuest.update({
-        where: { id: guest.id },
-        data: {
-          // Someone staff removed who confirms in Kit again is a new sign-up.
-          deletedAt: null,
-          status: 'SUBSCRIBED',
-          confirmedAt: new Date(),
-          unsubscribedAt: null,
-          confirmTokenHash: null,
-          confirmTokenExpiresAt: null,
-        },
-      })
-      await enqueue(tx, 'newsletter.subscribe', { guestId: guest.id })
-      return true
-    })
-    if (done) handled += 1
-  }
-  return handled
-}
+const ECHO_WINDOW_MS = 5 * 60 * 1000
 
-/** A person unsubscribed in Kit, so the newsletter choice on their account is switched off. */
+/**
+ * A person unsubscribed in Kit (the link in the footer of an email), so the newsletter choice on their account is
+ * switched off, or the guest is marked unsubscribed. An account keeps its first confirmation, so ticking the box again
+ * later needs no new email. A guest has to sign up in the footer again.
+ */
 export async function handleKitUnsubscribe(payload: unknown): Promise<number> {
   const emails = kitEmails(payload)
   if (emails.length === 0) return 0
+  const echoCutoff = new Date(Date.now() - ECHO_WINDOW_MS)
   const [users, guests] = await Promise.all([
     db.user.updateMany({
-      where: { email: { in: emails }, isNewsletterOptedIn: true },
+      where: {
+        email: { in: emails },
+        isNewsletterOptedIn: true,
+        OR: [{ newsletterConsentAt: null }, { newsletterConsentAt: { lt: echoCutoff } }],
+      },
       data: { isNewsletterOptedIn: false, newsletterTag: null },
     }),
     db.newsletterGuest.updateMany({
-      where: { email: { in: emails }, status: { not: 'UNSUBSCRIBED' } },
+      where: { email: { in: emails }, status: 'SUBSCRIBED' },
       data: { status: 'UNSUBSCRIBED', unsubscribedAt: new Date(), kitTag: null, confirmTokenHash: null },
     }),
   ])

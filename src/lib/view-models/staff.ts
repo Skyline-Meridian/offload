@@ -87,6 +87,8 @@ export type StaffUserRow = {
   /** The signup date: the original WordPress date for imported users. */
   joinedAt: Date
   isNewsletterOptedIn: boolean
+  /** When the account first confirmed the newsletter by email; null while the box was never confirmed. */
+  newsletterConfirmedAt: Date | null
   /** The Kit tag applied to the subscriber, or null when Kit does not have the person yet. */
   newsletterTag: string | null
 }

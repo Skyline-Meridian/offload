@@ -11,6 +11,7 @@ import { sendEmail } from '@/server/email/send'
 import { env } from '@/server/env'
 import { enqueue } from '@/server/outbox'
 import { hit } from '@/server/rate-limit'
+import { confirmMember, findMemberForLink } from '@/server/services/newsletter/members'
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex')
 
@@ -24,6 +25,12 @@ export async function requestGuestSubscription(email: string): Promise<void> {
   const token = randomBytes(32).toString('base64url')
   const confirmTokenExpiresAt = new Date(Date.now() + NEWSLETTER_CONFIRM_DAYS * DAY * 1000)
   await db.$transaction(async (tx) => {
+    // An account that is already subscribed has nothing to confirm.
+    const account = await tx.user.findUnique({
+      where: { email },
+      select: { status: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+    })
+    if (account && account.status !== 'DELETED' && account.isNewsletterOptedIn && account.newsletterConfirmedAt) return
     const existing = await tx.newsletterGuest.findUnique({
       where: { email },
       select: { id: true, status: true, deletedAt: true },
@@ -72,48 +79,48 @@ export async function requestGuestSubscription(email: string): Promise<void> {
   })
 }
 
-/** Whether the link in a confirmation email can still be used. Used by the page the link opens; changes nothing. */
-export async function isConfirmLinkValid(token: string): Promise<boolean> {
+/**
+ * What the link in a confirmation email is for: 'guest' (someone who signed up in the footer, asked for their name on
+ * the page), 'member' (an account holder, no name asked), or null when the link is unknown or has expired.
+ * Used by the page the link opens; changes nothing.
+ */
+export async function describeConfirmLink(token: string): Promise<'guest' | 'member' | null> {
   const guest = await db.newsletterGuest.findUnique({
     where: { confirmTokenHash: sha256(token) },
     select: { confirmTokenExpiresAt: true },
   })
-  return Boolean(guest?.confirmTokenExpiresAt && guest.confirmTokenExpiresAt >= new Date())
+  if (guest?.confirmTokenExpiresAt && guest.confirmTokenExpiresAt >= new Date()) return 'guest'
+  return (await findMemberForLink(token)) ? 'member' : null
 }
 
 /**
  * The button on the page the confirmation link opens. A button, not the link itself, confirms, so a mail scanner that
- * opens the link cannot subscribe anyone. The optional names go to Kit with the subscription.
- * Returns 'member' when the address belongs to an account, and null when the link is unknown or has expired.
+ * opens the link cannot subscribe anyone. The optional names (guests only) go to Kit with the subscription.
+ * Returns null when the link is unknown or has expired.
  */
-export async function confirmGuestSubscription(input: {
+export async function confirmNewsletterLink(input: {
   token: string
   firstName?: string | undefined
   lastName?: string | undefined
 }): Promise<'guest' | 'member' | null> {
   const now = new Date()
   return db.$transaction(async (tx) => {
+    const memberId = await findMemberForLink(input.token)
+    if (memberId) {
+      await confirmMember(tx, memberId, { via: 'email' })
+      return 'member'
+    }
     const guest = await tx.newsletterGuest.findUnique({ where: { confirmTokenHash: sha256(input.token) } })
     if (!guest?.confirmTokenExpiresAt || guest.confirmTokenExpiresAt < now) return null
 
     const user = await tx.user.findUnique({
       where: { email: guest.email },
-      select: { id: true, status: true, isNewsletterOptedIn: true },
+      select: { id: true, status: true },
     })
     if (user && user.status !== 'DELETED') {
       // The link proves the person controls this address, so the account takes over the subscription.
-      if (!user.isNewsletterOptedIn) {
-        await tx.user.update({ where: { id: user.id }, data: { isNewsletterOptedIn: true } })
-        await audit(tx, {
-          action: 'account.newsletter',
-          subjectType: 'User',
-          subjectId: user.id,
-          relatedUserIds: [user.id],
-          data: { optedIn: true, via: 'footer' },
-        })
-      }
       await tx.newsletterGuest.delete({ where: { id: guest.id } })
-      await enqueue(tx, 'newsletter.subscribe', { userId: user.id })
+      await confirmMember(tx, user.id, { via: 'footer' })
       return 'member'
     }
 
@@ -137,38 +144,26 @@ export async function confirmGuestSubscription(input: {
 }
 
 /**
- * Called when an account exists for an address that is on the guest list: at registration, when the email is
- * verified, and when an email change is confirmed. The account takes over and the guest row is removed.
- * A guest who confirmed stays subscribed even if the registration box was left empty, because they asked in the
- * footer. A guest who unsubscribed and ticks the box subscribes again. A guest who has not confirmed yet is left
- * alone until the account email is verified, and then only if the box is ticked.
+ * Called when an account gets an address that is on the guest list: at registration, and when an email change is
+ * confirmed. A guest who confirmed in the footer stays subscribed even if the registration box was left empty, because
+ * they asked and confirmed: the account takes over, the guest row is removed and the worker swaps the Kit tag. A guest
+ * who unsubscribed starts clean (the row is removed and the account decides). A guest who has not confirmed yet is left
+ * alone: their link still works and then confirms the account. Returns true when a confirmed guest was taken over, so
+ * the caller does not send a second confirmation email.
  */
-export async function claimGuestForUser(tx: Tx, userId: string, options: { emailVerified: boolean }): Promise<void> {
-  const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true, isNewsletterOptedIn: true } })
-  if (!user) return
+export async function claimGuestForUser(tx: Tx, userId: string): Promise<boolean> {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true } })
+  if (!user) return false
   const guest = await tx.newsletterGuest.findUnique({
     where: { email: user.email },
-    select: { id: true, status: true, deletedAt: true },
+    select: { id: true, status: true, deletedAt: true, confirmedAt: true },
   })
   // A guest staff removed on request is gone; the account starts from its own choice.
-  if (!guest || guest.deletedAt) return
-  // A guest who has not confirmed only counts once the account email is verified, and only if the box is ticked.
-  if (guest.status === 'PENDING' && (!options.emailVerified || !user.isNewsletterOptedIn)) return
-
-  const subscribe = guest.status === 'SUBSCRIBED' || user.isNewsletterOptedIn
-  if (guest.status === 'SUBSCRIBED' && !user.isNewsletterOptedIn) {
-    await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: true } })
-    await audit(tx, {
-      action: 'account.newsletter',
-      subjectType: 'User',
-      subjectId: userId,
-      relatedUserIds: [userId],
-      data: { optedIn: true, via: 'footer' },
-    })
-  }
+  if (!guest || guest.deletedAt || guest.status === 'PENDING') return false
   await tx.newsletterGuest.delete({ where: { id: guest.id } })
-  // The worker gives the person the member tag and takes the guest tag away.
-  if (subscribe) await enqueue(tx, 'newsletter.subscribe', { userId })
+  if (guest.status === 'UNSUBSCRIBED') return false
+  await confirmMember(tx, userId, { via: 'footer', at: guest.confirmedAt ?? new Date() })
+  return true
 }
 
 /**

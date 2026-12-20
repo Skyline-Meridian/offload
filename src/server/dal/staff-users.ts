@@ -69,6 +69,7 @@ async function usersWindow(filters: FilterInput, windowIndex: number): Promise<Q
         createdAt: true,
         legacyRegisteredAt: true,
         isNewsletterOptedIn: true,
+        newsletterConfirmedAt: true,
         newsletterTag: true,
         memberships: {
           where: { status: { in: ['PENDING', 'ACTIVE'] } },
@@ -91,6 +92,7 @@ async function usersWindow(filters: FilterInput, windowIndex: number): Promise<Q
       organisationType: u.memberships[0]?.organisation.type ?? null,
       joinedAt: u.legacyRegisteredAt ?? u.createdAt,
       isNewsletterOptedIn: u.isNewsletterOptedIn,
+      newsletterConfirmedAt: u.newsletterConfirmedAt,
       newsletterTag: u.newsletterTag,
     })),
     total,

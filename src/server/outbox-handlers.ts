@@ -48,17 +48,23 @@ const handlers: { [T in OutboxType]?: Handler<T> } = {
     }
     const user = await db.user.findUnique({
       where: { id: payload.userId },
-      select: { email: true, firstName: true, lastName: true, isNewsletterOptedIn: true },
+      select: { email: true, firstName: true, lastName: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
     })
-    if (!user?.isNewsletterOptedIn) return
+    // Nobody reaches Kit without our confirmation: a ticked box that nobody confirmed yet is not enough.
+    if (!user?.isNewsletterOptedIn || !user.newsletterConfirmedAt) return
     const result = await subscribeToNewsletter(user, 'member')
     if (result.tag) await db.user.update({ where: { id: payload.userId }, data: { newsletterTag: result.tag } })
   },
   'newsletter.unsubscribe': async (payload) => {
     if (payload.email) return unsubscribeFromNewsletter(payload.email)
     if (!('userId' in payload)) return
-    const user = await db.user.findUnique({ where: { id: payload.userId }, select: { email: true } })
+    const user = await db.user.findUnique({
+      where: { id: payload.userId },
+      select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+    })
     if (!user) return
+    // The person ticked the box again before this job ran (for example after a retry): the newer choice stands.
+    if (user.isNewsletterOptedIn && user.newsletterConfirmedAt) return
     await unsubscribeFromNewsletter(user.email)
     await db.user.update({ where: { id: payload.userId }, data: { newsletterTag: null } })
   },

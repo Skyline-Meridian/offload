@@ -10,8 +10,11 @@ import { TextField } from '@/components/ui/input'
 import { idleFormState } from '@/lib/form-state'
 import { routes } from '@/lib/routes'
 
-/** The page the confirmation link opens: what to call you (both optional) and the button that confirms. */
-export function NewsletterConfirmForm({ token }: { token: string }): React.JSX.Element {
+/**
+ * The page the confirmation link opens: the button that confirms and, for a footer sign-up, what to call the person
+ * (both names optional). Account holders already gave their name.
+ */
+export function NewsletterConfirmForm({ token, askName }: { token: string; askName: boolean }): React.JSX.Element {
   const [state, formAction] = useActionState(confirmNewsletter, idleFormState)
   const errors = state.status === 'error' ? state.fieldErrors : undefined
   if (state.status === 'ok') {
@@ -28,8 +31,12 @@ export function NewsletterConfirmForm({ token }: { token: string }): React.JSX.E
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="token" value={token} />
-      <TextField name="firstName" label="First name" autoComplete="given-name" errors={errors?.firstName} />
-      <TextField name="lastName" label="Last name" autoComplete="family-name" errors={errors?.lastName} />
+      {askName ? (
+        <>
+          <TextField name="firstName" label="First name" autoComplete="given-name" errors={errors?.firstName} />
+          <TextField name="lastName" label="Last name" autoComplete="family-name" errors={errors?.lastName} />
+        </>
+      ) : null}
       <SubmitButton className="self-start">Confirm subscription</SubmitButton>
     </form>
   )

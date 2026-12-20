@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { NewsletterConfirmForm } from '@/components/forms/newsletter-confirm-form'
 import { AuthPage } from '@/components/layout/auth-page'
 import { Alert } from '@/components/ui/alert'
-import { isConfirmLinkValid } from '@/server/services/newsletter/guests'
+import { describeConfirmLink } from '@/server/services/newsletter/guests'
 
 export const metadata: Metadata = { title: 'Confirm your subscription', robots: { index: false } }
 
@@ -18,16 +18,25 @@ export default async function NewsletterConfirmPage({
 }): Promise<React.JSX.Element> {
   const params = await searchParams
   const token = typeof params.token === 'string' ? params.token : ''
-  if (!token || !(await isConfirmLinkValid(token))) {
+  const kind = token ? await describeConfirmLink(token) : null
+  if (!kind) {
     return (
       <AuthPage title="Confirm your subscription">
-        <Alert variant="error">This link has expired or was already used. You can sign up again in the footer.</Alert>
+        <Alert variant="error">
+          This link has expired or was already used. You can sign up again in the footer, or tick the newsletter box in
+          your account.
+        </Alert>
       </AuthPage>
     )
   }
+  // An account holder gave their name when registering, so only a footer sign-up is asked for it.
+  const askName = kind === 'guest'
   return (
-    <AuthPage title="Confirm your subscription" intro="What shall we call you? Both names are optional.">
-      <NewsletterConfirmForm token={token} />
+    <AuthPage
+      title="Confirm your subscription"
+      intro={askName ? 'What shall we call you? Both names are optional.' : 'One click and you are on the list.'}
+    >
+      <NewsletterConfirmForm token={token} askName={askName} />
     </AuthPage>
   )
 }

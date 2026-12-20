@@ -9,7 +9,7 @@ import { verifyRecaptcha } from '@/server/integrations/recaptcha'
 import { errorInfo, log } from '@/server/log'
 import { hit } from '@/server/rate-limit'
 import { clientIp } from '@/server/request'
-import { confirmGuestSubscription, requestGuestSubscription } from '@/server/services/newsletter/guests'
+import { confirmNewsletterLink, requestGuestSubscription } from '@/server/services/newsletter/guests'
 import { parseForm } from '@/server/staff-action'
 
 /**
@@ -47,9 +47,13 @@ export async function confirmNewsletter(_prev: FormState, formData: FormData): P
   const parsed = parseForm(newsletterConfirmSchema, formData)
   if (!parsed.ok) return parsed.state
   try {
-    const result = await confirmGuestSubscription(parsed.data)
+    const result = await confirmNewsletterLink(parsed.data)
     if (!result)
-      return { status: 'error', message: 'This link has expired or was already used. Sign up again in the footer.' }
+      return {
+        status: 'error',
+        message:
+          'This link has expired or was already used. Sign up again in the footer, or tick the box in your account.',
+      }
     return { status: 'ok', message: 'You are subscribed. Thank you.' }
   } catch (error) {
     log.error('newsletter confirmation failed', errorInfo(error))

@@ -116,9 +116,15 @@ export function SessionsSection(): React.JSX.Element {
   )
 }
 
-export function NewsletterSection({ optedIn }: { optedIn: boolean }): React.JSX.Element {
+export function NewsletterSection({ optedIn, pending }: { optedIn: boolean; pending: boolean }): React.JSX.Element {
   return (
     <Section title="Newsletter">
+      {pending ? (
+        <p className="text-body">
+          We have emailed you a link to confirm. Click it to start receiving the newsletter. If it did not arrive, clear
+          the box, save, then tick it and save again to get a new one.
+        </p>
+      ) : null}
       <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed">
         <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
           Send me the Offload newsletter

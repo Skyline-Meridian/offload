@@ -253,7 +253,9 @@ model User {
   documentDecidedById     String?        @db.Uuid
   termsVersion            String
   termsAcceptedAt         DateTime
-  isNewsletterOptedIn     Boolean        @default(false)
+  isNewsletterOptedIn     Boolean        @default(false) // the box; true with no newsletterConfirmedAt means waiting for the confirmation email
+  newsletterConfirmedAt   DateTime? // first confirmation by email; kept after an unsubscribe, so ticking the box again needs no new email
+  newsletterConsentAt     DateTime? // latest consent (confirmation, or ticking the box again); a Kit unsubscribe wins in the sync only if it is newer
   newsletterTag           String? // the Kit tag applied to this subscriber; null until Kit has the person
   failedLogins            Int            @default(0)
   lockedUntil             DateTime?

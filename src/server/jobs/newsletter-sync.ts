@@ -5,6 +5,7 @@ import { db } from '@/server/db'
 import { env } from '@/server/env'
 import {
   addKitTag,
+  getKitCanceledAt,
   kitIsLive,
   kitPause,
   KIT_WRITE_PAUSE_MS,
@@ -20,16 +21,24 @@ import { planNewsletterSync, type SyncAction, type WantedPerson } from '@/server
 
 /** The most Kit writes one run makes. The rest waits for the next run, so a long list never hits Kit's rate limit. */
 const MAX_WRITES = 150
-/** If a run would unsubscribe more than this many people at once, something is probably wrong, so it unsubscribes nobody. */
+/** The most unsubscribe dates one run reads from Kit. Anyone left over is handled by the next run. */
+const MAX_CANCEL_LOOKUPS = 100
+/**
+ * If a run would unsubscribe more than this many people at once (in Kit, or in our database to follow Kit), something
+ * is probably wrong, so it unsubscribes nobody and logs it.
+ */
 const MAX_UNSUBSCRIBES = 25
 
 const lower = (email: string): string => email.trim().toLowerCase()
 
 /**
- * Daily: makes Kit follow our database. People who should get the newsletter are added to Kit with their tag, a guest
- * who became a member swaps tags, and people who should not get it are unsubscribed. Someone who unsubscribed in Kit is
- * left alone (Kit only brings them back through its own confirmation email), and so is anyone we have no record of.
- * The tag Kit holds is written back to the user or guest row. Safe to run twice.
+ * Daily safety net between our database and Kit. An unsubscribe always wins:
+ * - unsubscribed (or never confirmed, or removed) in our database but still active in Kit: unsubscribed in Kit;
+ * - unsubscribed in Kit but subscribed in our database: our database follows Kit, unless the person consented again
+ *   after the date Kit unsubscribed them, in which case the Kit call that should have brought them back is made.
+ * Only people whose confirmation we hold are ever added to Kit, so this job never subscribes anyone who has not
+ * confirmed, and it leaves Kit subscribers we have no record of alone. It also fixes tags and retries a confirmation
+ * that did not reach Kit. The tag Kit holds is written back to the user or guest row. Safe to run twice.
  */
 export async function newsletterSync(): Promise<Record<string, number | string | boolean>> {
   if (!env.KIT_API_KEY) return { skipped: 'no Kit key' }
@@ -37,19 +46,26 @@ export async function newsletterSync(): Promise<Record<string, number | string |
   const tagIds = newsletterTagIds()
   if (!tagIds.member || !tagIds.guest) return { skipped: 'Kit tags are not set' }
 
-  // Our side.
-  const [optedInUsers, otherUsers, subscribedGuests, goneGuests] = await Promise.all([
+  // Our side. An account counts once it confirmed; a ticked box nobody confirmed yet is not a subscription.
+  const [confirmedUsers, otherUsers, subscribedGuests, goneGuests] = await Promise.all([
     db.user.findMany({
-      where: { isNewsletterOptedIn: true, status: { not: 'DELETED' } },
-      select: { id: true, email: true, firstName: true, lastName: true },
+      where: { isNewsletterOptedIn: true, newsletterConfirmedAt: { not: null }, status: { not: 'DELETED' } },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        newsletterConsentAt: true,
+        newsletterConfirmedAt: true,
+      },
     }),
     db.user.findMany({
-      where: { isNewsletterOptedIn: false, status: { not: 'DELETED' } },
+      where: { OR: [{ isNewsletterOptedIn: false }, { newsletterConfirmedAt: null }], status: { not: 'DELETED' } },
       select: { email: true },
     }),
     db.newsletterGuest.findMany({
       where: { status: 'SUBSCRIBED', deletedAt: null },
-      select: { id: true, email: true, firstName: true, lastName: true },
+      select: { id: true, email: true, firstName: true, lastName: true, confirmedAt: true, requestedAt: true },
     }),
     db.newsletterGuest.findMany({
       where: { OR: [{ status: 'UNSUBSCRIBED' }, { deletedAt: { not: null } }] },
@@ -57,11 +73,12 @@ export async function newsletterSync(): Promise<Record<string, number | string |
     }),
   ])
   const wanted: WantedPerson[] = [
-    ...optedInUsers.map((u) => ({
+    ...confirmedUsers.map((u) => ({
       email: lower(u.email),
       audience: 'member' as const,
       firstName: u.firstName,
       lastName: u.lastName,
+      consentAt: u.newsletterConsentAt ?? u.newsletterConfirmedAt ?? new Date(0),
       ref: { userId: u.id },
     })),
     ...subscribedGuests.map((g) => ({
@@ -69,6 +86,7 @@ export async function newsletterSync(): Promise<Record<string, number | string |
       audience: 'guest' as const,
       firstName: g.firstName,
       lastName: g.lastName,
+      consentAt: g.confirmedAt ?? g.requestedAt,
       ref: { guestId: g.id },
     })),
   ]
@@ -80,25 +98,59 @@ export async function newsletterSync(): Promise<Record<string, number | string |
     listKitTagMembers(tagIds.member),
     listKitTagMembers(tagIds.guest),
   ])
-  const kit = { subscribers, tagged: { member: memberTagged, guest: guestTagged } }
+
+  // Only a person we hold consent for who is unsubscribed in Kit needs a date: it says which choice is newer.
+  const canceledAt = new Map<string, Date | null>()
+  let lookupsFailed = 0
+  for (const person of wanted) {
+    const known = subscribers.get(person.email)
+    if (known?.state !== 'cancelled' || canceledAt.size >= MAX_CANCEL_LOOKUPS) continue
+    try {
+      canceledAt.set(person.email, await getKitCanceledAt(known.id))
+    } catch (error) {
+      lookupsFailed += 1
+      log.error('newsletter sync: could not read an unsubscribe date', errorInfo(error))
+    }
+    await kitPause(KIT_WRITE_PAUSE_MS)
+  }
+
+  const kit = { subscribers, tagged: { member: memberTagged, guest: guestTagged }, canceledAt }
   const plan = planNewsletterSync(wanted, unwanted, kit)
 
   let actions: SyncAction[] = plan.actions
   let unsubscribesHeldBack = 0
-  const unsubscribes = actions.filter((a) => a.type === 'unsubscribe').length
+  const unsubscribes = actions.filter((a) => a.type === 'unsubscribe' || a.type === 'accept-unsubscribe').length
   if (unsubscribes > MAX_UNSUBSCRIBES) {
     unsubscribesHeldBack = unsubscribes
-    actions = actions.filter((a) => a.type !== 'unsubscribe')
+    actions = actions.filter((a) => a.type !== 'unsubscribe' && a.type !== 'accept-unsubscribe')
     log.warn('newsletter sync: too many unsubscribes at once, none were made', { unsubscribes })
   }
   const remaining = Math.max(0, actions.length - MAX_WRITES)
   actions = actions.slice(0, MAX_WRITES)
 
   // Apply. A failure on one person does not stop the others.
-  const done = { subscribe: 0, tag: 0, untag: 0, unsubscribe: 0, failed: 0 }
+  const done = { subscribe: 0, tag: 0, untag: 0, unsubscribe: 0, 'accept-unsubscribe': 0, failed: 0 }
   const fixed = new Set<string>()
+  const followedKit = new Set<string>()
   for (const action of actions) {
     try {
+      if (action.type === 'accept-unsubscribe') {
+        // No Kit call: Kit already has the person unsubscribed, so only our database changes.
+        if ('userId' in action.person.ref) {
+          await db.user.update({
+            where: { id: action.person.ref.userId },
+            data: { isNewsletterOptedIn: false, newsletterTag: null },
+          })
+        } else {
+          await db.newsletterGuest.update({
+            where: { id: action.person.ref.guestId },
+            data: { status: 'UNSUBSCRIBED', unsubscribedAt: new Date(), kitTag: null, confirmTokenHash: null },
+          })
+        }
+        followedKit.add(action.person.email)
+        done['accept-unsubscribe'] += 1
+        continue
+      }
       if (action.type === 'subscribe') {
         const result = await subscribeToNewsletter(action.person, action.person.audience)
         if (result.tag) fixed.add(action.person.email)
@@ -121,7 +173,7 @@ export async function newsletterSync(): Promise<Record<string, number | string |
   // Write back what Kit holds: the tag for people who are in Kit as they should be, nothing for the others.
   const asWanted = (audience: 'member' | 'guest'): string[] =>
     wanted
-      .filter((p) => p.audience === audience)
+      .filter((p) => p.audience === audience && !followedKit.has(p.email))
       .filter((p) => {
         // Fixed in this run (added or tagged), or already active in Kit with the tag.
         const known = kit.subscribers.get(p.email)
@@ -164,8 +216,9 @@ export async function newsletterSync(): Promise<Record<string, number | string |
     tagged: done.tag,
     untagged: done.untag,
     unsubscribed: done.unsubscribe,
-    failed: done.failed,
-    waitingForTheirConfirmation: plan.blocked.length,
+    followedKitUnsubscribe: done['accept-unsubscribe'],
+    failed: done.failed + lookupsFailed,
+    waitingOrBlocked: plan.blocked.length,
     laterRun: remaining,
     unsubscribesHeldBack,
   }
