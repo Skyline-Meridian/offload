@@ -101,7 +101,7 @@ export const auth = betterAuth({
     afterEmailVerification: async (user) => {
       await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } })
       // A verified address is proven to be theirs, so a footer subscription for it moves to the account.
-      await db.$transaction((tx) => claimGuestForUser(tx, user.id))
+      await db.$transaction((tx) => claimGuestForUser(tx, user.id, { emailVerified: true }))
     },
   },
   rateLimit: {

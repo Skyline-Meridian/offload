@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
+import { enqueue } from '@/server/outbox'
 
 const smtp2goEvent = z.object({
   event: z.string(),
@@ -53,6 +54,59 @@ function kitEmails(payload: unknown): string[] {
   }
   visit(payload, 0)
   return [...new Set(found)]
+}
+
+/**
+ * Kit says a person is active (they confirmed a subscription in Kit, for example after asking to come back). An
+ * account or a guest with this address becomes subscribed, and the worker gives them their Kit tag. Addresses we do
+ * not know (people who signed up only in Kit) are ignored.
+ */
+export async function handleKitActivate(payload: unknown): Promise<number> {
+  const emails = kitEmails(payload)
+  let handled = 0
+  for (const email of emails) {
+    const done = await db.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { email },
+        select: { id: true, status: true, isNewsletterOptedIn: true, newsletterTag: true },
+      })
+      if (user && user.status !== 'DELETED') {
+        if (user.isNewsletterOptedIn && user.newsletterTag) return true
+        if (!user.isNewsletterOptedIn) {
+          await tx.user.update({ where: { id: user.id }, data: { isNewsletterOptedIn: true } })
+          await audit(tx, {
+            action: 'account.newsletter',
+            subjectType: 'User',
+            subjectId: user.id,
+            relatedUserIds: [user.id],
+            data: { optedIn: true, via: 'kit' },
+          })
+        }
+        await enqueue(tx, 'newsletter.subscribe', { userId: user.id })
+        return true
+      }
+      const guest = await tx.newsletterGuest.findUnique({
+        where: { email },
+        select: { id: true, status: true, kitTag: true },
+      })
+      if (!guest) return false
+      if (guest.status === 'SUBSCRIBED' && guest.kitTag) return true
+      await tx.newsletterGuest.update({
+        where: { id: guest.id },
+        data: {
+          status: 'SUBSCRIBED',
+          confirmedAt: new Date(),
+          unsubscribedAt: null,
+          confirmTokenHash: null,
+          confirmTokenExpiresAt: null,
+        },
+      })
+      await enqueue(tx, 'newsletter.subscribe', { guestId: guest.id })
+      return true
+    })
+    if (done) handled += 1
+  }
+  return handled
 }
 
 /** A person unsubscribed in Kit, so the newsletter choice on their account is switched off. */

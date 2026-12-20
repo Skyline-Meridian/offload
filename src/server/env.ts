@@ -45,6 +45,7 @@ const schema = z.object({
   KIT_WEBHOOK_SECRET: optional,
   KIT_TAG_ID: optional,
   KIT_GUEST_TAG_ID: optional,
+  KIT_FORM_ID: optional,
 
   GOOGLE_PLACES_SERVER_KEY: optional,
   GLITCHTIP_DSN: optional,

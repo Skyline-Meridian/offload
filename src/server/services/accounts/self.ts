@@ -108,7 +108,7 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
     })
     await tx.verification.deleteMany({ where: { value: user.id, identifier: { startsWith: CHANGE_EMAIL_PREFIX } } })
     // The new address may be one that signed up in the footer.
-    await claimGuestForUser(tx, user.id)
+    await claimGuestForUser(tx, user.id, { emailVerified: true })
     await audit(tx, {
       action: 'account.email-changed',
       subjectType: 'User',

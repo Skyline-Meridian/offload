@@ -59,6 +59,7 @@ const SETTINGS = {
   KIT_WEBHOOK_SECRET: false,
   KIT_TAG_ID: false,
   KIT_GUEST_TAG_ID: false,
+  KIT_FORM_ID: false,
   // Error tracking (deferred)
   NEXT_PUBLIC_GLITCHTIP_DSN: false,
   GLITCHTIP_DSN: false,

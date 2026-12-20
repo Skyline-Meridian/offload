@@ -115,12 +115,13 @@ export async function confirmGuestSubscription(input: {
 }
 
 /**
- * Called when an account exists for an address that is on the guest list: at registration (box ticked), when the
- * email is verified, and when an email change is confirmed. The account takes over and the guest row is removed.
+ * Called when an account exists for an address that is on the guest list: at registration, when the email is
+ * verified, and when an email change is confirmed. The account takes over and the guest row is removed.
  * A guest who confirmed stays subscribed even if the registration box was left empty, because they asked in the
- * footer. A guest who has not confirmed yet is left alone unless the registration box was ticked.
+ * footer. A guest who unsubscribed and ticks the box subscribes again. A guest who has not confirmed yet is left
+ * alone until the account email is verified, and then only if the box is ticked.
  */
-export async function claimGuestForUser(tx: Tx, userId: string): Promise<void> {
+export async function claimGuestForUser(tx: Tx, userId: string, options: { emailVerified: boolean }): Promise<void> {
   const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true, isNewsletterOptedIn: true } })
   if (!user) return
   const guest = await tx.newsletterGuest.findUnique({
@@ -128,7 +129,8 @@ export async function claimGuestForUser(tx: Tx, userId: string): Promise<void> {
     select: { id: true, status: true },
   })
   if (!guest) return
-  if (guest.status === 'PENDING' && !user.isNewsletterOptedIn) return
+  // A guest who has not confirmed only counts once the account email is verified, and only if the box is ticked.
+  if (guest.status === 'PENDING' && (!options.emailVerified || !user.isNewsletterOptedIn)) return
 
   const subscribe = guest.status === 'SUBSCRIBED' || user.isNewsletterOptedIn
   if (guest.status === 'SUBSCRIBED' && !user.isNewsletterOptedIn) {

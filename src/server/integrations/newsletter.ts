@@ -32,8 +32,8 @@ function tagIdFor(audience: NewsletterAudience): string | undefined {
 
 /**
  * Adds the person to Kit with the tag of their audience. A member also loses the guest tag, so a guest who registers
- * moves from one tag to the other. Kit does not change the state of someone who unsubscribed there, so nobody is
- * subscribed again by this call: that person keeps no tag from us.
+ * moves from one tag to the other. Kit does not change the state of someone who unsubscribed there, so that person is
+ * asked to confirm by email instead and gets no tag from us until Kit tells us they confirmed.
  */
 export async function subscribeToNewsletter(
   person: NewsletterPerson,
@@ -53,7 +53,23 @@ export async function subscribeToNewsletter(
   const body = (await created.json()) as { subscriber?: { id?: number; state?: string } }
   const subscriber = body.subscriber
   if (subscriber?.state && subscriber.state !== 'active') {
-    log.warn('newsletter: the person is not active in Kit, nobody was subscribed again', { state: subscriber.state })
+    // Kit never re-activates someone who unsubscribed because an API call asked for it. Adding them to the form makes
+    // Kit email them a confirmation; when they confirm, Kit's "subscriber activated" webhook gives them the tag.
+    if (env.KIT_FORM_ID) {
+      const added = await fetch(`${KIT}/forms/${env.KIT_FORM_ID}/subscribers`, {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ email_address: person.email }),
+      })
+      if (!added.ok) throw new Error(`Kit responded with status ${added.status}`)
+      log.info('newsletter: the person had unsubscribed, Kit was asked to send a confirmation email', {
+        state: subscriber.state,
+      })
+    } else {
+      log.warn('newsletter: the person is not active in Kit and no Kit form is set, nobody was subscribed again', {
+        state: subscriber.state,
+      })
+    }
     return { tag: null }
   }
 

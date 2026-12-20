@@ -81,7 +81,7 @@ export async function registerUser(
       if (role === 'PLAYER') await tx.playerProfile.create({ data: { userId } })
       if (input.isNewsletterOptedIn) await enqueue(tx, 'newsletter.subscribe', { userId })
       // Someone who signed up in the footer before registering moves from the guest list to the account.
-      await claimGuestForUser(tx, userId)
+      await claimGuestForUser(tx, userId, { emailVerified: false })
       if (extend) await extend(tx, userId)
     })
   } catch (error) {
