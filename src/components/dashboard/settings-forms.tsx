@@ -2,11 +2,13 @@
 
 import {
   cancelChangeEmail,
+  cancelNewsletterConfirmationAction,
   changeEmail,
   changePassword,
   deleteMyAccount,
   requestExport,
   resendChangeEmail,
+  resendNewsletterConfirmationAction,
   setNewsletterAction,
   signOutEverywhere,
 } from '@/actions/account'
@@ -18,8 +20,13 @@ import { SubmitButton } from '@/components/forms/submit-button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card } from '@/components/ui/card'
+import { useCountdown } from '@/hooks/use-countdown'
+import { formatCountdown } from '@/lib/format/newsletter'
 import { idleFormState, type FormState } from '@/lib/form-state'
-import { useActionState } from 'react'
+import { newsletterTexts } from '@/lib/messages'
+import type { AccountSettings, NewsletterState } from '@/lib/view-models/account'
+import { useActionState, useState } from 'react'
+import { Button as AriaButton } from 'react-aria-components'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -34,18 +41,33 @@ function ButtonForm({
   action,
   label,
   variant,
+  isDisabled,
 }: {
   action: () => Promise<FormState>
   label: string
   variant?: 'ghost' | 'primary' | 'danger'
+  isDisabled?: boolean
 }): React.JSX.Element {
   const [state, formAction] = useActionState<FormState>(() => action(), idleFormState)
   return (
     <form action={formAction} className="flex flex-col gap-xs">
       <FormMessage state={state} />
-      <SubmitButton variant={variant} size="sm" className="self-start">
+      <SubmitButton variant={variant} size="sm" className="self-start" isDisabled={isDisabled}>
         {label}
       </SubmitButton>
+    </form>
+  )
+}
+
+/** A form with one submit button that looks like a link, for a quiet "Cancel" next to a real button. */
+function LinkForm({ action, label }: { action: () => Promise<FormState>; label: string }): React.JSX.Element {
+  const [state, formAction] = useActionState<FormState>(() => action(), idleFormState)
+  return (
+    <form action={formAction} className="flex flex-col gap-xs">
+      <FormMessage state={state} />
+      <AriaButton type="submit" className="text-link cursor-pointer self-start py-xs data-disabled:opacity-60">
+        {label}
+      </AriaButton>
     </form>
   )
 }
@@ -116,12 +138,66 @@ export function SessionsSection(): React.JSX.Element {
   )
 }
 
-export function NewsletterSection({ optedIn }: { optedIn: boolean }): React.JSX.Element {
+/**
+ * The newsletter block. One text for each state (texts in `newsletterTexts`). A person waiting for the confirmation
+ * link sees the ticked box disabled and a button to send the email again. After a change the box stays locked for a
+ * few minutes, so nobody flips it back and forth; the server checks this too.
+ */
+export function NewsletterSection({
+  state,
+  email,
+  cooldownSeconds,
+  resends,
+}: {
+  state: NewsletterState
+  email: string
+  cooldownSeconds: number
+  resends: AccountSettings['newsletterResends']
+}): React.JSX.Element {
+  const secondsLeft = useCountdown(cooldownSeconds)
+  const t = newsletterTexts.block
+  // The box is controlled here, so Save is on exactly when the box differs from what the account has. The box starts
+  // again from the account state whenever the page brings a new one (after a save).
+  const subscribed = state === 'subscribed'
+  const [checked, setChecked] = useState(subscribed)
+  const [shownState, setShownState] = useState(state)
+  if (shownState !== state) {
+    setShownState(state)
+    setChecked(subscribed)
+  }
+  if (state === 'pending') {
+    const used = resends?.used ?? 0
+    const limit = resends?.limit ?? 0
+    const usedUp = limit > 0 && used >= limit
+    return (
+      <Section title="Newsletter">
+        <p className="text-body">{t.pending(email)}</p>
+        <Checkbox name="isNewsletterOptedIn" isSelected isDisabled>
+          {t.checkbox}
+        </Checkbox>
+        <div className="flex flex-wrap items-end gap-md">
+          <ButtonForm
+            action={resendNewsletterConfirmationAction}
+            label={t.resend(used, limit)}
+            variant="ghost"
+            isDisabled={usedUp}
+          />
+          <LinkForm action={cancelNewsletterConfirmationAction} label={t.cancel} />
+        </div>
+        {usedUp && resends ? <p className="text-hint">{t.resendUsedUp(limit, resends.hoursUntilReset)}</p> : null}
+      </Section>
+    )
+  }
+  const locked = secondsLeft > 0
+  const stateText = { never: t.never, subscribed: t.subscribed, unsubscribed: t.unsubscribed }[state]
   return (
     <Section title="Newsletter">
-      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed">
-        <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn}>
-          Send me the Offload newsletter
+      <p className="text-body" role={locked ? 'timer' : undefined}>
+        {locked ? t.locked(formatCountdown(secondsLeft)) : stateText}
+      </p>
+      <ActionForm action={setNewsletterAction} submitLabel={t.save} isSubmitDisabled={locked || checked === subscribed}>
+        <Checkbox name="isNewsletterOptedIn" isSelected={checked} onChange={setChecked} isDisabled={locked}>
+          {t.checkbox}
         </Checkbox>
       </ActionForm>
     </Section>

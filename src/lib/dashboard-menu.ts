@@ -29,6 +29,7 @@ export type MenuIcon =
   | 'verifyOrganisations'
   | 'changes'
   | 'users'
+  | 'newsletterGuests'
   | 'organisations'
   | 'discounts'
   | 'plans'
@@ -108,6 +109,12 @@ const staff: Definition[] = [
     countKey: 'changes',
   },
   { label: 'Users', href: routes.staff.users, icon: 'users', show: has('users.view') },
+  {
+    label: 'Newsletter guests',
+    href: routes.staff.newsletterGuests,
+    icon: 'newsletterGuests',
+    show: has('users.view'),
+  },
   { label: 'Organisations', href: routes.staff.organisations, icon: 'organisations', show: has('organisations.view') },
   { label: 'Subscriptions', href: routes.staff.billing, icon: 'subscription', show: has('billing.view') },
   { label: 'Discount codes', href: routes.staff.discountCodes, icon: 'discounts', show: has('billing.view') },

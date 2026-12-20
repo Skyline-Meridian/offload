@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { DomainError } from '@/lib/errors'
 import { type FormState } from '@/lib/form-state'
-import { messages } from '@/lib/messages'
+import { messages, newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import {
   acceptInviteSchema,
@@ -31,7 +31,10 @@ import {
   requestDataExport,
   requestEmailChange,
   resendEmailChange,
+  cancelNewsletterConfirmation,
+  resendNewsletterConfirmation,
   setNewsletter,
+  type NewsletterChange,
 } from '@/server/services/accounts/self'
 import { getSetting } from '@/server/settings'
 
@@ -106,10 +109,34 @@ export async function signOutEverywhere(): Promise<void> {
 
 export async function setNewsletterAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const optedIn = formData.get('isNewsletterOptedIn') === 'on'
-  return runUser(
-    (viewer) => setNewsletter(viewer.user.id, optedIn),
-    optedIn ? 'You are subscribed to the newsletter.' : 'You are unsubscribed from the newsletter.',
-  )
+  let change: NewsletterChange = 'unchanged'
+  let email = ''
+  const state = await runUser(async (viewer) => {
+    email = viewer.user.email
+    change = await setNewsletter(viewer.user.id, optedIn)
+  })
+  if (state.status !== 'ok') return state
+  const after = newsletterTexts.after
+  const messageFor: Record<NewsletterChange, string> = {
+    subscribed: after.subscribedAgain(email),
+    unsubscribed: after.unsubscribed,
+    'confirmation-sent': after.confirmationSent,
+    unchanged: messages.saved,
+  }
+  return { status: 'ok', message: messageFor[change] }
+}
+
+export async function resendNewsletterConfirmationAction(): Promise<FormState> {
+  let email = ''
+  const state = await runUser(async (viewer) => {
+    email = viewer.user.email
+    await resendNewsletterConfirmation(viewer.user.id)
+  })
+  return state.status === 'ok' ? { status: 'ok', message: newsletterTexts.after.resent(email) } : state
+}
+
+export async function cancelNewsletterConfirmationAction(): Promise<FormState> {
+  return runUser((viewer) => cancelNewsletterConfirmation(viewer.user.id), newsletterTexts.after.cancelled)
 }
 
 export async function requestExport(): Promise<FormState> {

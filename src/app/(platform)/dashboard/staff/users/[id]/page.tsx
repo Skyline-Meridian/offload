@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { ORG_TYPE_LABELS, type OrgTypeKey } from '@/lib/constants'
 import { formatDate, toDateInputValue } from '@/lib/format/date'
+import { newsletterStatusLabel } from '@/lib/format/newsletter'
 import type { Permission } from '@/lib/permissions'
 import { routes } from '@/lib/routes'
 import { getOrganisationReferenceData } from '@/server/dal/organisations'
@@ -87,7 +88,9 @@ export default async function StaffUserPage({
               </Detail>
               <Detail label="Verification">{user.documentStatus.toLowerCase().replace('_', ' ')}</Detail>
               <Detail label="Joined">{formatDate(user.legacyRegisteredAt ?? user.createdAt)}</Detail>
-              <Detail label="Newsletter">{user.isNewsletterOptedIn ? 'Subscribed' : 'Not subscribed'}</Detail>
+              <Detail label="Newsletter">
+                {newsletterStatusLabel(user.isNewsletterOptedIn, user.newsletterConfirmedAt, user.newsletterTag)}
+              </Detail>
               {user.playerProfile ? (
                 <Detail label="In the players directory">{user.playerProfile.listedAt ? 'Yes' : 'No'}</Detail>
               ) : null}
@@ -97,7 +100,6 @@ export default async function StaffUserPage({
               <Detail label="Messages sent">{user._count.messagesSent}</Detail>
               <Detail label="Conversations">{user._count.parties}</Detail>
             </dl>
-            <p className="text-hint">Staff see message counts only, never what was written.</p>
           </Card>
 
           {user.memberships.length > 0 ? (
@@ -148,9 +150,6 @@ export default async function StaffUserPage({
               {can('users.edit') ? (
                 <Card as="section">
                   <h2 className="text-h4">Edit</h2>
-                  <p className="text-hint">
-                    Changes apply at once and are recorded. They never change the verification.
-                  </p>
                   <ActionForm action={updateUserAction} submitLabel="Save" hidden={{ userId: user.id }}>
                     <FormTextField name="email" label="Email" type="email" defaultValue={user.email} isRequired />
                     <FormTextField name="firstName" label="First name" defaultValue={user.firstName ?? ''} isRequired />

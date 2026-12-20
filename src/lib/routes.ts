@@ -56,6 +56,8 @@ export const routes = {
   acceptTerms: '/accept-terms',
   acceptInvite: '/accept-invite',
   confirmEmail: '/confirm-email',
+  /** The page the link in the newsletter confirmation email opens. A button on it confirms. */
+  newsletterConfirm: '/newsletter/confirm',
   staff: {
     verifyUsers: '/dashboard/staff/verify-users',
     verifyOrganisations: '/dashboard/staff/verify-organisations',
@@ -63,6 +65,7 @@ export const routes = {
     review: (requestId: string) => `/dashboard/staff/review/${requestId}`,
     users: '/dashboard/staff/users',
     user: (id: string) => `/dashboard/staff/users/${id}`,
+    newsletterGuests: '/dashboard/staff/newsletter-guests',
     organisations: '/dashboard/staff/organisations',
     organisation: (id: string) => `/dashboard/staff/organisations/${id}`,
     offer: (id: string) => `/dashboard/staff/offers/${id}`,

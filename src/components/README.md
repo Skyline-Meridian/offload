@@ -148,6 +148,8 @@ The development page `/dev/components` shows the primitives (it returns 404 in p
 |---|---|
 | `ActionForm` (`FormTextField`, `FormSelect`, `FormPasswordField`) | A form for one Server Action with a result message, field errors passed to the fields inside it, one submit button and an optional "are you sure" |
 | `ContactForm` | The public contact form (honeypot, reCAPTCHA `contact`) |
+| `NewsletterSignup` | The footer newsletter form: one email field, honeypot, reCAPTCHA `newsletter`; the answer is the same for every address |
+| `NewsletterConfirmForm` | The page the confirmation link opens: the button that confirms the subscription, and optional first and last name (`askName`, only for a footer sign-up) |
 | `AcceptInviteForm` (auth/) | A staff member sets a password from the invitation link |
 
 `DetailsSection` (organisations/editor) takes an optional `staff` prop, so staff edit an organisation with the same fields; files stay as they are.

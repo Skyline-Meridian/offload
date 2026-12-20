@@ -253,7 +253,11 @@ model User {
   documentDecidedById     String?        @db.Uuid
   termsVersion            String
   termsAcceptedAt         DateTime
-  isNewsletterOptedIn     Boolean        @default(false)
+  isNewsletterOptedIn     Boolean        @default(false) // the box; true with no newsletterConfirmedAt means waiting for the confirmation email
+  newsletterConfirmedAt   DateTime? // first confirmation by email; kept after an unsubscribe, so ticking the box again needs no new email
+  newsletterConsentAt     DateTime? // latest consent (confirmation, or ticking the box again); a Kit unsubscribe wins in the sync only if it is newer
+  newsletterChangedAt     DateTime? // last time the person changed the box in their account; the box is locked for a few minutes after
+  newsletterTag           String? // the Kit tag applied to this subscriber; null until Kit has the person
   failedLogins            Int            @default(0)
   lockedUntil             DateTime?
   unverifiedReminderStage Int            @default(0) // 0 none, 1 = 30-day notice sent, 2 = 7-day notice sent
@@ -358,6 +362,35 @@ model CookieConsent {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+enum NewsletterGuestStatus {
+  PENDING // asked in the footer, has not clicked the link in the confirmation email yet
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+// A person who signed up for the newsletter in the footer and has no account. When they register, the row is removed
+// and the choice moves to User.isNewsletterOptedIn.
+model NewsletterGuest {
+  id                    String                @id @default(uuid(7)) @db.Uuid
+  email                 String                @unique // lower case
+  firstName             String?
+  lastName              String?
+  status                NewsletterGuestStatus @default(PENDING)
+  confirmTokenHash      String?               @unique // SHA-256 of the link token; also lets the person add their name after confirming
+  confirmTokenExpiresAt DateTime?
+  kitTag                String? // the Kit tag applied to this subscriber; null until Kit has the person
+  source                String                @default("footer")
+  consentVersion        String // version of the wording shown next to the form
+  requestedAt           DateTime              @default(now())
+  confirmedAt           DateTime?
+  unsubscribedAt        DateTime?
+  deletedAt             DateTime? // removed by staff on request: hidden from the staff page and unsubscribed in Kit
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@index([status, requestedAt])
 }
 
 // ─── Shared services (files, notifications, outbox, limits, settings, audit) ─

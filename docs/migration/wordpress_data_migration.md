@@ -339,7 +339,7 @@ Each run writes `wp-db-export/reports/<run-id>/`:
 | 10. Smoke test: sign in as a migrated player and manager, open the directory, send a message, open the subscription page | Owner and agent |
 | 11. Watch GlitchTip, webhook deliveries and sign-in failures for the first days | Agent |
 
-The Kit sync starts with `OUTBOUND_MODE=live`: a one-off job pushes every opted-in user to Kit.
+Nobody is pushed to Kit at go-live. Users imported with MailPoet status `subscribed` have the newsletter box ticked but no confirmation (`newsletterConfirmedAt` is empty), so they show as "waiting for confirmation" and receive nothing until they click a confirmation link, which they get by unticking and ticking the box in their account, or by signing up in the footer. Whether to import them as confirmed, or to email them once asking to confirm, is an open decision.
 
 ## 15. URL redirects
 

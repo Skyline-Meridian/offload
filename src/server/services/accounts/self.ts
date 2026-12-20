@@ -4,7 +4,8 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { HOUR } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
-import { messages } from '@/lib/messages'
+import { formatCountdown, newsletterCooldownSeconds } from '@/lib/format/newsletter'
+import { messages, newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import { audit } from '@/server/audit'
 import { verifyPassword } from '@/server/auth/passwords'
@@ -13,6 +14,8 @@ import { sendEmail } from '@/server/email/send'
 import { env } from '@/server/env'
 import { enqueue } from '@/server/outbox'
 import { hit } from '@/server/rate-limit'
+import { claimGuestForUser } from '@/server/services/newsletter/guests'
+import { clearMemberConfirmation, sendMemberConfirmation } from '@/server/services/newsletter/members'
 
 const CHANGE_EMAIL_PREFIX = 'change-email:'
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex')
@@ -91,7 +94,14 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
     if (!row || row.expiresAt < new Date()) return 'invalid'
     const user = await tx.user.findUnique({
       where: { id: row.value },
-      select: { id: true, pendingEmail: true, status: true },
+      select: {
+        id: true,
+        email: true,
+        pendingEmail: true,
+        status: true,
+        isNewsletterOptedIn: true,
+        newsletterConfirmedAt: true,
+      },
     })
     if (!user?.pendingEmail || user.status !== 'ACTIVE') return 'invalid'
     if (await tx.user.findUnique({ where: { email: user.pendingEmail }, select: { id: true } })) return 'invalid'
@@ -103,9 +113,22 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
         isEmailVerified: true,
         emailVerifiedAt: new Date(),
         isEmailUndeliverable: false,
+        // Kit has the old address, so the stored tag does not describe the new one.
+        newsletterTag: null,
       },
     })
     await tx.verification.deleteMany({ where: { value: user.id, identifier: { startsWith: CHANGE_EMAIL_PREFIX } } })
+    // The new address may be one that signed up in the footer.
+    const adopted = await claimGuestForUser(tx, user.id)
+    if (user.isNewsletterOptedIn && user.newsletterConfirmedAt) {
+      // The one way into Kit without a confirmation click: the link that changed the address proves the same person
+      // owns it, so the new address gets the subscription the account already had, and the old address leaves the list.
+      await enqueue(tx, 'newsletter.unsubscribe', { userId: user.id, email: user.email })
+      await enqueue(tx, 'newsletter.subscribe', { userId: user.id })
+    } else if (user.isNewsletterOptedIn && !adopted) {
+      // Still waiting for the confirmation click: the earlier link went to the old address, so the new one gets its own.
+      await sendMemberConfirmation(tx, user.id)
+    }
     await audit(tx, {
       action: 'account.email-changed',
       subjectType: 'User',
@@ -116,16 +139,97 @@ export async function confirmEmailChange(token: string): Promise<'done' | 'inval
   })
 }
 
-export async function setNewsletter(userId: string, optedIn: boolean): Promise<void> {
-  await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: optedIn } })
-    await enqueue(tx, optedIn ? 'newsletter.subscribe' : 'newsletter.unsubscribe', { userId })
+export type NewsletterChange = 'unsubscribed' | 'subscribed' | 'confirmation-sent' | 'unchanged'
+
+/**
+ * The newsletter box on the account page.
+ * - Emptied: unsubscribed in Kit, and any confirmation link still out stops working.
+ * - Ticked by someone who confirmed before: subscribed again at once, no email.
+ * - Ticked by someone who never confirmed: our confirmation email goes out, and nobody is added to Kit until the click.
+ */
+export async function setNewsletter(userId: string, optedIn: boolean): Promise<NewsletterChange> {
+  const current = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true, newsletterChangedAt: true },
+  })
+  if (!current) throw new DomainError('not-found', 'Account not found.')
+  if (current.isNewsletterOptedIn === optedIn) return 'unchanged'
+  const now = new Date()
+  const wait = newsletterCooldownSeconds(current.newsletterChangedAt, now)
+  if (wait > 0) throw new DomainError('rate-limited', newsletterTexts.errors.changedRecently(formatCountdown(wait)))
+  const needsEmail = optedIn && !current.newsletterConfirmedAt
+  if (needsEmail && !(await hit('newsletterEmail', current.email)).allowed)
+    throw new DomainError('rate-limited', newsletterTexts.errors.resendLimit)
+  return db.$transaction(async (tx): Promise<NewsletterChange> => {
+    let change: NewsletterChange
+    if (!optedIn) {
+      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: false, newsletterChangedAt: now } })
+      await clearMemberConfirmation(tx, userId)
+      await enqueue(tx, 'newsletter.unsubscribe', { userId })
+      change = 'unsubscribed'
+    } else if (current.newsletterConfirmedAt) {
+      await tx.user.update({
+        where: { id: userId },
+        data: { isNewsletterOptedIn: true, newsletterConsentAt: now, newsletterChangedAt: now },
+      })
+      await enqueue(tx, 'newsletter.subscribe', { userId })
+      change = 'subscribed'
+    } else {
+      await tx.user.update({ where: { id: userId }, data: { isNewsletterOptedIn: true, newsletterChangedAt: now } })
+      await sendMemberConfirmation(tx, userId)
+      change = 'confirmation-sent'
+    }
     await audit(tx, {
       action: 'account.newsletter',
       subjectType: 'User',
       subjectId: userId,
       relatedUserIds: [userId],
       data: { optedIn },
+    })
+    return change
+  })
+}
+
+/**
+ * Sends the newsletter confirmation email again to an account whose box is ticked but not confirmed yet (a link that
+ * got lost or expired, or an account imported with the box ticked). The earlier link stops working. Limited per address.
+ */
+export async function resendNewsletterConfirmation(userId: string): Promise<void> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+  })
+  if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
+    throw new DomainError('not-waiting', newsletterTexts.errors.notWaiting)
+  if (!(await hit('newsletterResendUser', userId)).allowed)
+    throw new DomainError('rate-limited', newsletterTexts.errors.resendLimit)
+  await db.$transaction((tx) => sendMemberConfirmation(tx, userId))
+}
+
+/**
+ * "Cancel" next to the resend button: the account was waiting for its confirmation click and the person does not want
+ * the newsletter after all. The box is emptied and the link stops working. Nothing was in Kit, so Kit is not called.
+ * It works during the lock that follows ticking the box; it starts a new lock, so the box cannot be flipped at once.
+ */
+export async function cancelNewsletterConfirmation(userId: string): Promise<void> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+  })
+  if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
+    throw new DomainError('not-waiting', newsletterTexts.errors.notWaiting)
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: { isNewsletterOptedIn: false, newsletterChangedAt: new Date() },
+    })
+    await clearMemberConfirmation(tx, userId)
+    await audit(tx, {
+      action: 'account.newsletter',
+      subjectType: 'User',
+      subjectId: userId,
+      relatedUserIds: [userId],
+      data: { optedIn: false, via: 'cancel' },
     })
   })
 }

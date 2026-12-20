@@ -55,6 +55,30 @@ export function userFiltersToParams(f: UserFilters): Record<string, string> {
   return out
 }
 
+/** PENDING: asked in the footer and has not clicked the confirmation link. Without a status, pending ones are left out. */
+export const newsletterGuestStatuses = ['SUBSCRIBED', 'UNSUBSCRIBED', 'PENDING'] as const
+
+export type NewsletterGuestFilters = {
+  q?: string
+  status?: (typeof newsletterGuestStatuses)[number]
+  page: number
+}
+
+export function parseNewsletterGuestFilters(params: Params): NewsletterGuestFilters {
+  return {
+    q: first(params.q)?.trim().slice(0, 100) || undefined,
+    status: pick(first(params.status), newsletterGuestStatuses),
+    page: pageNumber(first(params.page)),
+  }
+}
+
+export function newsletterGuestFiltersToParams(f: NewsletterGuestFilters): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (f.q) out.q = f.q
+  if (f.status) out.status = f.status
+  return out
+}
+
 export type OrganisationFilters = {
   q?: string
   type?: (typeof orgTypes)[number]

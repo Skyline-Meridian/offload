@@ -106,7 +106,12 @@ export function AccountPanel({ kind, documentStatus, account }: Props): React.JS
         <IdentityDocumentCard kind={kind} documentStatus={documentStatus} isEmailVerified={account.isEmailVerified} />
       )}
       <PasswordSection />
-      <NewsletterSection optedIn={account.isNewsletterOptedIn} />
+      <NewsletterSection
+        state={account.newsletterState}
+        email={account.email}
+        cooldownSeconds={account.newsletterCooldownSeconds}
+        resends={account.newsletterResends}
+      />
     </div>
   )
 }
