@@ -107,8 +107,8 @@ export function AccountPanel({ kind, documentStatus, account }: Props): React.JS
       )}
       <PasswordSection />
       <NewsletterSection
-        optedIn={account.isNewsletterOptedIn}
-        pending={account.isNewsletterPending}
+        state={account.newsletterState}
+        email={account.email}
         cooldownSeconds={account.newsletterCooldownSeconds}
       />
     </div>

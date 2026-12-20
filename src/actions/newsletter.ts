@@ -3,7 +3,7 @@
 import { headers } from 'next/headers'
 
 import type { FormState } from '@/lib/form-state'
-import { messages } from '@/lib/messages'
+import { messages, newsletterTexts } from '@/lib/messages'
 import { newsletterConfirmSchema, newsletterSignupSchema } from '@/lib/validation/newsletter'
 import { verifyRecaptcha } from '@/server/integrations/recaptcha'
 import { errorInfo, log } from '@/server/log'
@@ -19,10 +19,7 @@ import { parseForm } from '@/server/staff-action'
 export async function subscribeFromFooter(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = parseForm(newsletterSignupSchema, formData)
   if (!parsed.ok) return parsed.state
-  const thanks: FormState = {
-    status: 'ok',
-    message: 'Thank you. Check your inbox and click the link in our email to confirm.',
-  }
+  const thanks: FormState = { status: 'ok', message: newsletterTexts.footerThanks }
 
   // A bot that fills the hidden field is told it worked.
   if (parsed.data.website) return thanks
@@ -48,13 +45,8 @@ export async function confirmNewsletter(_prev: FormState, formData: FormData): P
   if (!parsed.ok) return parsed.state
   try {
     const result = await confirmNewsletterLink(parsed.data)
-    if (!result)
-      return {
-        status: 'error',
-        message:
-          'This link has expired or was already used. Sign up again in the footer, or tick the box in your account.',
-      }
-    return { status: 'ok', message: 'You are subscribed. Thank you.' }
+    if (!result) return { status: 'error', message: newsletterTexts.confirmPage.invalid }
+    return { status: 'ok', message: newsletterTexts.confirmPage.success }
   } catch (error) {
     log.error('newsletter confirmation failed', errorInfo(error))
     return { status: 'error', message: messages.genericError }

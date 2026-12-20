@@ -8,6 +8,7 @@ import { FormMessage } from '@/components/forms/form-message'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { TextField } from '@/components/ui/input'
 import { idleFormState } from '@/lib/form-state'
+import { newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 
 /**
@@ -37,7 +38,7 @@ export function NewsletterConfirmForm({ token, askName }: { token: string; askNa
           <TextField name="lastName" label="Last name" autoComplete="family-name" errors={errors?.lastName} />
         </>
       ) : null}
-      <SubmitButton className="self-start">Confirm subscription</SubmitButton>
+      <SubmitButton className="self-start">{newsletterTexts.confirmPage.button}</SubmitButton>
     </form>
   )
 }

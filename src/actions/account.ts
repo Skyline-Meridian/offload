@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { DomainError } from '@/lib/errors'
 import { type FormState } from '@/lib/form-state'
-import { messages } from '@/lib/messages'
+import { messages, newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import {
   acceptInviteSchema,
@@ -109,24 +109,29 @@ export async function signOutEverywhere(): Promise<void> {
 export async function setNewsletterAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const optedIn = formData.get('isNewsletterOptedIn') === 'on'
   let change: NewsletterChange = 'unchanged'
+  let email = ''
   const state = await runUser(async (viewer) => {
+    email = viewer.user.email
     change = await setNewsletter(viewer.user.id, optedIn)
   })
   if (state.status !== 'ok') return state
+  const after = newsletterTexts.after
   const messageFor: Record<NewsletterChange, string> = {
-    subscribed: 'You are subscribed to the newsletter.',
-    unsubscribed: 'You are unsubscribed from the newsletter.',
-    'confirmation-sent': 'We have sent you an email. Click the link in it to start receiving the newsletter.',
+    subscribed: after.subscribedAgain(email),
+    unsubscribed: after.unsubscribed,
+    'confirmation-sent': after.confirmationSent,
     unchanged: messages.saved,
   }
   return { status: 'ok', message: messageFor[change] }
 }
 
 export async function resendNewsletterConfirmationAction(): Promise<FormState> {
-  return runUser(
-    (viewer) => resendNewsletterConfirmation(viewer.user.id),
-    'We have sent you the email again. The link in the earlier one no longer works.',
-  )
+  let email = ''
+  const state = await runUser(async (viewer) => {
+    email = viewer.user.email
+    await resendNewsletterConfirmation(viewer.user.id)
+  })
+  return state.status === 'ok' ? { status: 'ok', message: newsletterTexts.after.resent(email) } : state
 }
 
 export async function requestExport(): Promise<FormState> {

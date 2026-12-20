@@ -1,8 +1,13 @@
 import 'server-only'
 
 import { newsletterCooldownSeconds } from '@/lib/format/newsletter'
-import type { AccountSettings } from '@/lib/view-models/account'
+import type { AccountSettings, NewsletterState } from '@/lib/view-models/account'
 import { db } from '@/server/db'
+
+function newsletterStateOf(isOptedIn: boolean, confirmedAt: Date | null): NewsletterState {
+  if (isOptedIn) return confirmedAt ? 'subscribed' : 'pending'
+  return confirmedAt ? 'unsubscribed' : 'never'
+}
 
 export async function getAccountSettings(userId: string): Promise<AccountSettings | null> {
   const user = await db.user.findUnique({
@@ -20,8 +25,7 @@ export async function getAccountSettings(userId: string): Promise<AccountSetting
   return {
     email: user.email,
     pendingEmail: user.pendingEmail,
-    isNewsletterOptedIn: user.isNewsletterOptedIn,
-    isNewsletterPending: user.isNewsletterOptedIn && !user.newsletterConfirmedAt,
+    newsletterState: newsletterStateOf(user.isNewsletterOptedIn, user.newsletterConfirmedAt),
     newsletterCooldownSeconds: newsletterCooldownSeconds(user.newsletterChangedAt, new Date()),
     isEmailVerified: user.isEmailVerified,
   }

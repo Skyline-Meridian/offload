@@ -96,7 +96,7 @@ const templates = {
     title: 'Confirm your subscription',
     greeting: false,
     body: [
-      'Thanks for your interest in the Offload newsletter. Confirm your email address to start receiving news about women’s rugby recruitment.',
+      'Thanks for your interest in the Offload newsletter. Confirm your email address to start receiving news and other exciting information about women’s rugby from around the world.',
     ],
     button: ['Confirm subscription', 'link'],
     note: "If you didn't ask for this, you can ignore this email and you won't be subscribed.",

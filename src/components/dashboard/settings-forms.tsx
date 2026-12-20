@@ -22,6 +22,8 @@ import { Card } from '@/components/ui/card'
 import { useCountdown } from '@/hooks/use-countdown'
 import { formatCountdown } from '@/lib/format/newsletter'
 import { idleFormState, type FormState } from '@/lib/form-state'
+import { newsletterTexts } from '@/lib/messages'
+import type { NewsletterState } from '@/lib/view-models/account'
 import { useActionState } from 'react'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
@@ -119,38 +121,44 @@ export function SessionsSection(): React.JSX.Element {
   )
 }
 
+/**
+ * The newsletter block. One text for each state (texts in `newsletterTexts`). A person waiting for the confirmation
+ * link sees the ticked box disabled and a button to send the email again. After a change the box stays locked for a
+ * few minutes, so nobody flips it back and forth; the server checks this too.
+ */
 export function NewsletterSection({
-  optedIn,
-  pending,
+  state,
+  email,
   cooldownSeconds,
 }: {
-  optedIn: boolean
-  pending: boolean
+  state: NewsletterState
+  email: string
   cooldownSeconds: number
 }): React.JSX.Element {
-  // After a change the box stays locked for a few minutes, so nobody flips it back and forth. The server checks too.
   const secondsLeft = useCountdown(cooldownSeconds)
+  const t = newsletterTexts.block
+  if (state === 'pending') {
+    return (
+      <Section title="Newsletter">
+        <p className="text-body">{t.pending(email)}</p>
+        <Checkbox name="isNewsletterOptedIn" isSelected isDisabled>
+          {t.checkbox}
+        </Checkbox>
+        <ButtonForm action={resendNewsletterConfirmationAction} label={t.resend} variant="ghost" />
+      </Section>
+    )
+  }
   const locked = secondsLeft > 0
+  const stateText = { never: t.never, subscribed: t.subscribed, unsubscribed: t.unsubscribed }[state]
   return (
     <Section title="Newsletter">
-      {pending ? (
-        <>
-          <p className="text-body">
-            You are not on the newsletter list yet. Click the link in our confirmation email to start receiving it. If
-            it did not arrive, check your spam folder or ask for a new one.
-          </p>
-          <ButtonForm action={resendNewsletterConfirmationAction} label="Send the email again" variant="ghost" />
-        </>
-      ) : null}
-      <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed" isSubmitDisabled={locked}>
-        <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn} isDisabled={locked}>
-          Send me the Offload newsletter
+      <p className="text-body" role={locked ? 'timer' : undefined}>
+        {locked ? t.locked(formatCountdown(secondsLeft)) : stateText}
+      </p>
+      <ActionForm action={setNewsletterAction} submitLabel={t.save} guard="changed" isSubmitDisabled={locked}>
+        <Checkbox name="isNewsletterOptedIn" defaultSelected={state === 'subscribed'} isDisabled={locked}>
+          {t.checkbox}
         </Checkbox>
-        {locked ? (
-          <p className="text-hint" role="timer">
-            You can change this again in {formatCountdown(secondsLeft)}.
-          </p>
-        ) : null}
       </ActionForm>
     </Section>
   )

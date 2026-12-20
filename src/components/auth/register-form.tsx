@@ -17,6 +17,7 @@ import { TextField } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { useCaptchaAction } from '@/hooks/use-captcha-action'
 import { cn } from '@/lib/cn'
+import { newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 
 type StepId = 'role' | 'personal' | 'professional' | 'account'
@@ -177,7 +178,7 @@ export function RegisterForm({ countries, industries, defaultRole }: Props): Rea
       <div data-step="account" className={panel('account')}>
         <PasswordField label="Password" showRules revealable errors={errors?.password} />
         <PasswordField name="confirmPassword" label="Confirm password" revealable errors={errors?.confirmPassword} />
-        <Checkbox name="isNewsletterOptedIn">Sign me up to the Offload newsletter</Checkbox>
+        <Checkbox name="isNewsletterOptedIn">{newsletterTexts.registerCheckbox}</Checkbox>
         <div className="flex flex-col gap-2xs">
           <Checkbox name="acceptTerms" isRequired isInvalid={Boolean(errors?.acceptTerms)}>
             I accept the{' '}

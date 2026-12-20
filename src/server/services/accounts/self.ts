@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { HOUR } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
 import { formatCountdown, newsletterCooldownSeconds } from '@/lib/format/newsletter'
-import { messages } from '@/lib/messages'
+import { messages, newsletterTexts } from '@/lib/messages'
 import { routes } from '@/lib/routes'
 import { audit } from '@/server/audit'
 import { verifyPassword } from '@/server/auth/passwords'
@@ -156,11 +156,10 @@ export async function setNewsletter(userId: string, optedIn: boolean): Promise<N
   if (current.isNewsletterOptedIn === optedIn) return 'unchanged'
   const now = new Date()
   const wait = newsletterCooldownSeconds(current.newsletterChangedAt, now)
-  if (wait > 0)
-    throw new DomainError('rate-limited', `You changed this a moment ago. Try again in ${formatCountdown(wait)}.`)
+  if (wait > 0) throw new DomainError('rate-limited', newsletterTexts.errors.changedRecently(formatCountdown(wait)))
   const needsEmail = optedIn && !current.newsletterConfirmedAt
   if (needsEmail && !(await hit('newsletterEmail', current.email)).allowed)
-    throw new DomainError('rate-limited', messages.tooManyRequests)
+    throw new DomainError('rate-limited', newsletterTexts.errors.resendLimit)
   return db.$transaction(async (tx): Promise<NewsletterChange> => {
     let change: NewsletterChange
     if (!optedIn) {
@@ -201,9 +200,9 @@ export async function resendNewsletterConfirmation(userId: string): Promise<void
     select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
   })
   if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
-    throw new DomainError('not-waiting', 'There is no newsletter confirmation waiting.')
+    throw new DomainError('not-waiting', newsletterTexts.errors.notWaiting)
   if (!(await hit('newsletterEmail', user.email)).allowed)
-    throw new DomainError('rate-limited', messages.tooManyRequests)
+    throw new DomainError('rate-limited', newsletterTexts.errors.resendLimit)
   await db.$transaction((tx) => sendMemberConfirmation(tx, userId))
 }
 
