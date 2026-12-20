@@ -142,6 +142,8 @@ jobs:
           KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
           KIT_WEBHOOK_SECRET: ${{ secrets.KIT_WEBHOOK_SECRET }}
           KIT_TAG_ID: ${{ vars.KIT_TAG_ID }}
+          KIT_GUEST_TAG_ID: ${{ vars.KIT_GUEST_TAG_ID }}
+          KIT_FORM_ID: ${{ vars.KIT_FORM_ID }}
           NEXT_PUBLIC_GLITCHTIP_DSN: ${{ vars.NEXT_PUBLIC_GLITCHTIP_DSN }}
           GLITCHTIP_DSN: ${{ secrets.GLITCHTIP_DSN }}
           ERRORS_DOMAIN: ${{ vars.ERRORS_DOMAIN }}

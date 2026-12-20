@@ -31,6 +31,21 @@ export function hit(name: RateLimitName, subject: string): Promise<RateLimitResu
   return consume(`${name}:${subject}`, limit, windowSeconds)
 }
 
+/**
+ * How many hits the current window holds, without adding one, and the seconds left in the window (null when no window
+ * is open). For showing a person how much of a limit they have used.
+ */
+export async function peek(
+  name: RateLimitName,
+  subject: string,
+): Promise<{ count: number; retryAfter: number | null }> {
+  const { windowSeconds } = RATE_LIMITS[name]
+  const row = await db.rateLimit.findUnique({ where: { key: `${name}:${subject}` } })
+  if (!row) return { count: 0, retryAfter: null }
+  const left = Math.ceil((row.windowStart.getTime() + windowSeconds * 1000 - Date.now()) / 1000)
+  return left > 0 ? { count: row.count, retryAfter: left } : { count: 0, retryAfter: null }
+}
+
 /** Removes counters whose window ended long ago. Called by the cleanup job. */
 export async function purgeRateLimits(): Promise<number> {
   const result = await db.rateLimit.deleteMany({

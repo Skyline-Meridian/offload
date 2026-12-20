@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { NewsletterSignup } from '@/components/forms/newsletter-signup'
 import { Container } from '@/components/layout/container'
 import { footerCompanyLinks, footerQuickLinks, type NavItem } from '@/components/layout/nav-items'
 import { CookieSettingsLink } from '@/components/layout/cookie-settings-link'
@@ -78,6 +79,10 @@ export function Footer({ supportEmail, year }: Props): React.JSX.Element {
           </div>
           <LinkColumn title="Company" items={footerCompanyLinks} />
           <LinkColumn title="Quick links" items={footerQuickLinks} />
+          <div className="flex flex-col gap-md">
+            <ColumnTitle>Newsletter</ColumnTitle>
+            <NewsletterSignup />
+          </div>
         </div>
         <div className="border-text flex flex-wrap items-center justify-between gap-md border-t pt-md">
           <Image src="/images/brand/logo-white.svg" alt={SITE_NAME} width={160} height={46} />

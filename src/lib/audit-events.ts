@@ -42,6 +42,7 @@ export const auditEvents = {
   'document.viewed': 'Document viewed',
   'email.undeliverable': 'Email undeliverable',
   'membership.left': 'Left an organisation',
+  'newsletter.guest-removed': 'Newsletter guest removed',
   'offer.closed': 'Offer closed',
   'offer.closed-by-staff': 'Offer closed by staff',
   'offer.deleted': 'Offer deleted',

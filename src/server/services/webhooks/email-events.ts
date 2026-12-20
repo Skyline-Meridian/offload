@@ -2,6 +2,7 @@ import 'server-only'
 
 import { z } from 'zod'
 
+import { NEWSLETTER_CHANGE_COOLDOWN } from '@/lib/constants'
 import { audit } from '@/server/audit'
 import { db } from '@/server/db'
 
@@ -55,13 +56,35 @@ function kitEmails(payload: unknown): string[] {
   return [...new Set(found)]
 }
 
-/** A person unsubscribed in Kit, so the newsletter choice on their account is switched off. */
+/**
+ * When an account holder consents again, Kit may still send the "unsubscribed" event of their earlier unsubscribe a
+ * little later. An event this soon after a consent is that echo, so it is ignored; the daily sync settles any real
+ * unsubscribe it meets.
+ */
+const ECHO_WINDOW_MS = NEWSLETTER_CHANGE_COOLDOWN * 1000
+
+/**
+ * A person unsubscribed in Kit (the link in the footer of an email), so the newsletter choice on their account is
+ * switched off, or the guest is marked unsubscribed. An account keeps its first confirmation, so ticking the box again
+ * later needs no new email. A guest has to sign up in the footer again.
+ */
 export async function handleKitUnsubscribe(payload: unknown): Promise<number> {
   const emails = kitEmails(payload)
   if (emails.length === 0) return 0
-  const result = await db.user.updateMany({
-    where: { email: { in: emails }, isNewsletterOptedIn: true },
-    data: { isNewsletterOptedIn: false },
-  })
-  return result.count
+  const echoCutoff = new Date(Date.now() - ECHO_WINDOW_MS)
+  const [users, guests] = await Promise.all([
+    db.user.updateMany({
+      where: {
+        email: { in: emails },
+        isNewsletterOptedIn: true,
+        OR: [{ newsletterConsentAt: null }, { newsletterConsentAt: { lt: echoCutoff } }],
+      },
+      data: { isNewsletterOptedIn: false, newsletterTag: null },
+    }),
+    db.newsletterGuest.updateMany({
+      where: { email: { in: emails }, status: 'SUBSCRIBED' },
+      data: { status: 'UNSUBSCRIBED', unsubscribedAt: new Date(), kitTag: null, confirmTokenHash: null },
+    }),
+  ])
+  return users.count + guests.count
 }

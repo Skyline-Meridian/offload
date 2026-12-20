@@ -11,6 +11,8 @@ export const emailTypes = {
   'auth.reset-password': { templateId: 'ol_reset_password', variables: ['firstName', 'link'] },
   'auth.change-email': { templateId: 'ol_change_email', variables: ['firstName', 'link'] },
   'auth.staff-invite': { templateId: 'ol_staff_invite', variables: ['firstName', 'link'] },
+  // Sent to someone who asked for the newsletter in the footer. The link confirms the subscription.
+  'newsletter.confirm': { templateId: 'ol_newsletter_confirm', variables: ['link'] },
   'message.new': { templateId: 'ol_message_new', variables: ['firstName', 'senderName', 'link'] },
   'contact.received': { templateId: 'ol_contact_received', variables: ['senderName', 'subject', 'message'] },
   // outcome: "approved", "not approved" or "withdrawn". reason: the staff member's note, empty when there is none.

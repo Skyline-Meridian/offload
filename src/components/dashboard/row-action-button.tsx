@@ -1,6 +1,6 @@
 'use client'
 
-import { Copy, RotateCcw, Send, type LucideIcon } from 'lucide-react'
+import { Copy, RotateCcw, Send, Trash2, type LucideIcon } from 'lucide-react'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 
@@ -11,10 +11,11 @@ import { idleFormState, type FormState } from '@/lib/form-state'
 
 type ServerAction = (prev: FormState, formData: FormData) => Promise<FormState>
 
-const icons: Record<'resend' | 'reactivate' | 'copy', { icon: LucideIcon; hover: string }> = {
+const icons: Record<'resend' | 'reactivate' | 'copy' | 'remove', { icon: LucideIcon; hover: string }> = {
   resend: { icon: Send, hover: 'hover:text-accent' },
   reactivate: { icon: RotateCcw, hover: 'hover:text-success' },
   copy: { icon: Copy, hover: 'hover:text-accent' },
+  remove: { icon: Trash2, hover: 'hover:text-error' },
 }
 
 type Props = {
@@ -24,6 +25,8 @@ type Props = {
   label: string
   /** Values sent with the form, such as the id of the row. */
   hidden: Record<string, string>
+  /** Asks "OK or Cancel" before sending. For actions that are hard to undo. */
+  confirm?: string
 }
 
 function IconSubmit({ icon, label }: Pick<Props, 'icon' | 'label'>): React.JSX.Element {
@@ -46,10 +49,20 @@ function IconSubmit({ icon, label }: Pick<Props, 'icon' | 'label'>): React.JSX.E
 }
 
 /** An icon-only button that sends one Server Action for one table row. A failure message shows under the icon. */
-export function RowActionButton({ action, icon, label, hidden }: Props): React.JSX.Element {
+export function RowActionButton({ action, icon, label, hidden, confirm }: Props): React.JSX.Element {
   const [state, formAction] = useActionState(action, idleFormState)
   return (
-    <form action={formAction} className="flex flex-col gap-xs">
+    <form
+      action={formAction}
+      className="flex flex-col gap-xs"
+      onSubmit={
+        confirm
+          ? (event) => {
+              if (!window.confirm(confirm)) event.preventDefault()
+            }
+          : undefined
+      }
+    >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
