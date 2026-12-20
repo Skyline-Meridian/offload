@@ -7,6 +7,7 @@ import {
   deleteMyAccount,
   requestExport,
   resendChangeEmail,
+  resendNewsletterConfirmationAction,
   setNewsletterAction,
   signOutEverywhere,
 } from '@/actions/account'
@@ -133,11 +134,13 @@ export function NewsletterSection({
   return (
     <Section title="Newsletter">
       {pending ? (
-        <p className="text-body">
-          We have emailed you a link to confirm. Click it to start receiving the newsletter. If it did not arrive, check
-          your spam folder. Once the box is free again you can clear it, save, then tick it and save again to get a new
-          link.
-        </p>
+        <>
+          <p className="text-body">
+            You are not on the newsletter list yet. Click the link in our confirmation email to start receiving it. If
+            it did not arrive, check your spam folder or ask for a new one.
+          </p>
+          <ButtonForm action={resendNewsletterConfirmationAction} label="Send the email again" variant="ghost" />
+        </>
       ) : null}
       <ActionForm action={setNewsletterAction} submitLabel="Save" guard="changed" isSubmitDisabled={locked}>
         <Checkbox name="isNewsletterOptedIn" defaultSelected={optedIn} isDisabled={locked}>

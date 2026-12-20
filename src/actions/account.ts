@@ -31,6 +31,7 @@ import {
   requestDataExport,
   requestEmailChange,
   resendEmailChange,
+  resendNewsletterConfirmation,
   setNewsletter,
   type NewsletterChange,
 } from '@/server/services/accounts/self'
@@ -119,6 +120,13 @@ export async function setNewsletterAction(_prev: FormState, formData: FormData):
     unchanged: messages.saved,
   }
   return { status: 'ok', message: messageFor[change] }
+}
+
+export async function resendNewsletterConfirmationAction(): Promise<FormState> {
+  return runUser(
+    (viewer) => resendNewsletterConfirmation(viewer.user.id),
+    'We have sent you the email again. The link in the earlier one no longer works.',
+  )
 }
 
 export async function requestExport(): Promise<FormState> {

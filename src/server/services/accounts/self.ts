@@ -191,6 +191,22 @@ export async function setNewsletter(userId: string, optedIn: boolean): Promise<N
   })
 }
 
+/**
+ * Sends the newsletter confirmation email again to an account whose box is ticked but not confirmed yet (a link that
+ * got lost or expired, or an account imported with the box ticked). The earlier link stops working. Limited per address.
+ */
+export async function resendNewsletterConfirmation(userId: string): Promise<void> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, isNewsletterOptedIn: true, newsletterConfirmedAt: true },
+  })
+  if (!user?.isNewsletterOptedIn || user.newsletterConfirmedAt)
+    throw new DomainError('not-waiting', 'There is no newsletter confirmation waiting.')
+  if (!(await hit('newsletterEmail', user.email)).allowed)
+    throw new DomainError('rate-limited', messages.tooManyRequests)
+  await db.$transaction((tx) => sendMemberConfirmation(tx, userId))
+}
+
 export async function requestDataExport(userId: string): Promise<void> {
   if (!(await hit('dataExportUser', userId)).allowed) throw new DomainError('rate-limited', messages.tooManyRequests)
   await db.$transaction(async (tx) => {
