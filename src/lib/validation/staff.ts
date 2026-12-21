@@ -124,6 +124,18 @@ export const settingsSchema = z.object({
   emailFromName: z.string().trim().min(1).max(100),
   emailFromAddress: emailSchema,
   supportEmail: emailSchema,
+  /** The staff who get the daily summary: user ids in one comma separated field (the multi select). May be empty. */
+  summaryRecipients: z
+    .string()
+    .trim()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.uuid()).max(200)),
 })
 
 export const termsVersionSchema = z.object({ version: z.string().trim().min(1, 'Enter a version.').max(40) })
