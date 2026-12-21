@@ -7,6 +7,7 @@ import type { z } from 'zod'
 import { DAY } from '@/lib/constants'
 import { DomainError } from '@/lib/errors'
 import { messages } from '@/lib/messages'
+import { isStaffRole } from '@/lib/permissions'
 import { routes } from '@/lib/routes'
 import type { staffInviteSchema, staffUpdateSchema } from '@/lib/validation/staff'
 import { audit } from '@/server/audit'
@@ -16,6 +17,7 @@ import { sendEmail } from '@/server/email/send'
 import { env } from '@/server/env'
 import { hit } from '@/server/rate-limit'
 import { notifyRealtime } from '@/server/realtime-notify'
+import { deleteAccount } from '@/server/services/accounts/delete'
 import { assertNotLastAdministrator } from '@/server/services/accounts/guards'
 import { withdrawOpenApplicationsFor } from '@/server/services/applications'
 import { listPlayer, unlistPlayer } from '@/server/services/players/listing'
@@ -206,6 +208,42 @@ export async function updateStaff(
       data: roleChanged ? { from: user.role, to: input.role } : {},
     })
   })
+}
+
+/**
+ * An Administrator deletes a staff account for good, as an alternative to suspending it. The same `deleteAccount`
+ * service as every other deletion does the work, so the last active Administrator cannot be deleted and the row stays
+ * as an empty tombstone for the audit log. The email of the account must be typed to confirm, and nobody deletes their
+ * own account here (that is "Delete my account" on the profile page, which asks for the password).
+ */
+export async function deleteStaffMember(actorId: string, userId: string, confirmEmail: string): Promise<void> {
+  if (userId === actorId)
+    throw new DomainError(
+      'own-account',
+      'You cannot delete your own account here. Use "Delete my account" on your profile.',
+    )
+  const user = await db.user.findUnique({ where: { id: userId }, select: { role: true, status: true, email: true } })
+  if (!user || user.status === 'DELETED') throw new DomainError('not-found', 'This account was not found.')
+  if (!isStaffRole(user.role)) throw new DomainError('bad-state', 'This user is not staff.')
+  if (user.email.toLowerCase() !== confirmEmail.trim().toLowerCase())
+    throw new DomainError('confirm-email', 'Type the email address of this account to confirm.')
+  await deleteAccount(userId)
+}
+
+/**
+ * Staff delete a player or manager from the user page. Staff accounts are deleted from the Staff accounts page
+ * (`deleteStaffMember`), where only Administrators can do it, and nobody deletes their own account here.
+ */
+export async function deleteUserAsStaff(actorId: string, userId: string): Promise<void> {
+  if (userId === actorId)
+    throw new DomainError(
+      'own-account',
+      'You cannot delete your own account here. Use "Delete my account" on your profile.',
+    )
+  const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } })
+  if (user && isStaffRole(user.role))
+    throw new DomainError('staff-account', 'Staff accounts are deleted from the Staff accounts page.')
+  await deleteAccount(userId)
 }
 
 /** Returns a staff member to their earlier role, or suspends an account that has none (ADM-4.2). */

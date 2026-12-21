@@ -16,7 +16,14 @@ export function NewsletterSignup(): React.JSX.Element {
   const errors = state.status === 'error' ? state.fieldErrors : undefined
   return (
     <form action={formAction} className="flex flex-col gap-sm" noValidate>
-      <FormMessage state={state} />
+      {state.status === 'ok' && state.message ? (
+        // On the dark footer the thank-you is plain white text, without the green box of the other forms.
+        <p role="status" className="text-body text-white">
+          {state.message}
+        </p>
+      ) : (
+        <FormMessage state={state} />
+      )}
       <Honeypot />
       <TextField
         name="email"

@@ -5,6 +5,8 @@ import { getPendingCounts, organisationTabs, userTabs } from '@/server/dal/staff
 import { db } from '@/server/db'
 import { sendEmail } from '@/server/email/send'
 import { env } from '@/server/env'
+import { SUMMARY_RECIPIENTS_KEY } from '@/server/services/admin/settings'
+import { getSetting } from '@/server/settings'
 
 const DAY_MS = 86_400_000
 
@@ -22,8 +24,14 @@ export async function staffSummary(): Promise<Record<string, number>> {
   if (counts.oldestAt)
     lines.push(`Oldest waiting: ${Math.max(0, Math.floor((Date.now() - counts.oldestAt.getTime()) / DAY_MS))} days`)
 
+  // Administrators choose who gets it in the site settings. Until they have saved a choice, every active staff member does.
+  const chosen = await getSetting<string[]>(SUMMARY_RECIPIENTS_KEY)
   const staff = await db.user.findMany({
-    where: { role: { in: ['ADMINISTRATOR', 'OFFLOAD_ADMIN'] }, status: 'ACTIVE' },
+    where: {
+      role: { in: ['ADMINISTRATOR', 'OFFLOAD_ADMIN'] },
+      status: 'ACTIVE',
+      ...(Array.isArray(chosen) ? { id: { in: chosen } } : {}),
+    },
     select: { id: true, email: true, firstName: true },
   })
   for (const member of staff) {
