@@ -25,8 +25,9 @@ import { db } from '@/server/db'
 import { enqueue } from '@/server/outbox'
 import { parseForm, runStaff } from '@/server/staff-action'
 import { reactivateUser, suspendUser } from '@/server/services/accounts/suspend'
-import { deleteAccount } from '@/server/services/accounts/delete'
 import {
+  deleteStaffMember,
+  deleteUserAsStaff,
   inviteStaff,
   promoteToStaff,
   removeFromStaff,
@@ -147,7 +148,11 @@ export async function deleteUserAction(_prev: FormState, formData: FormData): Pr
     formData,
   )
   if (!parsed.ok) return parsed.state
-  return runStaff('users.delete', () => deleteAccount(parsed.data.userId as string), 'Account deleted.')
+  return runStaff(
+    'users.delete',
+    (viewer) => deleteUserAsStaff(viewer.user.id, parsed.data.userId as string),
+    'Account deleted.',
+  )
 }
 
 export async function sendResetLinkAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -314,6 +319,17 @@ export async function removeFromStaffAction(_prev: FormState, formData: FormData
     'users.changeRole',
     () => removeFromStaff(parsed.data.userId as string, parsed.data.confirmEmail),
     'Done.',
+  )
+}
+
+/** An Administrator deletes a staff account for good (the alternative to suspending it). The email is typed to confirm. */
+export async function deleteStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseForm(withId('userId').extend({ confirmEmail: z.string().trim() }), formData)
+  if (!parsed.ok) return parsed.state
+  return runStaff(
+    'staff.manage',
+    (viewer) => deleteStaffMember(viewer.user.id, parsed.data.userId as string, parsed.data.confirmEmail),
+    'Staff account deleted.',
   )
 }
 
