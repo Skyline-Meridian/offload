@@ -41,6 +41,7 @@ export default async function SubscriptionsPage({
   const planId =
     first(params.planId) && /^[0-9a-f-]{36}$/i.test(first(params.planId)!) ? first(params.planId) : undefined
   const filters: SubscriptionFilters = {
+    q: first(params.q)?.trim().slice(0, 100) || undefined,
     status,
     type,
     planId,
@@ -59,6 +60,7 @@ export default async function SubscriptionsPage({
       <PageHeader title="Subscriptions" eyebrow="Staff" />
       <Container className="flex flex-col gap-md py-xl">
         <FilterForm basePath={routes.staff.billing}>
+          <TextField name="q" label="Search by organisation, manager or plan" defaultValue={filters.q ?? ''} />
           <Select
             name="status"
             label="Status"
