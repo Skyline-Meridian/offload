@@ -54,6 +54,8 @@ export async function billingStats(): Promise<BillingStats> {
 }
 
 export type SubscriptionFilters = {
+  /** Words to find in the organisation name, the plan name, a manager's name or email, or the Stripe subscription id. */
+  q?: string
   status?: SubscriptionStatus
   planId?: string
   type?: OrganisationType
@@ -80,14 +82,33 @@ export type SubscriptionRow = {
   isCancelledAtPeriodEnd: boolean
 }
 
-/** One database query: up to 35 subscriptions, which is five pages. */
-async function subscriptionsWindow(
-  filters: Omit<SubscriptionFilters, 'page'>,
-  windowIndex: number,
-): Promise<QueryWindow<SubscriptionRow>> {
-  'use cache'
-  cacheStaffWindow()
+/**
+ * The database filter for the subscriptions list. Every word of the search must match something, so "jordan angel"
+ * finds a manager by first and last name and "harlequins women" finds an organisation. A word can match the
+ * organisation name, the plan name, the name or email of a manager of the organisation, or the Stripe subscription id.
+ */
+export function subscriptionWhere(filters: Omit<SubscriptionFilters, 'page'>): Prisma.SubscriptionWhereInput {
   const and: Prisma.SubscriptionWhereInput[] = []
+  for (const word of (filters.q ?? '').split(/\s+/).filter(Boolean).slice(0, 5)) {
+    const text = { contains: word, mode: 'insensitive' } as const
+    and.push({
+      OR: [
+        { organisation: { name: text } },
+        { plan: { name: text } },
+        { stripeSubscriptionId: { contains: word } },
+        {
+          organisation: {
+            members: {
+              some: {
+                status: { in: ['PENDING', 'ACTIVE'] },
+                user: { OR: [{ email: text }, { firstName: text }, { lastName: text }] },
+              },
+            },
+          },
+        },
+      ],
+    })
+  }
   if (filters.status) and.push({ status: filters.status })
   if (filters.planId) and.push({ planId: filters.planId })
   if (filters.type) and.push({ organisation: { type: filters.type } })
@@ -95,7 +116,17 @@ async function subscriptionsWindow(
   if (filters.startTo) and.push({ startedAt: { lt: dayAfter(filters.startTo) } })
   if (filters.endFrom) and.push({ currentPeriodEnd: { gte: dayStart(filters.endFrom) } })
   if (filters.endTo) and.push({ currentPeriodEnd: { lt: dayAfter(filters.endTo) } })
-  const where: Prisma.SubscriptionWhereInput = and.length ? { AND: and } : {}
+  return and.length ? { AND: and } : {}
+}
+
+/** One database query: up to 35 subscriptions, which is five pages. */
+async function subscriptionsWindow(
+  filters: Omit<SubscriptionFilters, 'page'>,
+  windowIndex: number,
+): Promise<QueryWindow<SubscriptionRow>> {
+  'use cache'
+  cacheStaffWindow()
+  const where = subscriptionWhere(filters)
   const [rows, total] = await Promise.all([
     db.subscription.findMany({
       where,
